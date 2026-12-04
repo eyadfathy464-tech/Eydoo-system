@@ -226,7 +226,6 @@
           <div class="print-types-bar">
             <button id="print-prep-btn" class="btn-print-prep" disabled>🍳 تحضير</button>
             <button id="print-customer-btn" class="btn-print-cust" disabled>🧾 شيك العميل</button>
-            <button id="print-branch-btn" class="btn-print-branch" disabled>🏢 شيك الفرع</button>
           </div>
 
           <div class="calc-row">
@@ -258,7 +257,7 @@
           </div>
 
           <div class="order-actions">
-            <button id="close-bill-btn" class="btn-success" disabled>إقفال الفاتورة</button>
+            <button id="print-branch-btn" class="btn-success btn-print-branch" disabled>🏢 شيك الفرع</button>
             <button id="clear-order-btn" class="btn-danger" disabled>إلغاء</button>
           </div>
         </div>
@@ -360,20 +359,38 @@
       id: i + 1,
       name: `tawla ${i + 1}`,
       zone: i < 12 ? "صالة" : "جاردن",
-      status: "free" // "free" | "busy" | "check_requested"
+      status: "free"
     }));
 
     function normalizeTablesToTawla20(rawTables) {
-      const source = Array.isArray(rawTables) && rawTables.length > 0 ? rawTables : initialTables;
-      return source.map((t, idx) => {
-        const isDefaultSequential = t.id >= 1 && t.id <= 20;
-        const nextName = isDefaultSequential ? `tawla ${t.id}` : (t.name || `tawla ${idx + 1}`);
-        return {
-          ...t,
-          name: nextName,
-          status: t.status || "free"
-        };
+      const baseTwenty = Array.from({ length: 20 }, (_, i) => ({
+        id: i + 1,
+        name: `tawla ${i + 1}`,
+        zone: i < 12 ? "صالة" : "جاردن",
+        status: "free"
+      }));
+
+      if (!Array.isArray(rawTables) || rawTables.length === 0) {
+        return baseTwenty;
+      }
+
+      rawTables.forEach((t) => {
+        const match = baseTwenty.find((bt) => bt.id === t.id);
+        if (match) {
+          if (t.name && !String(t.name).trim().startsWith("ترابيزة")) {
+            match.name = String(t.name).trim();
+          }
+          if (t.zone) match.zone = t.zone;
+          if (t.status) match.status = t.status;
+        }
       });
+
+      const extraTables = rawTables.filter((t) => Number(t.id) > 20).map((t) => ({
+        ...t,
+        status: t.status || "free"
+      }));
+
+      return [...baseTwenty, ...extraTables];
     }
 
     const initialMenu = [
@@ -715,7 +732,6 @@
     const orderTotalEl = document.getElementById("order-total");
     const selectedTableLabel = document.getElementById("selected-table-label");
     const dailySalesEl = document.getElementById("daily-sales");
-    const closeBillBtn = document.getElementById("close-bill-btn");
     const clearOrderBtn = document.getElementById("clear-order-btn");
     const transferSelect = document.getElementById("transfer-select");
     const addPackagingBtn = document.getElementById("add-packaging-btn");
@@ -1082,7 +1098,6 @@
       printPrepBtn.disabled = !hasItems;
       printCustomerBtn.disabled = !hasItems;
       printBranchBtn.disabled = !hasItems;
-      closeBillBtn.disabled = !hasItems;
       clearOrderBtn.disabled = !hasItems;
       discountInput.disabled = !hasItems;
 
@@ -1444,13 +1459,6 @@
 
     document.getElementById("close-receipt-btn").onclick = () => {
       document.getElementById("receipt-modal").classList.add("hidden");
-    };
-
-    closeBillBtn.onclick = () => {
-      const bill = finalizeOrderAndCloseTable();
-      if (!bill) return;
-      setTopScreen("tables");
-      alert(`#${bill.billNo} — ${formatMoney(bill.total)} ج.م`);
     };
 
     clearOrderBtn.onclick = () => {
