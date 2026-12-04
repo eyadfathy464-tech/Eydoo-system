@@ -36,6 +36,7 @@ function getAllLocalSystemData() {
     const k = localStorage.key(i);
     backup[k] = localStorage.getItem(k);
   }
+  console.log("Eydoo Backup Keys:", Object.keys(backup), backup);
   return {
     system: "Eydoo-system",
     savedAt: new Date().toISOString(),
@@ -44,9 +45,22 @@ function getAllLocalSystemData() {
 }
 
 function applyRestoredLocalData(payload) {
-  if (!payload || !payload.data || typeof payload.data !== "object") return;
-  Object.keys(payload.data).forEach((k) => {
-    localStorage.setItem(k, payload.data[k]);
+  if (!payload || !payload.data || typeof payload.data !== "object") {
+    throw new Error("صيغة ملف النسخة الاحتياطية غير صالحة");
+  }
+
+  const keys = Object.keys(payload.data);
+  console.log("Eydoo Restore Keys:", keys);
+
+  keys.forEach((k) => {
+    const val = payload.data[k];
+    if (val === null || val === undefined) {
+      localStorage.removeItem(k);
+    } else if (typeof val === "string") {
+      localStorage.setItem(k, val);
+    } else {
+      localStorage.setItem(k, JSON.stringify(val));
+    }
   });
 }
 
@@ -55,7 +69,7 @@ async function findEydooBackupFileId(token) {
     `name='${EYDOO_DRIVE_CONFIG.fileName}' and mimeType='application/json' and trashed=false`
   );
   const res = await fetch(
-    `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`,
+    `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc`,
     { headers: { Authorization: `Bearer ${token}` } }
   );
   if (!res.ok) throw new Error("فشل البحث عن ملف النسخة الاحتياطية في Drive");
@@ -66,7 +80,8 @@ async function findEydooBackupFileId(token) {
 window.uploadEydooBackup = function () {
   ensureDriveToken(async (token) => {
     try {
-      const content = JSON.stringify(getAllLocalSystemData(), null, 2);
+      const snapshot = getAllLocalSystemData();
+      const content = JSON.stringify(snapshot, null, 2);
       const existingFileId = await findEydooBackupFileId(token);
 
       const metadata = {
@@ -91,7 +106,7 @@ window.uploadEydooBackup = function () {
       });
 
       if (!res.ok) throw new Error("فشل رفع النسخة الاحتياطية");
-      alert("تم حفظ النسخة الاحتياطية على Google Drive بنجاح!");
+      alert(`تم حفظ النسخة الاحتياطية على Google Drive بنجاح! (عدد العناصر: ${Object.keys(snapshot.data).length})`);
     } catch (err) {
       alert("خطأ أثناء الرفع: " + err.message);
     }
@@ -115,11 +130,16 @@ window.restoreEydooBackup = function () {
 
       const payload = await res.json();
       applyRestoredLocalData(payload);
+
+      if (typeof loadData === "function") {
+        try { loadData(); } catch (_) {}
+      }
       if (typeof saveData === "function") {
         try { saveData(); } catch (_) {}
       }
-      alert("تمت استعادة البيانات من Google Drive بنجاح! سيتم تحديث الصفحة.");
-      location.reload();
+
+      alert("تمت استعادة البيانات من Google Drive بنجاح! سيتم تحديث الصفحة الآن.");
+      window.location.reload(true);
     } catch (err) {
       alert("خطأ أثناء الاستعادة: " + err.message);
     }
