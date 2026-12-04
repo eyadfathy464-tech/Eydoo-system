@@ -8,6 +8,11 @@ let driveAccessToken = null;
 let driveTokenClient = null;
 
 function ensureDriveToken(callback) {
+  if (typeof google === "undefined" || !google.accounts || !google.accounts.oauth2) {
+    alert("مكتبة Google غير محملة في هذا المتصفح، جرب تحديث الصفحة أو فتحها في Chrome.");
+    return;
+  }
+
   if (!driveTokenClient) {
     driveTokenClient = google.accounts.oauth2.initTokenClient({
       client_id: EYDOO_DRIVE_CONFIG.clientId,
@@ -17,7 +22,7 @@ function ensureDriveToken(callback) {
           driveAccessToken = response.access_token;
           if (typeof callback === "function") callback(driveAccessToken);
         } else {
-          alert("تعذر الحصول على صلاحية الدخول إلى Google Drive");
+          alert("لم يتم منح صلاحية Google Drive: " + JSON.stringify(response));
         }
       }
     });
@@ -36,7 +41,6 @@ function getAllLocalSystemData() {
     const k = localStorage.key(i);
     backup[k] = localStorage.getItem(k);
   }
-  console.log("Eydoo Backup Keys:", Object.keys(backup), backup);
   return {
     system: "Eydoo-system",
     savedAt: new Date().toISOString(),
@@ -50,8 +54,6 @@ function applyRestoredLocalData(payload) {
   }
 
   const keys = Object.keys(payload.data);
-  console.log("Eydoo Restore Keys:", keys);
-
   keys.forEach((k) => {
     const val = payload.data[k];
     if (val === null || val === undefined) {
@@ -62,17 +64,22 @@ function applyRestoredLocalData(payload) {
       localStorage.setItem(k, JSON.stringify(val));
     }
   });
+
+  return keys.length;
 }
 
 async function findEydooBackupFileId(token) {
   const q = encodeURIComponent(
-    `name='${EYDOO_DRIVE_CONFIG.fileName}' and mimeType='application/json' and trashed=false`
+    `name='${EYDOO_DRIVE_CONFIG.fileName}' and trashed=false`
   );
   const res = await fetch(
     `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc`,
     { headers: { Authorization: `Bearer ${token}` } }
   );
-  if (!res.ok) throw new Error("فشل البحث عن ملف النسخة الاحتياطية في Drive");
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error("فشل البحث في Drive: " + errText);
+  }
   const result = await res.json();
   return result.files && result.files.length > 0 ? result.files[0].id : null;
 }
@@ -105,8 +112,13 @@ window.uploadEydooBackup = function () {
         body: formData
       });
 
-      if (!res.ok) throw new Error("فشل رفع النسخة الاحتياطية");
-      alert(`تم حفظ النسخة الاحتياطية على Google Drive بنجاح! (عدد العناصر: ${Object.keys(snapshot.data).length})`);
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error("فشل الرفع: " + errText);
+      }
+
+      const billsLen = (snapshot.data.pos_monthly_bills || "").length;
+      alert(`تم حفظ النسخة على Drive بنجاح!\nالتاريخ: ${snapshot.savedAt}\nحجم الفواتير: ${billsLen}`);
     } catch (err) {
       alert("خطأ أثناء الرفع: " + err.message);
     }
@@ -118,7 +130,7 @@ window.restoreEydooBackup = function () {
     try {
       const fileId = await findEydooBackupFileId(token);
       if (!fileId) {
-        alert("لا يوجد ملف نسخة احتياطية باسم eydoo-system-backup.json على Google Drive بعد.");
+        alert("لا يوجد ملف نسخة احتياطية على Google Drive في هذا الحساب!");
         return;
       }
 
@@ -126,20 +138,17 @@ window.restoreEydooBackup = function () {
         `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      if (!res.ok) throw new Error("فشل تحميل النسخة الاحتياطية");
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error("فشل التحميل: " + errText);
+      }
 
       const payload = await res.json();
-      applyRestoredLocalData(payload);
+      const count = applyRestoredLocalData(payload);
+      const billsLen = (localStorage.getItem("pos_monthly_bills") || "").length;
 
-      if (typeof loadData === "function") {
-        try { loadData(); } catch (_) {}
-      }
-      if (typeof saveData === "function") {
-        try { saveData(); } catch (_) {}
-      }
-
-      alert("تمت استعادة البيانات من Google Drive بنجاح! سيتم تحديث الصفحة الآن.");
-      window.location.reload(true);
+      alert(`تمت الاستعادة بنجاح!\nتاريخ النسخة: ${payload.savedAt || "غير محدد"}\nعدد العناصر: ${count}\nحجم الفواتير بعد الاستعادة: ${billsLen}`);
+      window.location.href = window.location.pathname + "?restored=" + Date.now();
     } catch (err) {
       alert("خطأ أثناء الاستعادة: " + err.message);
     }
