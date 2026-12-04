@@ -1,36 +1,52 @@
 const EYDOO_DRIVE_CONFIG = {
   clientId: "994825293878-uaufn76prg7fpf43nn967nae8ca87o27.apps.googleusercontent.com",
   scope: "https://www.googleapis.com/auth/drive.file",
-  fileName: "eydoo-system-backup.json"
+  fileName: "eydoo-system-backup.json",
+  autoSaveDelayMs: 30000 // ينتظر 30 ثانية بعد آخر تغيير ويرفع نسخة تلقائية
 };
 
 let driveAccessToken = null;
 let driveTokenClient = null;
+let autoBackupTimer = null;
+let hasPendingChanges = false;
+let isUploadingBackup = false;
+let lastSnapshotSignature = null;
 
-function ensureDriveToken(callback) {
-  if (typeof google === "undefined" || !google.accounts || !google.accounts.oauth2) {
-    alert("مكتبة Google غير محملة في هذا المتصفح، جرب تحديث الصفحة أو فتحها في Chrome.");
-    return;
-  }
-
-  if (!driveTokenClient) {
+function initDriveTokenClient() {
+  if (
+    !driveTokenClient &&
+    typeof google !== "undefined" &&
+    google.accounts &&
+    google.accounts.oauth2
+  ) {
     driveTokenClient = google.accounts.oauth2.initTokenClient({
       client_id: EYDOO_DRIVE_CONFIG.clientId,
       scope: EYDOO_DRIVE_CONFIG.scope,
       callback: (response) => {
         if (response && response.access_token) {
           driveAccessToken = response.access_token;
-          if (typeof callback === "function") callback(driveAccessToken);
-        } else {
-          alert("لم يتم منح صلاحية Google Drive: " + JSON.stringify(response));
+          if (hasPendingChanges) {
+            runBackupProcess({ silent: true });
+          }
         }
       }
     });
   }
+}
+
+function ensureDriveToken(callback, options = { silent: false }) {
+  initDriveTokenClient();
+
+  if (!driveTokenClient) {
+    if (!options.silent) {
+      alert("مكتبة Google غير محملة في هذا المتصفح، جرب تحديث الصفحة أو فتحها في Chrome.");
+    }
+    return;
+  }
 
   if (driveAccessToken) {
     callback(driveAccessToken);
-  } else {
+  } else if (!options.silent) {
     driveTokenClient.requestAccessToken({ prompt: "consent" });
   }
 }
@@ -46,6 +62,10 @@ function getAllLocalSystemData() {
     savedAt: new Date().toISOString(),
     data: backup
   };
+}
+
+function getDataSignature(dataObj) {
+  return JSON.stringify(dataObj);
 }
 
 function applyRestoredLocalData(payload) {
@@ -65,6 +85,8 @@ function applyRestoredLocalData(payload) {
     }
   });
 
+  lastSnapshotSignature = getDataSignature(payload.data);
+  hasPendingChanges = false;
   return keys.length;
 }
 
@@ -84,10 +106,20 @@ async function findEydooBackupFileId(token) {
   return result.files && result.files.length > 0 ? result.files[0].id : null;
 }
 
-window.uploadEydooBackup = function () {
+async function runBackupProcess(options = { silent: false }) {
+  if (isUploadingBackup) return;
+
+  const snapshot = getAllLocalSystemData();
+  const signature = getDataSignature(snapshot.data);
+
+  if (options.silent && signature === lastSnapshotSignature) {
+    hasPendingChanges = false;
+    return;
+  }
+
   ensureDriveToken(async (token) => {
     try {
-      const snapshot = getAllLocalSystemData();
+      isUploadingBackup = true;
       const content = JSON.stringify(snapshot, null, 2);
       const existingFileId = await findEydooBackupFileId(token);
 
@@ -117,12 +149,71 @@ window.uploadEydooBackup = function () {
         throw new Error("فشل الرفع: " + errText);
       }
 
-      const billsLen = (snapshot.data.pos_monthly_bills || "").length;
-      alert(`تم حفظ النسخة على Drive بنجاح!\nالتاريخ: ${snapshot.savedAt}\nحجم الفواتير: ${billsLen}`);
+      lastSnapshotSignature = signature;
+      hasPendingChanges = false;
+
+      if (!options.silent) {
+        const billsLen = (snapshot.data.pos_monthly_bills || "").length;
+        alert(`تم حفظ النسخة على Drive بنجاح!\nالتاريخ: ${snapshot.savedAt}\nحجم الفواتير: ${billsLen}`);
+      } else {
+        console.log("Eydoo Auto-Backup saved at:", snapshot.savedAt);
+      }
     } catch (err) {
-      alert("خطأ أثناء الرفع: " + err.message);
+      if (!options.silent) {
+        alert("خطأ أثناء الرفع: " + err.message);
+      } else {
+        console.warn("Eydoo Auto-Backup failed:", err.message);
+      }
+    } finally {
+      isUploadingBackup = false;
     }
+  }, options);
+}
+
+function scheduleAutoBackup() {
+  hasPendingChanges = true;
+  if (autoBackupTimer) {
+    clearTimeout(autoBackupTimer);
+  }
+  autoBackupTimer = setTimeout(() => {
+    runBackupProcess({ silent: true });
+  }, EYDOO_DRIVE_CONFIG.autoSaveDelayMs);
+}
+
+// مراقبة تغييرات localStorage تلقائياً داخل نفس الصفحة
+(function hookLocalStorageForAutoBackup() {
+  const originalSetItem = localStorage.setItem.bind(localStorage);
+  const originalRemoveItem = localStorage.removeItem.bind(localStorage);
+  const originalClear = localStorage.clear.bind(localStorage);
+
+  localStorage.setItem = function (key, value) {
+    originalSetItem(key, value);
+    if (typeof key === "string" && key.startsWith("pos_")) {
+      scheduleAutoBackup();
+    }
+  };
+
+  localStorage.removeItem = function (key) {
+    originalRemoveItem(key);
+    if (typeof key === "string" && key.startsWith("pos_")) {
+      scheduleAutoBackup();
+    }
+  };
+
+  localStorage.clear = function () {
+    originalClear();
+    scheduleAutoBackup();
+  };
+
+  window.addEventListener("load", () => {
+    initDriveTokenClient();
+    const initial = getAllLocalSystemData();
+    lastSnapshotSignature = getDataSignature(initial.data);
   });
+})();
+
+window.uploadEydooBackup = function () {
+  runBackupProcess({ silent: false });
 };
 
 window.restoreEydooBackup = function () {
@@ -152,5 +243,5 @@ window.restoreEydooBackup = function () {
     } catch (err) {
       alert("خطأ أثناء الاستعادة: " + err.message);
     }
-  });
+  }, { silent: false });
 };
