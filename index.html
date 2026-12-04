@@ -45,7 +45,7 @@
       display: inline-block;
       border: 2px solid #dc2626;
       color: #dc2626;
-      font-weight: 800;
+      font-weight: 900;
       padding: 2px 10px;
       border-radius: 6px;
       margin-top: 4px;
@@ -55,11 +55,16 @@
       display: inline-block;
       background: #fee2e2;
       color: #b91c1c;
-      font-weight: 700;
+      font-weight: 800;
       padding: 1px 7px;
       border-radius: 5px;
       font-size: 0.75rem;
       margin-right: 4px;
+    }
+
+    /* حد أسود واضح على كل أيقونة / صنف في المنيو */
+    .menu-item {
+      border: 2px solid #000000 !important;
     }
 
     /* شريط البحث الداخلي لكل قسم */
@@ -292,26 +297,32 @@
       font-size: 1.4rem;
     }
 
-    /* تصميم شيك شيك ومرتب للعرض والطباعة */
+    /* تصميم شيك بخط عريض وسميك جداً لوضوح الطباعة */
     .receipt-box {
       max-width: 360px;
     }
     .receipt {
       background: #ffffff;
-      color: #0f172a;
-      border: 1px dashed #94a3b8;
+      color: #000000;
+      border: 2px dashed #000000;
       border-radius: 12px;
       padding: 14px 12px;
       font-family: inherit;
+      font-weight: 900;
       line-height: 1.55;
+    }
+    .receipt *,
+    .receipt span,
+    .receipt strong,
+    .receipt div {
+      font-weight: 900 !important;
+      color: #000000 !important;
     }
     .receipt-center {
       text-align: center;
     }
     .receipt-brand-title {
-      font-size: 1.05rem;
-      font-weight: 800;
-      color: #0f172a;
+      font-size: 1.1rem;
       letter-spacing: 0.2px;
     }
     .receipt-badge {
@@ -319,19 +330,16 @@
       margin-top: 4px;
       padding: 2px 10px;
       border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 800;
+      font-size: 0.82rem;
       background: #f1f5f9;
-      color: #0f172a;
-      border: 1px solid #cbd5e1;
+      border: 1.5px solid #000000;
     }
     .receipt-meta-sub {
-      font-size: 0.78rem;
-      color: #475569;
+      font-size: 0.82rem;
       margin-top: 4px;
     }
     .receipt-line {
-      border-top: 1px dashed #64748b;
+      border-top: 2px dashed #000000;
       margin: 9px 0;
     }
     .receipt-row {
@@ -339,35 +347,33 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      font-size: 0.88rem;
+      font-size: 0.92rem;
     }
     .receipt-item-block {
-      padding: 4px 0;
-      border-bottom: 1px dotted #e2e8f0;
+      padding: 5px 0;
+      border-bottom: 1.5px dotted #000000;
     }
     .receipt-item-block:last-child {
       border-bottom: none;
     }
     .receipt-note {
-      font-size: 0.76rem;
-      color: #334155;
+      font-size: 0.82rem;
       background: #f8fafc;
-      border-right: 2px solid #64748b;
-      padding: 2px 6px;
+      border-right: 3px solid #000000;
+      padding: 3px 7px;
       margin-top: 3px;
       border-radius: 4px;
     }
     .receipt-total-box {
       background: #f8fafc;
-      border: 1px solid #cbd5e1;
+      border: 2px solid #000000;
       border-radius: 8px;
       padding: 7px 9px;
       margin-top: 6px;
     }
     .receipt-footer-note {
       text-align: center;
-      font-size: 0.75rem;
-      color: #64748b;
+      font-size: 0.8rem;
       margin-top: 6px;
     }
 
@@ -446,19 +452,28 @@
         box-shadow: none !important;
         background: #ffffff !important;
         color: #000000 !important;
+        font-weight: 900 !important;
         break-inside: avoid;
         page-break-inside: avoid;
+      }
+
+      #receipt-print-area .receipt *,
+      #receipt-print-area .receipt span,
+      #receipt-print-area .receipt strong,
+      #receipt-print-area .receipt div {
+        color: #000000 !important;
+        font-weight: 900 !important;
       }
 
       #receipt-print-area .receipt-note {
         background: #ffffff !important;
         color: #000000 !important;
-        border-right: 2px solid #000000 !important;
+        border-right: 3px solid #000000 !important;
       }
 
       #receipt-print-area .receipt-total-box {
         background: #ffffff !important;
-        border: 1px solid #000000 !important;
+        border: 2px solid #000000 !important;
       }
     }
   </style>
@@ -509,10 +524,9 @@
           </div>
           <button type="button" id="open-users-btn" class="settings-menu-btn admin-only-item">👥 المستخدمين</button>
           <button type="button" id="open-history-btn" class="settings-menu-btn admin-only-item">📊 التقارير</button>
+          <button type="button" id="lock-screen-btn" class="btn-danger settings-menu-btn">🔒 قفل</button>
         </div>
       </div>
-
-      <button id="lock-screen-btn" class="btn-danger">🔒 قفل</button>
     </div>
   </header>
 
@@ -1449,7 +1463,7 @@
       const custBlock = bill.customer
         ? `
           <div class="receipt-line"></div>
-          <div style="font-size:0.8rem;">
+          <div style="font-size:0.84rem;">
             <div>العميل: <strong>${bill.customer.name || "-"}</strong></div>
             <div>الموبايل: ${bill.customer.phone || "-"}</div>
             <div>العنوان: ${bill.customer.address || "-"}</div>
@@ -1480,7 +1494,7 @@
           ${(bill.discount || 0) > 0 ? `<div class="receipt-row"><span>الخصم (${formatMoney(bill.discountPercent || 0)}%):</span><span>-${formatMoney(bill.discount)} ج.م</span></div>` : ""}
           ${(bill.deliveryFee || 0) > 0 ? `<div class="receipt-row"><span>التوصيل:</span><span>${formatMoney(bill.deliveryFee)} ج.م</span></div>` : ""}
           <div class="receipt-total-box">
-            <div class="receipt-row" style="font-size:0.98rem;"><strong>الإجمالي النهائي:</strong><strong>${formatMoney(bill.total || 0)} ج.م</strong></div>
+            <div class="receipt-row" style="font-size:1rem;"><strong>الإجمالي النهائي:</strong><strong>${formatMoney(bill.total || 0)} ج.م</strong></div>
           </div>
           <div class="receipt-row" style="margin-top:6px;"><span>الدفع:</span><span>${bill.payMethod || "-"}</span></div>
           <div class="receipt-row"><span>الكاشير:</span><span>${bill.cashier || "-"}</span></div>
@@ -2012,7 +2026,22 @@
       if (!openOrders[selectedTableId]) {
         openOrders[selectedTableId] = [];
       }
-      openOrders[selectedTableId].push(createOrderLine(item, false));
+
+      const existingLine = openOrders[selectedTableId].find(
+        (line) =>
+          !line.isPackaging &&
+          !line.prepared &&
+          (String(line.id) === String(item.id) ||
+            normalizeArabic(line.name) === normalizeArabic(item.name))
+      );
+
+      if (existingLine) {
+        existingLine.qty = (Number(existingLine.qty) || 1) + 1;
+        existingLine.price = item.price;
+      } else {
+        openOrders[selectedTableId].push(createOrderLine(item, false));
+      }
+
       if (!isOrderCheckRequested(selectedTableId)) {
         setTableStatus(selectedTableId, "busy");
       }
@@ -2249,7 +2278,7 @@
         const address = (deliveryMeta.customerAddress || cust?.address || "").trim() || "-";
         return `
           <div class="receipt-line"></div>
-          <div style="font-size:0.8rem;">
+          <div style="font-size:0.84rem;">
             <div>العميل: <strong>${name}</strong></div>
             <div>الموبايل: ${phone}</div>
             <div>العنوان: ${address}</div>
@@ -2259,7 +2288,7 @@
       if (cust) {
         return `
           <div class="receipt-line"></div>
-          <div style="font-size:0.8rem;">
+          <div style="font-size:0.84rem;">
             <div>العميل: <strong>${cust.name}</strong></div>
             <div>الموبايل: ${cust.phone}</div>
             <div>العنوان: ${cust.address || "-"}</div>
@@ -2304,7 +2333,7 @@
           <div class="receipt-line"></div>
           ${itemsToPrepare.map((i) => `
             <div class="receipt-item-block">
-              <div class="receipt-row" style="font-size:0.95rem;">
+              <div class="receipt-row" style="font-size:1rem;">
                 <strong>${i.name}</strong>
                 <strong>× ${i.qty}</strong>
               </div>
@@ -2440,7 +2469,7 @@
             ${discount > 0 ? `<div class="receipt-row"><span>الخصم (${formatMoney(discountPercent)}%):</span><span>-${formatMoney(discount)} ج.م</span></div>` : ""}
             ${currentMode === "delivery" ? `<div class="receipt-row"><span>التوصيل:</span><span>${formatMoney(deliveryFee)} ج.م</span></div>` : ""}
             <div class="receipt-total-box">
-              <div class="receipt-row" style="font-size:0.98rem;"><strong>الإجمالي:</strong><strong>${formatMoney(finalTotal)} ج.م</strong></div>
+              <div class="receipt-row" style="font-size:1rem;"><strong>الإجمالي:</strong><strong>${formatMoney(finalTotal)} ج.م</strong></div>
             </div>
             <div class="receipt-footer-note">نورتنا • نتمنى لك وقتاً سعيداً</div>
           </div>
@@ -2473,7 +2502,7 @@
           ${discount > 0 ? `<div class="receipt-row"><span>الخصم (${formatMoney(discountPercent)}%):</span><span>-${formatMoney(discount)} ج.م</span></div>` : ""}
           ${currentMode === "delivery" ? `<div class="receipt-row"><span>التوصيل:</span><span>${formatMoney(deliveryFee)} ج.م</span></div>` : ""}
           <div class="receipt-total-box">
-            <div class="receipt-row" style="font-size:0.98rem;"><strong>الإجمالي:</strong><strong>${formatMoney(finalTotal)} ج.م</strong></div>
+            <div class="receipt-row" style="font-size:1rem;"><strong>الإجمالي:</strong><strong>${formatMoney(finalTotal)} ج.م</strong></div>
           </div>
           <div class="receipt-row" style="margin-top:6px;"><span>الدفع:</span><span>${payMethod}</span></div>
           <div class="receipt-row"><span>الكاشير:</span><span>${currentUser ? currentUser.name : "-"}</span></div>
@@ -2575,7 +2604,7 @@
           <div class="receipt-row"><span>💵 كاش:</span><strong>${formatMoney(cashTotal)} ج.م</strong></div>
           <div class="receipt-row"><span>💳 فيزا / تحويل:</span><strong>${formatMoney(visaTotal)} ج.م</strong></div>
           <div class="receipt-total-box">
-            <div class="receipt-row" style="font-size:0.98rem;"><strong>الإجمالي:</strong><strong>${formatMoney(grandTotal)} ج.م</strong></div>
+            <div class="receipt-row" style="font-size:1rem;"><strong>الإجمالي:</strong><strong>${formatMoney(grandTotal)} ج.م</strong></div>
           </div>
         </div>
       `;
