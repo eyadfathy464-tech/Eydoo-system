@@ -41,6 +41,26 @@
     .table-card.check-requested .card-icon {
       filter: drop-shadow(0 0 4px rgba(202, 138, 4, 0.65));
     }
+    .cancelled-stamp {
+      display: inline-block;
+      border: 2px solid #dc2626;
+      color: #dc2626;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 6px;
+      margin-top: 4px;
+      font-size: 0.95rem;
+    }
+    .deleted-tag {
+      display: inline-block;
+      background: #fee2e2;
+      color: #b91c1c;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 5px;
+      font-size: 0.75rem;
+      margin-right: 4px;
+    }
   </style>
 </head>
 <body>
@@ -304,6 +324,8 @@
       <div class="report-tabs">
         <button type="button" id="tab-daily-btn" class="report-tab-btn active">📅 اليوم</button>
         <button type="button" id="tab-monthly-btn" class="report-tab-btn">🗓️ الشهر</button>
+        <button type="button" id="tab-cancelled-btn" class="report-tab-btn">🚫 الملغي</button>
+        <button type="button" id="tab-deleted-btn" class="report-tab-btn">🗑️ سجل الحذف</button>
       </div>
 
       <div id="shift-summary" class="shift-summary"></div>
@@ -428,6 +450,7 @@
     let tables = normalizeTablesToTawla20(JSON.parse(localStorage.getItem("pos_tables")));
     let menuItems = JSON.parse(localStorage.getItem("pos_menu")) || initialMenu;
     let openOrders = JSON.parse(localStorage.getItem("pos_orders")) || {};
+    let checkRequestedOrders = JSON.parse(localStorage.getItem("pos_check_requested_orders")) || {};
     let deliveryMeta = JSON.parse(localStorage.getItem("pos_delivery_meta")) || {
       customerName: "",
       customerPhone: "",
@@ -436,6 +459,8 @@
     };
     let closedBills = JSON.parse(localStorage.getItem("pos_closed_bills")) || [];
     let monthlyBills = JSON.parse(localStorage.getItem("pos_monthly_bills")) || [];
+    let cancelledBills = JSON.parse(localStorage.getItem("pos_cancelled_bills")) || [];
+    let deletionLogs = JSON.parse(localStorage.getItem("pos_deletion_logs")) || [];
     let branchCheckCounter = Number(localStorage.getItem("pos_branch_check_no")) || 1000;
     let prepBatchCounter = Number(localStorage.getItem("pos_prep_batch_no")) || 1;
 
@@ -449,20 +474,83 @@
     const DELIVERY_KEY = "order_delivery";
     const TAKEAWAY_KEY = "order_takeaway";
 
+    function getOrderDisplayNameForHistory() {
+      if (currentMode === "delivery") {
+        return deliveryMeta.customerName ? `ديليفري (${deliveryMeta.customerName})` : "ديليفري";
+      }
+      if (currentMode === "takeaway") {
+        return "تيك أواي";
+      }
+      const table = tables.find((t) => t.id === selectedTableId);
+      return table ? table.name : "صالة";
+    }
+
+    function recordDeletedItemLog(item, removedQty, reasonLabel = "محذوف") {
+      if (!item || removedQty <= 0) return;
+      deletionLogs.unshift({
+        id: Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        itemName: item.name,
+        removedQty,
+        price: item.price,
+        totalRemoved: item.price * removedQty,
+        tableName: getOrderDisplayNameForHistory(),
+        reason: reasonLabel,
+        wasPrepared: Boolean(item.prepared),
+        wasCheckRequested: isOrderCheckRequested(selectedTableId),
+        deletedBy: currentUser ? currentUser.name : "-",
+        deletedByRole: currentUser?.role || "-",
+        dateKey: getTodayKey(),
+        monthKey: getCurrentMonthKey(),
+        time: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
+      });
+    }
+
+    function isOrderCheckRequested(orderKey) {
+      if (!orderKey) return false;
+      if (checkRequestedOrders[orderKey]) return true;
+      if (typeof orderKey === "number") {
+        const table = tables.find((t) => t.id === orderKey);
+        return table?.status === "check_requested";
+      }
+      return false;
+    }
+
+    function markOrderCheckRequested(orderKey, value = true) {
+      if (!orderKey) return;
+      if (value) {
+        checkRequestedOrders[orderKey] = true;
+      } else {
+        delete checkRequestedOrders[orderKey];
+      }
+      if (typeof orderKey === "number") {
+        const table = tables.find((t) => t.id === orderKey);
+        if (table) {
+          table.status = value ? "check_requested" : "busy";
+        }
+      }
+    }
+
     function setTableStatus(tableId, nextStatus) {
       if (typeof tableId !== "number") return;
       const table = tables.find((t) => t.id === tableId);
       if (!table) return;
       table.status = nextStatus;
+      if (nextStatus === "check_requested") {
+        checkRequestedOrders[tableId] = true;
+      } else if (nextStatus === "free") {
+        delete checkRequestedOrders[tableId];
+      }
     }
 
     function getEffectiveTableStatus(table) {
       const hasOrder = Array.isArray(openOrders[table.id]) && openOrders[table.id].length > 0;
       if (!hasOrder) {
         table.status = "free";
+        delete checkRequestedOrders[table.id];
         return "free";
       }
-      if (table.status === "check_requested") {
+      if (table.status === "check_requested" || checkRequestedOrders[table.id]) {
+        table.status = "check_requested";
         return "check_requested";
       }
       table.status = "busy";
@@ -746,9 +834,12 @@
       localStorage.setItem("pos_tables", JSON.stringify(tables));
       localStorage.setItem("pos_menu", JSON.stringify(menuItems));
       localStorage.setItem("pos_orders", JSON.stringify(openOrders));
+      localStorage.setItem("pos_check_requested_orders", JSON.stringify(checkRequestedOrders));
       localStorage.setItem("pos_delivery_meta", JSON.stringify(deliveryMeta));
       localStorage.setItem("pos_closed_bills", JSON.stringify(closedBills));
       localStorage.setItem("pos_monthly_bills", JSON.stringify(monthlyBills));
+      localStorage.setItem("pos_cancelled_bills", JSON.stringify(cancelledBills));
+      localStorage.setItem("pos_deletion_logs", JSON.stringify(deletionLogs));
       localStorage.setItem("pos_branch_check_no", String(branchCheckCounter));
       localStorage.setItem("pos_prep_batch_no", String(prepBatchCounter));
     }
@@ -885,10 +976,15 @@
       if (!targetId || typeof selectedTableId !== "number") return;
       const targetTable = tables.find((t) => t.id === targetId);
       const sourceTable = tables.find((t) => t.id === selectedTableId);
+      const wasCheckRequested = isOrderCheckRequested(selectedTableId);
       if (confirm(`نقل إلى ${targetTable.name}؟`)) {
         openOrders[targetId] = openOrders[selectedTableId];
-        targetTable.status = sourceTable?.status === "check_requested" ? "check_requested" : "busy";
+        targetTable.status = wasCheckRequested ? "check_requested" : "busy";
+        if (wasCheckRequested) {
+          checkRequestedOrders[targetId] = true;
+        }
         delete openOrders[selectedTableId];
+        delete checkRequestedOrders[selectedTableId];
         if (sourceTable) sourceTable.status = "free";
         saveData();
         selectTable(targetId);
@@ -1021,7 +1117,9 @@
         openOrders[selectedTableId] = [];
       }
       openOrders[selectedTableId].push(createOrderLine(item, false));
-      setTableStatus(selectedTableId, "busy");
+      if (!isOrderCheckRequested(selectedTableId)) {
+        setTableStatus(selectedTableId, "busy");
+      }
       saveData();
       renderTables();
       renderOrder();
@@ -1038,7 +1136,9 @@
         price: 10,
         category: "تغليف"
       }, true));
-      setTableStatus(selectedTableId, "busy");
+      if (!isOrderCheckRequested(selectedTableId)) {
+        setTableStatus(selectedTableId, "busy");
+      }
       saveData();
       renderTables();
       renderOrder();
@@ -1171,12 +1271,18 @@
       if (!items || !items[index]) return;
 
       const targetItem = items[index];
-      if (delta < 0 && targetItem.prepared && !isAdmin()) {
-        alert("للمدير فقط");
+      const isLockedForCashier = (targetItem.prepared || isOrderCheckRequested(selectedTableId)) && !isAdmin();
+      if (delta < 0 && isLockedForCashier) {
+        alert("للمدير فقط بعد طباعة التحضير أو شيك العميل");
         return;
       }
 
+      const shouldLogDeletion = delta < 0 && (targetItem.prepared || isOrderCheckRequested(selectedTableId));
       targetItem.qty += delta;
+      if (shouldLogDeletion) {
+        recordDeletedItemLog(targetItem, 1, targetItem.qty <= 0 ? "حذف صنف" : "تقليل كمية");
+      }
+
       if (targetItem.qty <= 0) {
         items.splice(index, 1);
       }
@@ -1195,9 +1301,14 @@
       if (!items || !items[index]) return;
 
       const targetItem = items[index];
-      if (targetItem.prepared && !isAdmin()) {
-        alert("للمدير فقط");
+      const isLockedForCashier = (targetItem.prepared || isOrderCheckRequested(selectedTableId)) && !isAdmin();
+      if (isLockedForCashier) {
+        alert("للمدير فقط بعد طباعة التحضير أو شيك العميل");
         return;
+      }
+
+      if (targetItem.prepared || isOrderCheckRequested(selectedTableId)) {
+        recordDeletedItemLog(targetItem, targetItem.qty, "حذف صنف");
       }
 
       items.splice(index, 1);
@@ -1246,7 +1357,9 @@
         i.prepBatchNo = batchNo;
       });
 
-      setTableStatus(selectedTableId, "busy");
+      if (!isOrderCheckRequested(selectedTableId)) {
+        setTableStatus(selectedTableId, "busy");
+      }
       saveData();
       renderTables();
       renderOrder();
@@ -1283,16 +1396,7 @@
 
       const { subtotal, deliveryFee, discountPercent, discount, finalTotal } = getCurrentOrderTotals();
       const payMethod = document.querySelector('input[name="pay-method"]:checked').value;
-
-      let orderName = "";
-      if (currentMode === "delivery") {
-        orderName = deliveryMeta.customerName ? `ديليفري (${deliveryMeta.customerName})` : "ديليفري";
-      } else if (currentMode === "takeaway") {
-        orderName = "تيك أواي";
-      } else {
-        const table = tables.find((t) => t.id === selectedTableId);
-        orderName = table ? table.name : "صالة";
-      }
+      const orderName = getOrderDisplayNameForHistory();
 
       const bill = {
         billNo: customCheckNumber || (monthlyBills.length + 1001),
@@ -1327,6 +1431,46 @@
       return bill;
     }
 
+    function buildCancelledReceiptHTML(cancelledBill) {
+      const items = cancelledBill.items || [];
+      const contextLabel = cancelledBill.tableName || "-";
+      const timeNow = cancelledBill.time || new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+
+      return `
+        <div class="receipt">
+          <div class="receipt-center">
+            <div class="cancelled-stamp">🚫 ملغي</div><br/>
+            <strong>شيك ملغي #${cancelledBill.cancelNo || cancelledBill.billNo || "-"}</strong><br/>
+            ${contextLabel} | ${timeNow}
+          </div>
+          <div class="receipt-line"></div>
+          ${items.map((i) => `
+            <div style="margin-bottom:4px;">
+              <div class="receipt-row">
+                <span>${i.name} (${i.qty})</span>
+                <span>${formatMoney(i.price * i.qty)} ج.م</span>
+              </div>
+              ${i.note ? `<div class="receipt-note">${i.note}</div>` : ""}
+            </div>
+          `).join("")}
+          <div class="receipt-line"></div>
+          <div class="receipt-row"><span>المجموع:</span><span>${formatMoney(cancelledBill.subtotal || 0)} ج.م</span></div>
+          ${(cancelledBill.discount || 0) > 0 ? `<div class="receipt-row"><span>الخصم (${formatMoney(cancelledBill.discountPercent || 0)}%):</span><span>-${formatMoney(cancelledBill.discount)} ج.م</span></div>` : ""}
+          ${(cancelledBill.deliveryFee || 0) > 0 ? `<div class="receipt-row"><span>التوصيل:</span><span>${formatMoney(cancelledBill.deliveryFee)} ج.م</span></div>` : ""}
+          <div class="receipt-row"><strong>الإجمالي:</strong><strong>${formatMoney(cancelledBill.total || 0)} ج.م</strong></div>
+          <div class="receipt-row"><span>ألغي بواسطة:</span><span>${cancelledBill.cancelledBy || "-"}</span></div>
+          <div class="receipt-center"><div class="cancelled-stamp">ملغي</div></div>
+        </div>
+      `;
+    }
+
+    window.printCancelledBill = function(index) {
+      const bill = cancelledBills[index];
+      if (!bill) return;
+      document.getElementById("receipt-print-area").innerHTML = buildCancelledReceiptHTML(bill);
+      document.getElementById("receipt-modal").classList.remove("hidden");
+    };
+
     function buildTicketHTML(type) {
       if (type === "prep") {
         return buildPrepTicketForCurrentSelection();
@@ -1339,7 +1483,7 @@
       const contextLabel = getOrderContextLabel();
 
       if (type === "customer") {
-        setTableStatus(selectedTableId, "check_requested");
+        markOrderCheckRequested(selectedTableId, true);
         saveData();
         renderTables();
 
@@ -1409,6 +1553,60 @@
     }
 
     function buildReportHTML(periodType) {
+      if (periodType === "deleted") {
+        const totalDeletedValue = deletionLogs.reduce((s, d) => s + (d.totalRemoved || 0), 0);
+        const dateNow = new Date().toLocaleDateString("ar-EG");
+        return `
+          <div class="receipt">
+            <div class="receipt-center">
+              <div class="cancelled-stamp">🗑️ سجل الحذف</div><br/>
+              <strong>الأصناف المحذوفة من الشيكات</strong><br/>
+              ${dateNow}
+            </div>
+            <div class="receipt-line"></div>
+            <div class="receipt-row"><span>عدد الحركات:</span><strong>${deletionLogs.length}</strong></div>
+            <div class="receipt-row"><strong>إجمالي المحذوف:</strong><strong>${formatMoney(totalDeletedValue)} ج.م</strong></div>
+            <div class="receipt-line"></div>
+            ${deletionLogs.map((d) => `
+              <div style="margin-bottom:6px;">
+                <div class="receipt-row">
+                  <strong>${d.itemName} ×${d.removedQty} (${d.tableName})</strong>
+                  <strong>${formatMoney(d.totalRemoved || 0)} ج.م [محذوف]</strong>
+                </div>
+                <div style="font-size:0.78rem;">${d.time || ""} • بواسطة: ${d.deletedBy || "-"}</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+
+      if (periodType === "cancelled") {
+        const totalCancelled = cancelledBills.reduce((s, b) => s + (b.total || 0), 0);
+        const dateNow = new Date().toLocaleDateString("ar-EG");
+        return `
+          <div class="receipt">
+            <div class="receipt-center">
+              <div class="cancelled-stamp">🚫 ملغي</div><br/>
+              <strong>تقرير الشيكات الملغاة</strong><br/>
+              ${dateNow}
+            </div>
+            <div class="receipt-line"></div>
+            <div class="receipt-row"><span>عدد الملغي:</span><strong>${cancelledBills.length}</strong></div>
+            <div class="receipt-row"><strong>إجمالي الملغي:</strong><strong>${formatMoney(totalCancelled)} ج.م</strong></div>
+            <div class="receipt-line"></div>
+            ${cancelledBills.map((b) => `
+              <div style="margin-bottom:6px;">
+                <div class="receipt-row">
+                  <strong>#${b.cancelNo || "-"} - ${b.tableName}</strong>
+                  <strong>${formatMoney(b.total || 0)} ج.م [ملغي]</strong>
+                </div>
+                <div style="font-size:0.78rem;">${b.time || ""} • ${b.cancelledBy || "-"}</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+
       const isMonthly = periodType === "monthly";
       const bills = isMonthly ? getMonthBills() : closedBills;
       const cashTotal = bills.filter((b) => b.payMethod === "كاش").reduce((s, b) => s + b.total, 0);
@@ -1463,22 +1661,50 @@
 
     clearOrderBtn.onclick = () => {
       const items = openOrders[selectedTableId] || [];
+      if (items.length === 0) return;
+
       const hasPreparedItem = items.some((i) => i.prepared);
-      if (hasPreparedItem && !isAdmin()) {
-        alert("للمدير فقط");
+      const checkAlreadyPrinted = isOrderCheckRequested(selectedTableId);
+
+      if ((hasPreparedItem || checkAlreadyPrinted) && !isAdmin()) {
+        alert("للمدير فقط بعد طباعة التحضير أو شيك العميل");
         return;
       }
-      if (confirm("إلغاء الطلب؟")) {
+
+      if (confirm("إلغاء الشيك وتسجيله كشيك ملغي؟")) {
+        const { subtotal, deliveryFee, discountPercent, discount, finalTotal } = getCurrentOrderTotals();
+        const cancelRecord = {
+          cancelNo: cancelledBills.length + 1,
+          tableName: getOrderDisplayNameForHistory(),
+          items: items.map((i) => ({ ...i })),
+          subtotal,
+          deliveryFee,
+          discountPercent,
+          discount,
+          total: finalTotal,
+          wasCheckRequested: checkAlreadyPrinted,
+          cancelledBy: currentUser ? currentUser.name : "-",
+          dateKey: getTodayKey(),
+          monthKey: getCurrentMonthKey(),
+          time: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
+        };
+
+        cancelledBills.unshift(cancelRecord);
         delete openOrders[selectedTableId];
         setTableStatus(selectedTableId, "free");
+
         if (currentMode === "delivery") {
           deliveryMeta = { customerName: "", customerPhone: "", customerAddress: "", deliveryFee: 0 };
           syncDeliveryInputs();
         }
+
         discountInput.value = 0;
         saveData();
         renderTables();
         renderOrder();
+
+        document.getElementById("receipt-print-area").innerHTML = buildCancelledReceiptHTML(cancelRecord);
+        document.getElementById("receipt-modal").classList.remove("hidden");
       }
     };
 
@@ -1504,6 +1730,8 @@
     const historyModal = document.getElementById("history-modal");
     const tabDailyBtn = document.getElementById("tab-daily-btn");
     const tabMonthlyBtn = document.getElementById("tab-monthly-btn");
+    const tabCancelledBtn = document.getElementById("tab-cancelled-btn");
+    const tabDeletedBtn = document.getElementById("tab-deleted-btn");
     const reportModalTitle = document.getElementById("report-modal-title");
 
     function renderReportsModal() {
@@ -1511,11 +1739,72 @@
         applyRolePermissions();
         return;
       }
+
+      tabDailyBtn.classList.toggle("active", activeReportTab === "daily");
+      tabMonthlyBtn.classList.toggle("active", activeReportTab === "monthly");
+      tabCancelledBtn.classList.toggle("active", activeReportTab === "cancelled");
+      tabDeletedBtn.classList.toggle("active", activeReportTab === "deleted");
+
+      if (activeReportTab === "deleted") {
+        reportModalTitle.textContent = "🗑️ سجل الحذف من الشيكات";
+        const totalDeletedValue = deletionLogs.reduce((s, d) => s + (d.totalRemoved || 0), 0);
+        document.getElementById("shift-summary").innerHTML = `
+          <div><small>عدد الحركات</small><br/><strong>${deletionLogs.length}</strong></div>
+          <div><small>إجمالي الأصناف المحذوفة</small><br/><strong>${formatMoney(totalDeletedValue)} ج.م</strong></div>
+        `;
+
+        const list = document.getElementById("history-list");
+        list.innerHTML = deletionLogs.length === 0
+          ? `<p class="empty-msg">لا توجد أصناف محذوفة</p>`
+          : deletionLogs.map((d) => `
+              <div class="history-item">
+                <div>
+                  <strong>${d.itemName} ×${d.removedQty} - ${d.tableName}</strong>
+                  <span class="deleted-tag">[محذوف]</span>
+                  (${d.time || ""}) • <small>بواسطة: ${d.deletedBy || "-"}</small>
+                  <div style="font-size:0.8rem; color:#64748b;">
+                    ${d.reason || "حذف"} ${d.wasCheckRequested ? "• بعد شيك العميل" : d.wasPrepared ? "• بعد التحضير" : ""}
+                  </div>
+                </div>
+                <div style="text-align:left;">
+                  <strong>${formatMoney(d.totalRemoved || 0)} ج.م</strong>
+                </div>
+              </div>
+            `).join("");
+        return;
+      }
+
+      if (activeReportTab === "cancelled") {
+        reportModalTitle.textContent = "🚫 الشيكات الملغاة";
+        const totalCancelled = cancelledBills.reduce((s, b) => s + (b.total || 0), 0);
+        document.getElementById("shift-summary").innerHTML = `
+          <div><small>عدد الملغي</small><br/><strong>${cancelledBills.length}</strong></div>
+          <div><small>إجمالي قيمة الملغي</small><br/><strong>${formatMoney(totalCancelled)} ج.م</strong></div>
+        `;
+
+        const list = document.getElementById("history-list");
+        list.innerHTML = cancelledBills.length === 0
+          ? `<p class="empty-msg">لا توجد شيكات ملغاة</p>`
+          : cancelledBills.map((b, idx) => `
+              <div class="history-item">
+                <div>
+                  <strong>#${b.cancelNo || idx + 1} - ${b.tableName}</strong> <span style="color:#dc2626; font-weight:700;">[ملغي]</span> (${b.time || ""}) • <small>${b.cancelledBy || "-"}</small>
+                  <div style="font-size:0.8rem; color:#64748b;">
+                    ${(b.items || []).map((i) => `${i.name} ×${i.qty}${i.note ? ` [${i.note}]` : ""}`).join("، ")}
+                  </div>
+                </div>
+                <div style="text-align:left; display:flex; flex-direction:column; gap:4px; align-items:flex-end;">
+                  <strong>${formatMoney(b.total || 0)} ج.م</strong>
+                  <button type="button" class="btn-small" onclick="printCancelledBill(${idx})">🖨️ طباعة ملغي</button>
+                </div>
+              </div>
+            `).join("");
+        return;
+      }
+
       const isMonthly = activeReportTab === "monthly";
       const bills = isMonthly ? getMonthBills() : closedBills;
 
-      tabDailyBtn.classList.toggle("active", !isMonthly);
-      tabMonthlyBtn.classList.toggle("active", isMonthly);
       reportModalTitle.textContent = isMonthly
         ? `🗓️ الشهر (${getCurrentMonthKey()})`
         : "📅 اليوم";
@@ -1568,6 +1857,18 @@
     tabMonthlyBtn.onclick = () => {
       if (!isAdmin()) return;
       activeReportTab = "monthly";
+      renderReportsModal();
+    };
+
+    tabCancelledBtn.onclick = () => {
+      if (!isAdmin()) return;
+      activeReportTab = "cancelled";
+      renderReportsModal();
+    };
+
+    tabDeletedBtn.onclick = () => {
+      if (!isAdmin()) return;
+      activeReportTab = "deleted";
       renderReportsModal();
     };
 
