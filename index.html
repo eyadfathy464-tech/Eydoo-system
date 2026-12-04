@@ -233,6 +233,18 @@
       font-weight: 600;
       margin-bottom: 8px;
     }
+    .closed-bill-search-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
   </style>
 </head>
 <body>
@@ -260,7 +272,7 @@
     </div>
   </div>
 
-  <!-- الشريط العلوي (بدون البحث العلوي) -->
+  <!-- الشريط العلوي -->
   <header class="topbar">
     <div class="brand">
       <span>☕ POS</span>
@@ -269,6 +281,8 @@
 
     <div class="stats">
       <strong id="selected-table-label">-</strong>
+
+      <button type="button" id="open-closed-bills-search-btn" class="btn-secondary">🔍 بحث عن شيك</button>
 
       <div class="settings-wrapper">
         <button type="button" id="toggle-settings-btn" class="settings-btn">⚙️ الإعدادات</button>
@@ -328,7 +342,7 @@
       <div id="hall-view">
         <div class="local-search-bar">
           <span>🔍</span>
-          <input type="text" id="tables-search-input" placeholder="بحث في الترابيزات (اسم الترابيزة / القسم / الحالة)..." />
+          <input type="text" id="tables-search-input" placeholder="الترابيزة / القسم / الحالة..." />
           <button type="button" id="clear-tables-search-btn" class="local-search-clear">✕</button>
         </div>
 
@@ -375,7 +389,7 @@
 
         <div class="local-search-bar">
           <span>🔍</span>
-          <input type="text" id="menu-search-input" placeholder="بحث داخل المنيو فقط..." />
+          <input type="text" id="menu-search-input" placeholder="الصنف / القسم / السعر..." />
           <button type="button" id="clear-menu-search-btn" class="local-search-clear">✕</button>
         </div>
 
@@ -423,7 +437,7 @@
 
         <div class="local-search-bar">
           <span>🔍</span>
-          <input type="text" id="order-items-search-input" placeholder="بحث داخل الشيك الحالي فقط..." />
+          <input type="text" id="order-items-search-input" placeholder="الصنف / الملاحظة..." />
           <button type="button" id="clear-order-items-search-btn" class="local-search-clear">✕</button>
         </div>
 
@@ -505,7 +519,7 @@
           <h3>📋 اختر عميل من القائمة</h3>
           <div class="local-search-bar">
             <span>🔍</span>
-            <input type="text" id="customers-search-input" placeholder="بحث بالاسم أو رقم الهاتف أو العنوان..." />
+            <input type="text" id="customers-search-input" placeholder="الاسم / رقم الهاتف / العنوان..." />
             <button type="button" id="clear-customers-search-btn" class="local-search-clear">✕</button>
           </div>
           <div id="customers-grid" class="customer-cards-grid"></div>
@@ -514,6 +528,24 @@
     </section>
 
   </main>
+
+  <!-- نافذة البحث عن شيك مقفول وإعادة طباعته -->
+  <div id="closed-bills-search-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="panel-header">
+        <h2>🔍 الشيكات المقفولة</h2>
+        <button type="button" id="close-closed-bills-search-btn" class="btn-danger">إغلاق</button>
+      </div>
+
+      <div class="local-search-bar">
+        <span>🔍</span>
+        <input type="text" id="closed-bill-search-input" placeholder="رقم الشيك / اسم الترابيزة / الصنف / المبلغ..." />
+        <button type="button" id="clear-closed-bill-search-btn" class="local-search-clear">✕</button>
+      </div>
+
+      <div id="closed-bills-search-results" class="history-list"></div>
+    </div>
+  </div>
 
   <!-- نافذة إدارة المستخدمين -->
   <div id="users-modal" class="modal hidden">
@@ -1048,6 +1080,143 @@
       renderCustomers();
     };
 
+    // البحث عن شيك مقفول وإعادة طباعته
+    const closedBillsSearchModal = document.getElementById("closed-bills-search-modal");
+    const closedBillSearchInput = document.getElementById("closed-bill-search-input");
+    const clearClosedBillSearchBtn = document.getElementById("clear-closed-bill-search-btn");
+    const closedBillsSearchResults = document.getElementById("closed-bills-search-results");
+
+    function getAllClosedBillsUnique() {
+      const merged = [...closedBills, ...monthlyBills];
+      const seen = new Set();
+      return merged.filter((b) => {
+        const key = `${b.billNo}|${b.dateKey || ""}|${b.time || ""}|${b.total}|${b.tableName}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    function buildClosedBillReceiptHTML(bill) {
+      const items = bill.items || [];
+      const custBlock = bill.customer
+        ? `
+          <div class="receipt-line"></div>
+          <div style="font-size:0.82rem;">
+            <div>العميل: ${bill.customer.name || "-"}</div>
+            <div>الموبايل: ${bill.customer.phone || "-"}</div>
+            <div>العنوان: ${bill.customer.address || "-"}</div>
+          </div>
+        `
+        : "";
+
+      return `
+        <div class="receipt">
+          <div class="receipt-center">
+            <strong>🏢 شيك الفرع #${bill.billNo}</strong><br/>
+            ${bill.tableName || "-"} | ${bill.dateKey || ""} ${bill.time || ""}
+          </div>
+          ${custBlock}
+          <div class="receipt-line"></div>
+          ${items.map((i) => `
+            <div style="margin-bottom:4px;">
+              <div class="receipt-row">
+                <span>${i.name} (${i.qty})</span>
+                <span>${formatMoney(i.price * i.qty)} ج.م</span>
+              </div>
+              ${i.note ? `<div class="receipt-note">${i.note}</div>` : ""}
+            </div>
+          `).join("")}
+          <div class="receipt-line"></div>
+          <div class="receipt-row"><span>المجموع:</span><span>${formatMoney(bill.subtotal || 0)} ج.م</span></div>
+          ${(bill.discount || 0) > 0 ? `<div class="receipt-row"><span>الخصم (${formatMoney(bill.discountPercent || 0)}%):</span><span>-${formatMoney(bill.discount)} ج.م</span></div>` : ""}
+          ${(bill.deliveryFee || 0) > 0 ? `<div class="receipt-row"><span>التوصيل:</span><span>${formatMoney(bill.deliveryFee)} ج.م</span></div>` : ""}
+          <div class="receipt-row"><strong>الإجمالي:</strong><strong>${formatMoney(bill.total || 0)} ج.م</strong></div>
+          <div class="receipt-row"><span>الدفع:</span><span>${bill.payMethod || "-"}</span></div>
+          <div class="receipt-row"><span>المستخدم:</span><span>${bill.cashier || "-"}</span></div>
+        </div>
+      `;
+    }
+
+    window.reprintClosedBillByKey = function(billNo, timeStr, totalVal) {
+      const allBills = getAllClosedBillsUnique();
+      const target = allBills.find(
+        (b) =>
+          String(b.billNo) === String(billNo) &&
+          String(b.time || "") === String(timeStr || "") &&
+          Number(b.total) === Number(totalVal)
+      ) || allBills.find((b) => String(b.billNo) === String(billNo));
+
+      if (!target) return;
+      document.getElementById("receipt-print-area").innerHTML = buildClosedBillReceiptHTML(target);
+      document.getElementById("receipt-modal").classList.remove("hidden");
+    };
+
+    function renderClosedBillsSearch() {
+      const term = normalizeArabic(closedBillSearchInput.value || "");
+      const allBills = getAllClosedBillsUnique();
+
+      const filtered = term
+        ? allBills.filter((b) => {
+            const itemsText = (b.items || []).map((i) => `${i.name} ${i.note || ""}`).join(" ");
+            return (
+              normalizeArabic(String(b.billNo)).includes(term) ||
+              normalizeArabic(b.tableName).includes(term) ||
+              normalizeArabic(b.time).includes(term) ||
+              normalizeArabic(b.dateKey).includes(term) ||
+              normalizeArabic(String(b.total)).includes(term) ||
+              normalizeArabic(b.payMethod).includes(term) ||
+              normalizeArabic(itemsText).includes(term)
+            );
+          })
+        : allBills;
+
+      if (filtered.length === 0) {
+        closedBillsSearchResults.innerHTML = `<p class="empty-msg">لا يوجد شيك مطابق</p>`;
+        return;
+      }
+
+      closedBillsSearchResults.innerHTML = filtered
+        .map((b) => {
+          const safeBillNo = String(b.billNo).replace(/'/g, "");
+          const safeTime = String(b.time || "").replace(/'/g, "");
+          const safeTotal = Number(b.total || 0);
+          return `
+            <div class="closed-bill-search-card">
+              <div>
+                <strong>#${b.billNo} - ${b.tableName}</strong>
+                <span style="font-size:0.8rem; color:#64748b;">(${b.dateKey || ""} ${b.time || ""}) • ${b.payMethod || ""}</span>
+                <div style="font-size:0.82rem; color:#475569; margin-top:3px;">
+                  ${(b.items || []).map((i) => `${i.name} ×${i.qty}`).join("، ")}
+                </div>
+              </div>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <strong>${formatMoney(b.total || 0)} ج.م</strong>
+                <button type="button" class="btn-primary" style="padding:6px 12px;" onclick="reprintClosedBillByKey('${safeBillNo}', '${safeTime}', ${safeTotal})">🖨️ طباعة الشيك</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    document.getElementById("open-closed-bills-search-btn").onclick = () => {
+      closedBillSearchInput.value = "";
+      renderClosedBillsSearch();
+      closedBillsSearchModal.classList.remove("hidden");
+      closedBillSearchInput.focus();
+    };
+
+    document.getElementById("close-closed-bills-search-btn").onclick = () => {
+      closedBillsSearchModal.classList.add("hidden");
+    };
+
+    closedBillSearchInput.addEventListener("input", renderClosedBillsSearch);
+    clearClosedBillSearchBtn.onclick = () => {
+      closedBillSearchInput.value = "";
+      renderClosedBillsSearch();
+    };
+
     function saveData() {
       localStorage.setItem("pos_users", JSON.stringify(users));
       localStorage.setItem("pos_tables", JSON.stringify(tables));
@@ -1166,7 +1335,7 @@
         : customers;
 
       if (filtered.length === 0) {
-        grid.innerHTML = `<p class="empty-msg" style="grid-column: 1 / -1;">${term ? "لا يوجد عميل مطابق للبحث" : "لا يوجد عملاء مسجلون بعد"}</p>`;
+        grid.innerHTML = `<p class="empty-msg" style="grid-column: 1 / -1;">${term ? "لا يوجد عميل مطابق" : "لا يوجد عملاء مسجلون بعد"}</p>`;
         return;
       }
 
