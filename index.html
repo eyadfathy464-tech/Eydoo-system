@@ -61,6 +61,178 @@
       font-size: 0.75rem;
       margin-right: 4px;
     }
+
+    /* شريط البحث الداخلي لكل قسم */
+    .local-search-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 6px 10px;
+      margin-bottom: 10px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .local-search-bar:focus-within {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      background: #ffffff;
+    }
+    .local-search-bar input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-size: 0.9rem;
+      color: #0f172a;
+      font-family: inherit;
+    }
+    .local-search-clear {
+      background: #e2e8f0;
+      color: #475569;
+      border: none;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .local-search-clear:hover {
+      background: #cbd5e1;
+    }
+
+    /* شاشة إضافة واختيار العميل */
+    .customers-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 16px;
+    }
+    @media (max-width: 820px) {
+      .customers-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+    .customer-form-card,
+    .customers-list-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .customer-form-card h3,
+    .customers-list-card h3 {
+      margin: 0 0 12px 0;
+      color: #1e293b;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .customer-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+    .customer-field label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #334155;
+    }
+    .customer-field input,
+    .customer-field textarea {
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      background: #ffffff;
+      color: #0f172a;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .customer-field input:focus,
+    .customer-field textarea:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .customer-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+      max-height: 420px;
+      overflow-y: auto;
+      padding-left: 2px;
+    }
+    .customer-select-card {
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .customer-select-card:hover {
+      border-color: #3b82f6;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06);
+    }
+    .customer-select-card.selected {
+      border-color: #16a34a;
+      background: #f0fdf4;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
+    }
+    .customer-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .customer-card-name {
+      font-weight: 700;
+      color: #0f172a;
+      font-size: 0.96rem;
+    }
+    .customer-card-badge {
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .customer-card-meta {
+      font-size: 0.83rem;
+      color: #475569;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .customer-card-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+      padding-top: 6px;
+      border-top: 1px dashed #e2e8f0;
+    }
+    .active-customer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1d4ed8;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
   </style>
 </head>
 <body>
@@ -88,17 +260,11 @@
     </div>
   </div>
 
-  <!-- الشريط العلوي -->
+  <!-- الشريط العلوي (بدون البحث العلوي) -->
   <header class="topbar">
     <div class="brand">
       <span>☕ POS</span>
       <span id="current-user-badge" class="user-badge">-</span>
-    </div>
-
-    <div class="search-box">
-      <input type="text" id="order-search-input" class="search-input" placeholder="بحث..." />
-      <button type="button" id="search-order-btn" class="btn-primary" style="padding:6px 10px;">بحث</button>
-      <button type="button" id="clear-search-btn" class="btn-secondary" style="padding:6px 8px;">✕</button>
     </div>
 
     <div class="stats">
@@ -125,6 +291,7 @@
     <div class="screen-tabs">
       <button type="button" id="nav-tables-screen-btn" class="screen-tab-btn active">🍽️ الترابيزات</button>
       <button type="button" id="nav-cashier-screen-btn" class="screen-tab-btn">📋 المنيو والشيك</button>
+      <button type="button" id="nav-customers-screen-btn" class="screen-tab-btn">👤 إضافة عميل</button>
     </div>
     <div class="screen-quick-summary">
       <span>الأصناف: <strong id="nav-items-count">0</strong></span>
@@ -159,6 +326,12 @@
       </div>
 
       <div id="hall-view">
+        <div class="local-search-bar">
+          <span>🔍</span>
+          <input type="text" id="tables-search-input" placeholder="بحث في الترابيزات (اسم الترابيزة / القسم / الحالة)..." />
+          <button type="button" id="clear-tables-search-btn" class="local-search-clear">✕</button>
+        </div>
+
         <div class="legend-bar">
           <div class="legend-group">
             <span>الصالة</span>
@@ -200,6 +373,12 @@
           <button type="submit" class="btn-success">حفظ</button>
         </form>
 
+        <div class="local-search-bar">
+          <span>🔍</span>
+          <input type="text" id="menu-search-input" placeholder="بحث داخل المنيو فقط..." />
+          <button type="button" id="clear-menu-search-btn" class="local-search-clear">✕</button>
+        </div>
+
         <div id="categories-bar" class="categories-bar"></div>
         <div id="menu-grid" class="menu-grid"></div>
       </section>
@@ -215,6 +394,8 @@
             </select>
           </div>
         </div>
+
+        <div id="selected-customer-banner" class="hidden"></div>
 
         <div id="delivery-details-box" class="delivery-details-box hidden">
           <input
@@ -238,6 +419,12 @@
             placeholder="العنوان"
             oninput="updateDeliveryMeta()"
           />
+        </div>
+
+        <div class="local-search-bar">
+          <span>🔍</span>
+          <input type="text" id="order-items-search-input" placeholder="بحث داخل الشيك الحالي فقط..." />
+          <button type="button" id="clear-order-items-search-btn" class="local-search-clear">✕</button>
         </div>
 
         <div id="order-items" class="order-items"></div>
@@ -284,6 +471,47 @@
       </section>
 
     </div>
+
+    <!-- 3. شاشة إضافة واختيار عميل -->
+    <section id="screen-customers" class="panel tables-full-panel hidden">
+      <div class="panel-header">
+        <h2>👤 إضافة واختيار عميل</h2>
+        <button type="button" id="clear-selected-customer-btn" class="btn-secondary hidden">إلغاء تحديد العميل</button>
+      </div>
+
+      <div class="customers-layout">
+        <!-- فورم إضافة عميل جديد -->
+        <div class="customer-form-card">
+          <h3>➕ تسجيل عميل جديد</h3>
+          <form id="add-customer-form">
+            <div class="customer-field">
+              <label for="customer-name-input">اسم العميل *</label>
+              <input type="text" id="customer-name-input" placeholder="مثال: أحمد محمود" required />
+            </div>
+            <div class="customer-field">
+              <label for="customer-phone-input">رقم الهاتف *</label>
+              <input type="tel" id="customer-phone-input" placeholder="مثال: 01012345678" required />
+            </div>
+            <div class="customer-field">
+              <label for="customer-address-input">العنوان *</label>
+              <textarea id="customer-address-input" rows="3" placeholder="المنطقة - الشارع - رقم العمارة / الدور" required></textarea>
+            </div>
+            <button type="submit" class="btn-success" style="width:100%; padding:10px; font-size:0.95rem;">💾 حفظ واختيار العميل</button>
+          </form>
+        </div>
+
+        <!-- قائمة العملاء المسجلين + بحث العملاء -->
+        <div class="customers-list-card">
+          <h3>📋 اختر عميل من القائمة</h3>
+          <div class="local-search-bar">
+            <span>🔍</span>
+            <input type="text" id="customers-search-input" placeholder="بحث بالاسم أو رقم الهاتف أو العنوان..." />
+            <button type="button" id="clear-customers-search-btn" class="local-search-clear">✕</button>
+          </div>
+          <div id="customers-grid" class="customer-cards-grid"></div>
+        </div>
+      </div>
+    </section>
 
   </main>
 
@@ -447,8 +675,19 @@
       return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
     }
 
+    function normalizeArabic(text) {
+      return String(text || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[أإآا]/g, "ا")
+        .replace(/ة/g, "ه")
+        .replace(/ى/g, "ي");
+    }
+
     let tables = normalizeTablesToTawla20(JSON.parse(localStorage.getItem("pos_tables")));
     let menuItems = JSON.parse(localStorage.getItem("pos_menu")) || initialMenu;
+    let customers = JSON.parse(localStorage.getItem("pos_customers")) || [];
+    let selectedCustomerId = localStorage.getItem("pos_selected_customer_id") || null;
     let openOrders = JSON.parse(localStorage.getItem("pos_orders")) || {};
     let checkRequestedOrders = JSON.parse(localStorage.getItem("pos_check_requested_orders")) || {};
     let deliveryMeta = JSON.parse(localStorage.getItem("pos_delivery_meta")) || {
@@ -474,15 +713,23 @@
     const DELIVERY_KEY = "order_delivery";
     const TAKEAWAY_KEY = "order_takeaway";
 
+    function getSelectedCustomer() {
+      if (!selectedCustomerId) return null;
+      return customers.find((c) => String(c.id) === String(selectedCustomerId)) || null;
+    }
+
     function getOrderDisplayNameForHistory() {
+      const cust = getSelectedCustomer();
       if (currentMode === "delivery") {
-        return deliveryMeta.customerName ? `ديليفري (${deliveryMeta.customerName})` : "ديليفري";
+        const name = (deliveryMeta.customerName || cust?.name || "").trim();
+        return name ? `ديليفري (${name})` : "ديليفري";
       }
       if (currentMode === "takeaway") {
-        return "تيك أواي";
+        return cust ? `تيك أواي (${cust.name})` : "تيك أواي";
       }
       const table = tables.find((t) => t.id === selectedTableId);
-      return table ? table.name : "صالة";
+      const baseName = table ? table.name : "صالة";
+      return cust ? `${baseName} - ${cust.name}` : baseName;
     }
 
     function recordDeletedItemLog(item, removedQty, reasonLabel = "محذوف") {
@@ -576,8 +823,10 @@
 
     const screenCashierEl = document.getElementById("screen-cashier");
     const screenTablesEl = document.getElementById("screen-tables");
+    const screenCustomersEl = document.getElementById("screen-customers");
     const navCashierBtn = document.getElementById("nav-cashier-screen-btn");
     const navTablesBtn = document.getElementById("nav-tables-screen-btn");
+    const navCustomersBtn = document.getElementById("nav-customers-screen-btn");
     const navItemsCountEl = document.getElementById("nav-items-count");
     const quickOrderTotalEl = document.getElementById("quick-order-total");
 
@@ -585,13 +834,20 @@
       activeTopScreen = screenName;
       screenCashierEl.classList.toggle("hidden", screenName !== "cashier");
       screenTablesEl.classList.toggle("hidden", screenName !== "tables");
+      screenCustomersEl.classList.toggle("hidden", screenName !== "customers");
 
       navCashierBtn.classList.toggle("active", screenName === "cashier");
       navTablesBtn.classList.toggle("active", screenName === "tables");
+      navCustomersBtn.classList.toggle("active", screenName === "customers");
+
+      if (screenName === "customers") {
+        renderCustomers();
+      }
     }
 
     navCashierBtn.onclick = () => setTopScreen("cashier");
     navTablesBtn.onclick = () => setTopScreen("tables");
+    navCustomersBtn.onclick = () => setTopScreen("customers");
 
     const loginScreen = document.getElementById("login-screen");
     const loginUserInput = document.getElementById("login-user");
@@ -624,6 +880,7 @@
       setTopScreen("tables");
       renderTables();
       renderMenu();
+      renderCustomers();
     }
 
     manualLoginBtn.addEventListener("click", doLogin);
@@ -642,79 +899,6 @@
       loginScreen.classList.remove("hidden");
       loginScreen.style.display = "flex";
       loginUserInput.focus();
-    };
-
-    const orderSearchInput = document.getElementById("order-search-input");
-    const searchOrderBtn = document.getElementById("search-order-btn");
-    const clearSearchBtn = document.getElementById("clear-search-btn");
-
-    function normalizeArabic(text) {
-      return String(text || "")
-        .trim()
-        .toLowerCase()
-        .replace(/[أإآا]/g, "ا")
-        .replace(/ة/g, "ه")
-        .replace(/ى/g, "ي");
-    }
-
-    function runOrderSearch() {
-      const term = normalizeArabic(orderSearchInput.value || "");
-      if (term && activeTopScreen !== "cashier") {
-        setTopScreen("cashier");
-      }
-
-      if (!term) {
-        activeCategory = "الكل";
-        renderMenu();
-        return;
-      }
-
-      const matchedMenu = menuItems.filter(
-        (item) => normalizeArabic(item.name).includes(term)
-      );
-
-      menuGrid.innerHTML = "";
-
-      if (matchedMenu.length === 0) {
-        menuGrid.innerHTML = `<p class="empty-msg" style="grid-column: 1 / -1;">لا يوجد صنف</p>`;
-        return;
-      }
-
-      matchedMenu.forEach((item) => {
-        const card = document.createElement("div");
-        card.className = "menu-item";
-        card.style.borderColor = "#2563eb";
-        card.style.background = "#eff6ff";
-        card.innerHTML = `
-          <div>
-            <strong>${item.name}</strong>
-            <div style="font-size:0.75rem; color:#64748b;">${item.category}</div>
-          </div>
-          <div class="price">${item.price} ج.م</div>
-          ${isEditMode ? `
-            <div class="edit-controls">
-              <button class="btn-small" onclick="editItemPrice(event, ${item.id})">سعر</button>
-              <button class="btn-danger" style="padding:4px 8px;" onclick="deleteMenuItem(event, ${item.id})">حذف</button>
-            </div>
-          ` : ""}
-        `;
-        card.onclick = () => {
-          if (!isEditMode) addItemToOrder(item);
-        };
-        menuGrid.appendChild(card);
-      });
-    }
-
-    searchOrderBtn.onclick = runOrderSearch;
-    orderSearchInput.addEventListener("input", runOrderSearch);
-    orderSearchInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") runOrderSearch();
-    });
-
-    clearSearchBtn.onclick = () => {
-      orderSearchInput.value = "";
-      activeCategory = "الكل";
-      renderMenu();
     };
 
     const usersModal = document.getElementById("users-modal");
@@ -809,6 +993,7 @@
     const deliveryCustomerPhoneInput = document.getElementById("delivery-customer-phone");
     const deliveryCustomerAddressInput = document.getElementById("delivery-customer-address");
     const deliveryFeeInput = document.getElementById("delivery-fee-input");
+    const selectedCustomerBanner = document.getElementById("selected-customer-banner");
 
     const tablesGrid = document.getElementById("tables-grid");
     const categoriesBar = document.getElementById("categories-bar");
@@ -829,10 +1014,50 @@
     const printBranchBtn = document.getElementById("print-branch-btn");
     const printDailyReportBtn = document.getElementById("print-daily-report-btn");
 
+    // مدخلات البحث المستقلة لكل قسم
+    const tablesSearchInput = document.getElementById("tables-search-input");
+    const clearTablesSearchBtn = document.getElementById("clear-tables-search-btn");
+    const menuSearchInput = document.getElementById("menu-search-input");
+    const clearMenuSearchBtn = document.getElementById("clear-menu-search-btn");
+    const orderItemsSearchInput = document.getElementById("order-items-search-input");
+    const clearOrderItemsSearchBtn = document.getElementById("clear-order-items-search-btn");
+    const customersSearchInput = document.getElementById("customers-search-input");
+    const clearCustomersSearchBtn = document.getElementById("clear-customers-search-btn");
+
+    tablesSearchInput.addEventListener("input", renderTables);
+    clearTablesSearchBtn.onclick = () => {
+      tablesSearchInput.value = "";
+      renderTables();
+    };
+
+    menuSearchInput.addEventListener("input", renderMenu);
+    clearMenuSearchBtn.onclick = () => {
+      menuSearchInput.value = "";
+      renderMenu();
+    };
+
+    orderItemsSearchInput.addEventListener("input", renderOrder);
+    clearOrderItemsSearchBtn.onclick = () => {
+      orderItemsSearchInput.value = "";
+      renderOrder();
+    };
+
+    customersSearchInput.addEventListener("input", renderCustomers);
+    clearCustomersSearchBtn.onclick = () => {
+      customersSearchInput.value = "";
+      renderCustomers();
+    };
+
     function saveData() {
       localStorage.setItem("pos_users", JSON.stringify(users));
       localStorage.setItem("pos_tables", JSON.stringify(tables));
       localStorage.setItem("pos_menu", JSON.stringify(menuItems));
+      localStorage.setItem("pos_customers", JSON.stringify(customers));
+      if (selectedCustomerId) {
+        localStorage.setItem("pos_selected_customer_id", String(selectedCustomerId));
+      } else {
+        localStorage.removeItem("pos_selected_customer_id");
+      }
       localStorage.setItem("pos_orders", JSON.stringify(openOrders));
       localStorage.setItem("pos_check_requested_orders", JSON.stringify(checkRequestedOrders));
       localStorage.setItem("pos_delivery_meta", JSON.stringify(deliveryMeta));
@@ -842,6 +1067,132 @@
       localStorage.setItem("pos_deletion_logs", JSON.stringify(deletionLogs));
       localStorage.setItem("pos_branch_check_no", String(branchCheckCounter));
       localStorage.setItem("pos_prep_batch_no", String(prepBatchCounter));
+    }
+
+    function updateSelectedCustomerUI() {
+      const cust = getSelectedCustomer();
+      const clearBtn = document.getElementById("clear-selected-customer-btn");
+      if (clearBtn) {
+        clearBtn.classList.toggle("hidden", !cust);
+      }
+
+      if (!cust) {
+        selectedCustomerBanner.classList.add("hidden");
+        selectedCustomerBanner.innerHTML = "";
+        return;
+      }
+
+      selectedCustomerBanner.classList.remove("hidden");
+      selectedCustomerBanner.innerHTML = `
+        <div class="active-customer-pill">
+          <span>👤 العميل: <strong>${cust.name}</strong> • 📞 ${cust.phone}</span>
+          <button type="button" onclick="clearSelectedCustomer()" style="background:none; border:none; color:#1d4ed8; font-weight:700; cursor:pointer;">✕</button>
+        </div>
+      `;
+    }
+
+    window.selectCustomer = function(customerId, jumpToCashier = true) {
+      selectedCustomerId = String(customerId);
+      const cust = getSelectedCustomer();
+      if (cust) {
+        deliveryMeta.customerName = cust.name;
+        deliveryMeta.customerPhone = cust.phone;
+        deliveryMeta.customerAddress = cust.address;
+        syncDeliveryInputs();
+      }
+      saveData();
+      updateSelectedCustomerUI();
+      renderCustomers();
+      if (jumpToCashier) {
+        setTopScreen("cashier");
+      }
+    };
+
+    window.clearSelectedCustomer = function() {
+      selectedCustomerId = null;
+      saveData();
+      updateSelectedCustomerUI();
+      renderCustomers();
+    };
+
+    window.deleteCustomer = function(event, customerId) {
+      event.stopPropagation();
+      const cust = customers.find((c) => String(c.id) === String(customerId));
+      if (!cust) return;
+      if (confirm(`حذف العميل "${cust.name}"؟`)) {
+        customers = customers.filter((c) => String(c.id) !== String(customerId));
+        if (String(selectedCustomerId) === String(customerId)) {
+          selectedCustomerId = null;
+        }
+        saveData();
+        updateSelectedCustomerUI();
+        renderCustomers();
+      }
+    };
+
+    document.getElementById("clear-selected-customer-btn").onclick = window.clearSelectedCustomer;
+
+    document.getElementById("add-customer-form").onsubmit = (e) => {
+      e.preventDefault();
+      const name = document.getElementById("customer-name-input").value.trim();
+      const phone = document.getElementById("customer-phone-input").value.trim();
+      const address = document.getElementById("customer-address-input").value.trim();
+      if (!name || !phone || !address) return;
+
+      const newCustomer = {
+        id: Date.now(),
+        name,
+        phone,
+        address
+      };
+
+      customers.unshift(newCustomer);
+      e.target.reset();
+      selectCustomer(newCustomer.id, false);
+    };
+
+    function renderCustomers() {
+      const grid = document.getElementById("customers-grid");
+      if (!grid) return;
+
+      const term = normalizeArabic(customersSearchInput.value || "");
+      const filtered = term
+        ? customers.filter(
+            (c) =>
+              normalizeArabic(c.name).includes(term) ||
+              normalizeArabic(c.phone).includes(term) ||
+              normalizeArabic(c.address).includes(term)
+          )
+        : customers;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p class="empty-msg" style="grid-column: 1 / -1;">${term ? "لا يوجد عميل مطابق للبحث" : "لا يوجد عملاء مسجلون بعد"}</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map((c) => {
+          const isSelected = String(c.id) === String(selectedCustomerId);
+          return `
+            <div class="customer-select-card ${isSelected ? "selected" : ""}" onclick="selectCustomer(${c.id}, true)">
+              <div>
+                <div class="customer-card-header">
+                  <span class="customer-card-name">👤 ${c.name}</span>
+                  ${isSelected ? `<span class="customer-card-badge">✓ محدد</span>` : ""}
+                </div>
+                <div class="customer-card-meta">
+                  <span>📞 ${c.phone}</span>
+                  <span>📍 ${c.address}</span>
+                </div>
+              </div>
+              <div class="customer-card-actions">
+                <span style="font-size:0.78rem; color:#2563eb; font-weight:600;">اضغط للاختيار</span>
+                <button type="button" class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteCustomer(event, ${c.id})">حذف</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
     }
 
     function syncDeliveryInputs() {
@@ -916,7 +1267,31 @@
 
     function renderTables() {
       tablesGrid.innerHTML = "";
-      tables.forEach((table) => {
+      const term = normalizeArabic(tablesSearchInput.value || "");
+
+      const visibleTables = tables.filter((table) => {
+        const effectiveStatus = getEffectiveTableStatus(table);
+        const statusLabel =
+          effectiveStatus === "check_requested"
+            ? "طالبة الشيك"
+            : effectiveStatus === "busy"
+              ? "مشغولة"
+              : "متاحة";
+        if (!term) return true;
+        return (
+          normalizeArabic(table.name).includes(term) ||
+          normalizeArabic(table.zone).includes(term) ||
+          normalizeArabic(statusLabel).includes(term)
+        );
+      });
+
+      if (visibleTables.length === 0) {
+        tablesGrid.innerHTML = `<p class="empty-msg" style="grid-column: 1 / -1;">لا توجد ترابيزة مطابقة</p>`;
+        updateTransferDropdown();
+        return;
+      }
+
+      visibleTables.forEach((table) => {
         const effectiveStatus = getEffectiveTableStatus(table);
         const statusClass =
           effectiveStatus === "check_requested"
@@ -1043,9 +1418,25 @@
 
     function renderMenu() {
       menuGrid.innerHTML = "";
-      const filtered = activeCategory === "الكل"
+      const term = normalizeArabic(menuSearchInput.value || "");
+
+      const byCategory = activeCategory === "الكل"
         ? menuItems
         : menuItems.filter((item) => item.category === activeCategory);
+
+      const filtered = term
+        ? byCategory.filter(
+            (item) =>
+              normalizeArabic(item.name).includes(term) ||
+              normalizeArabic(item.category).includes(term) ||
+              String(item.price).includes(term)
+          )
+        : byCategory;
+
+      if (filtered.length === 0) {
+        menuGrid.innerHTML = `<p class="empty-msg" style="grid-column: 1 / -1;">لا يوجد صنف مطابق في المنيو</p>`;
+        return;
+      }
 
       filtered.forEach((item) => {
         const card = document.createElement("div");
@@ -1190,6 +1581,7 @@
       const totalSales = closedBills.reduce((sum, b) => sum + b.total, 0);
       dailySalesEl.textContent = `${formatMoney(totalSales)} ج.م`;
 
+      updateSelectedCustomerUI();
       addPackagingBtn.disabled = !selectedTableId;
 
       const items = selectedTableId ? (openOrders[selectedTableId] || []) : [];
@@ -1213,9 +1605,20 @@
         return;
       }
 
+      const orderTerm = normalizeArabic(orderItemsSearchInput.value || "");
       orderItemsContainer.innerHTML = "";
 
+      let shownCount = 0;
       items.forEach((item, index) => {
+        if (
+          orderTerm &&
+          !normalizeArabic(item.name).includes(orderTerm) &&
+          !normalizeArabic(item.note || "").includes(orderTerm)
+        ) {
+          return;
+        }
+        shownCount += 1;
+
         const lineTotal = item.price * item.qty;
         const isItemPrepared = Boolean(item.prepared);
 
@@ -1260,6 +1663,10 @@
         `;
         orderItemsContainer.appendChild(row);
       });
+
+      if (shownCount === 0) {
+        orderItemsContainer.innerHTML = `<p class="empty-msg">لا يوجد صنف مطابق في الشيك</p>`;
+      }
 
       renderOrderTotalsOnly();
     }
@@ -1329,19 +1736,32 @@
       return table ? `🍽️ ${table.name} (${table.zone})` : "🍽️ صالة";
     }
 
-    function buildDeliveryReceiptBlock() {
-      if (currentMode !== "delivery") return "";
-      const name = (deliveryMeta.customerName || "").trim() || "-";
-      const phone = (deliveryMeta.customerPhone || "").trim() || "-";
-      const address = (deliveryMeta.customerAddress || "").trim() || "-";
-      return `
-        <div class="receipt-line"></div>
-        <div style="font-size:0.82rem;">
-          <div>الاسم: ${name}</div>
-          <div>الموبايل: ${phone}</div>
-          <div>العنوان: ${address}</div>
-        </div>
-      `;
+    function buildCustomerOrDeliveryReceiptBlock() {
+      const cust = getSelectedCustomer();
+      if (currentMode === "delivery") {
+        const name = (deliveryMeta.customerName || cust?.name || "").trim() || "-";
+        const phone = (deliveryMeta.customerPhone || cust?.phone || "").trim() || "-";
+        const address = (deliveryMeta.customerAddress || cust?.address || "").trim() || "-";
+        return `
+          <div class="receipt-line"></div>
+          <div style="font-size:0.82rem;">
+            <div>الاسم: ${name}</div>
+            <div>الموبايل: ${phone}</div>
+            <div>العنوان: ${address}</div>
+          </div>
+        `;
+      }
+      if (cust) {
+        return `
+          <div class="receipt-line"></div>
+          <div style="font-size:0.82rem;">
+            <div>العميل: ${cust.name}</div>
+            <div>الموبايل: ${cust.phone}</div>
+            <div>العنوان: ${cust.address}</div>
+          </div>
+        `;
+      }
+      return "";
     }
 
     function buildPrepTicketForCurrentSelection() {
@@ -1373,7 +1793,7 @@
             <strong>🍳 تحضير #${batchNo}</strong><br/>
             ${contextLabel} | ${timeNow}
           </div>
-          ${buildDeliveryReceiptBlock()}
+          ${buildCustomerOrDeliveryReceiptBlock()}
           <div class="receipt-line"></div>
           ${itemsToPrepare.map((i) => `
             <div style="margin-bottom:6px;">
@@ -1397,10 +1817,12 @@
       const { subtotal, deliveryFee, discountPercent, discount, finalTotal } = getCurrentOrderTotals();
       const payMethod = document.querySelector('input[name="pay-method"]:checked').value;
       const orderName = getOrderDisplayNameForHistory();
+      const cust = getSelectedCustomer();
 
       const bill = {
         billNo: customCheckNumber || (monthlyBills.length + 1001),
         tableName: orderName,
+        customer: cust ? { ...cust } : null,
         items: items.map((i) => ({ ...i })),
         subtotal,
         deliveryFee,
@@ -1493,7 +1915,7 @@
               <strong>☕ شيك العميل</strong><br/>
               ${contextLabel} | ${timeNow}
             </div>
-            ${buildDeliveryReceiptBlock()}
+            ${buildCustomerOrDeliveryReceiptBlock()}
             <div class="receipt-line"></div>
             ${items.map((i) => `
               <div style="margin-bottom:4px;">
@@ -1522,7 +1944,7 @@
             <strong>🏢 شيك الفرع #${checkNumber}</strong><br/>
             ${contextLabel} | ${timeNow}
           </div>
-          ${buildDeliveryReceiptBlock()}
+          ${buildCustomerOrDeliveryReceiptBlock()}
           <div class="receipt-line"></div>
           ${items.map((i) => `
             <div style="margin-bottom:4px;">
@@ -1894,6 +2316,7 @@
     renderCategories();
     renderMenu();
     renderOrder();
+    renderCustomers();
   </script>
   <script src="drive-sync.js?v=3"></script>
 </body>
