@@ -67,6 +67,53 @@
       border: 2px solid #000000 !important;
     }
 
+    /* لوجو تسجيل الدخول */
+    .brand-logo-img {
+      width: 86px;
+      height: 86px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 2px solid #1e293b;
+      margin: 0 auto 8px auto;
+      display: block;
+    }
+
+    /* لوجو داخل الشيك */
+    .receipt-logo-img {
+      width: 54px;
+      height: 54px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 2px solid #000000;
+      margin: 0 auto 5px auto;
+      display: block;
+    }
+
+    /* نافذة بدء الشيفت */
+    .shift-start-box {
+      max-width: 400px;
+      text-align: center;
+    }
+
+    /* نافذة نقل صنف أو كامل الترابيزة */
+    .transfer-item-choice {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+    }
+
+    /* فاصل بين تذكرتي البار والمطبخ عند وجود القسمين معاً */
+    .split-prep-divider {
+      border-top: 3px dashed #000000;
+      margin: 14px 0;
+    }
+
     /* شريط البحث الداخلي لكل قسم */
     .local-search-bar {
       display: flex;
@@ -297,7 +344,7 @@
       font-size: 1.4rem;
     }
 
-    /* تصميم شيك بخط عريض وسميك جداً لوضوح الطباعة */
+    /* تصميم نسخة عريض وسميك جداً لوضوح الطباعة */
     .receipt-box {
       max-width: 360px;
     }
@@ -482,10 +529,10 @@
 
   <div class="page-watermark" aria-hidden="true">By. ENG EYAD FATHY</div>
 
-  <!-- واجهة تسجيل الدخول والقفل -->
+  <!-- واجهة تسجيل الدخول -->
   <div id="login-screen" class="login-screen">
     <div class="login-card">
-      <div class="login-logo">☕</div>
+      <img src="icon-192.png" alt="POS- E Y A D Logo" class="brand-logo-img" onerror="this.src='icon-512.png'" />
       <h2>تسجيل الدخول</h2>
 
       <div class="form-group">
@@ -503,6 +550,24 @@
     </div>
   </div>
 
+  <!-- واجهة بدء الشيفت بعد تسجيل الدخول -->
+  <div id="start-shift-modal" class="modal hidden">
+    <div class="modal-content shift-start-box">
+      <img src="icon-192.png" alt="POS- E Y A D Logo" class="brand-logo-img" onerror="this.src='icon-512.png'" />
+      <h2 style="margin-bottom:6px;">⏱️ بدء شيفت</h2>
+      <p id="shift-user-welcome" style="font-size:0.88rem; color:#475569; margin-bottom:12px;"></p>
+
+      <div class="customer-field" style="text-align:right;">
+        <label for="shift-opening-cash-input">رصيد بداية الشيفت (ج.م)</label>
+        <input type="number" id="shift-opening-cash-input" value="0" min="0" step="any" />
+      </div>
+
+      <button type="button" id="confirm-start-shift-btn" class="btn-success" style="width:100%; padding:10px; font-size:0.95rem;">
+        🚀 بدء الشيفت الآن
+      </button>
+    </div>
+  </div>
+
   <!-- الشريط العلوي -->
   <header class="topbar">
     <div class="brand">
@@ -513,7 +578,7 @@
     <div class="stats">
       <strong id="selected-table-label">-</strong>
 
-      <button type="button" id="open-closed-bills-search-btn" class="btn-secondary">🔍 بحث عن شيك</button>
+      <button type="button" id="open-closed-bills-search-btn" class="btn-secondary">🔍 بحث عن نسخة</button>
 
       <div class="settings-wrapper">
         <button type="button" id="toggle-settings-btn" class="settings-btn">⚙️ الإعدادات</button>
@@ -524,7 +589,7 @@
           </div>
           <button type="button" id="open-users-btn" class="settings-menu-btn admin-only-item">👥 المستخدمين</button>
           <button type="button" id="open-history-btn" class="settings-menu-btn admin-only-item">📊 التقارير</button>
-          <button type="button" id="lock-screen-btn" class="btn-danger settings-menu-btn">🔒 قفل</button>
+          <button type="button" id="lock-screen-btn" class="btn-danger settings-menu-btn">🚪 تسجيل خروج</button>
         </div>
       </div>
     </div>
@@ -534,7 +599,7 @@
   <nav class="screen-nav">
     <div class="screen-tabs">
       <button type="button" id="nav-tables-screen-btn" class="screen-tab-btn active">🍽️ الترابيزات</button>
-      <button type="button" id="nav-cashier-screen-btn" class="screen-tab-btn">📋 المنيو والشيك</button>
+      <button type="button" id="nav-cashier-screen-btn" class="screen-tab-btn">📋 المنيو والنسخة</button>
       <button type="button" id="nav-customers-screen-btn" class="screen-tab-btn">👤 إضافة عميل</button>
     </div>
     <div class="screen-quick-summary">
@@ -592,7 +657,7 @@
       <div id="takeaway-view" class="hidden"></div>
     </section>
 
-    <!-- 2. شاشة المنيو والشيك -->
+    <!-- 2. شاشة المنيو والنسخة -->
     <div id="screen-cashier" class="pos-workspace hidden">
 
       <!-- قائمة الأسعار والمنيو -->
@@ -627,10 +692,10 @@
         <div id="menu-grid" class="menu-grid"></div>
       </section>
 
-      <!-- الشيك -->
+      <!-- النسخة -->
       <section class="panel order-panel">
         <div class="panel-header">
-          <h2>🧾 الشيك</h2>
+          <h2>🧾 النسخة</h2>
           <div class="order-top-controls">
             <button type="button" id="add-packaging-btn" class="btn-packaging" disabled>+ إمبلاج</button>
             <select id="transfer-select" class="transfer-select" disabled>
@@ -676,7 +741,7 @@
         <div class="order-footer">
           <div class="print-types-bar">
             <button id="print-prep-btn" class="btn-print-prep" disabled>🍳 تحضير</button>
-            <button id="print-customer-btn" class="btn-print-cust" disabled>🧾 شيك العميل</button>
+            <button id="print-customer-btn" class="btn-print-cust" disabled>🧾 نسخة العميل</button>
           </div>
 
           <div class="calc-row">
@@ -708,7 +773,7 @@
           </div>
 
           <div class="order-actions">
-            <button id="print-branch-btn" class="btn-success btn-print-branch" disabled>🏢 شيك الفرع</button>
+            <button id="print-branch-btn" class="btn-success btn-print-branch" disabled>🏢 نسخة الفرع</button>
             <button id="clear-order-btn" class="btn-danger" disabled>إلغاء</button>
           </div>
         </div>
@@ -759,6 +824,22 @@
 
   </main>
 
+  <!-- نافذة نقل الترابيزة بالكامل أو نقل صنف واحد -->
+  <div id="transfer-options-modal" class="modal hidden">
+    <div class="modal-content" style="max-width:440px;">
+      <div class="panel-header">
+        <h2 id="transfer-modal-title">⇄ خيارات النقل</h2>
+        <button type="button" id="close-transfer-modal-btn" class="btn-danger">✕</button>
+      </div>
+      <div id="transfer-target-info" style="font-size:0.88rem; color:#334155; margin-bottom:10px;"></div>
+      <button type="button" id="transfer-whole-table-btn" class="btn-primary" style="width:100%; padding:10px; margin-bottom:12px;">
+        🍽️ نقل الترابيزة بالكامل
+      </button>
+      <div style="font-size:0.86rem; font-weight:800; color:#0f172a; margin-bottom:6px;">أو اختر صنف واحد لنقله:</div>
+      <div id="transfer-single-items-list" style="max-height:260px; overflow-y:auto;"></div>
+    </div>
+  </div>
+
   <!-- نافذة اختيار نوع الطلب للعميل (صالة / ديليفري / تيك أواي) -->
   <div id="customer-mode-modal" class="modal hidden">
     <div class="modal-content customer-mode-modal-box">
@@ -784,17 +865,17 @@
     </div>
   </div>
 
-  <!-- نافذة البحث عن شيك مقفول وإعادة طباعته -->
+  <!-- نافذة البحث عن نسخة مقفولة وإعادة طباعتها -->
   <div id="closed-bills-search-modal" class="modal hidden">
     <div class="modal-content">
       <div class="panel-header">
-        <h2>🔍 الشيكات المقفولة</h2>
+        <h2>🔍 النسخ المقفولة</h2>
         <button type="button" id="close-closed-bills-search-btn" class="btn-danger">إغلاق</button>
       </div>
 
       <div class="local-search-bar">
         <span>🔍</span>
-        <input type="text" id="closed-bill-search-input" placeholder="رقم الشيك / اسم الترابيزة / الصنف / المبلغ..." />
+        <input type="text" id="closed-bill-search-input" placeholder="رقم النسخة / اسم الترابيزة / الصنف / المبلغ..." />
         <button type="button" id="clear-closed-bill-search-btn" class="local-search-clear">✕</button>
       </div>
 
@@ -846,7 +927,7 @@
       <div id="shift-summary" class="shift-summary"></div>
       <div id="history-list" class="history-list"></div>
       <div style="margin-top:14px; text-align:left;">
-        <button id="reset-day-btn" class="btn-danger">تصفير اليوم</button>
+        <button id="reset-day-btn" class="btn-danger">إنهاء شيفت</button>
         <button type="button" id="drive-backup-btn" onclick="uploadEydooBackup()" class="btn-secondary" style="margin-right:8px;">حفظ على Drive</button>
         <button type="button" id="drive-restore-btn" onclick="restoreEydooBackup()" class="btn-secondary" style="margin-right:8px;">استعادة من Drive</button>
       </div>
@@ -866,6 +947,7 @@
 
   <script>
     const SYSTEM_BRAND_NAME = "POS- E Y A D";
+    const LOGO_IMG_TAG = `<img src="icon-192.png" alt="Logo" class="receipt-logo-img" onerror="this.src='icon-512.png'" />`;
 
     const DEFAULT_USERS = [
       { id: 1, username: "admin", pass: "1234", name: "مدير الفرع", role: "admin" },
@@ -878,6 +960,8 @@
     }
 
     let currentUser = null;
+    let activeShiftInfo = JSON.parse(localStorage.getItem("pos_active_shift")) || null;
+    let pendingTransferTargetId = null;
 
     function isAdmin() {
       return currentUser?.role === "admin";
@@ -952,6 +1036,17 @@
       return `${y}-${m}-${d}`;
     }
 
+    function getArabicDayAndDateLabel(customDateKey = null) {
+      const targetDate = customDateKey ? new Date(`${customDateKey}T12:00:00`) : new Date();
+      const dayName = targetDate.toLocaleDateString("ar-EG", { weekday: "long" });
+      const dateStr = targetDate.toLocaleDateString("ar-EG", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      });
+      return `${dayName} • ${dateStr}`;
+    }
+
     function getCurrentMonthKey() {
       const now = new Date();
       const y = now.getFullYear();
@@ -996,16 +1091,6 @@
       return false;
     }
 
-    function getPrepStationLabel(items) {
-      const realItems = (items || []).filter((i) => !i.isPackaging);
-      if (realItems.length === 0) return "البار";
-      const hasFood = realItems.some((i) => isFoodOrderItem(i));
-      const hasDrink = realItems.some((i) => !isFoodOrderItem(i));
-      if (hasFood && hasDrink) return "المطبخ / البار";
-      if (hasFood) return "المطبخ";
-      return "البار";
-    }
-
     let tables = normalizeTablesToTawla20(JSON.parse(localStorage.getItem("pos_tables")));
     let menuItems = JSON.parse(localStorage.getItem("pos_menu")) || initialMenu;
     let customers = JSON.parse(localStorage.getItem("pos_customers")) || [];
@@ -1023,8 +1108,8 @@
     let monthlyBills = JSON.parse(localStorage.getItem("pos_monthly_bills")) || [];
     let cancelledBills = JSON.parse(localStorage.getItem("pos_cancelled_bills")) || [];
     let deletionLogs = JSON.parse(localStorage.getItem("pos_deletion_logs")) || [];
-    let branchCheckCounter = Number(localStorage.getItem("pos_branch_check_no")) || 1000;
-    let prepBatchCounter = Number(localStorage.getItem("pos_prep_batch_no")) || 1;
+    let branchCheckCounter = Number(localStorage.getItem("pos_branch_check_no")) || 0;
+    let prepBatchCounter = Number(localStorage.getItem("pos_prep_batch_no")) || 0;
 
     let currentMode = "hall";
     let selectedTableId = null;
@@ -1193,6 +1278,33 @@
     const currentUserBadge = document.getElementById("current-user-badge");
     const manualLoginBtn = document.getElementById("manual-login-btn");
 
+    const startShiftModal = document.getElementById("start-shift-modal");
+    const shiftUserWelcome = document.getElementById("shift-user-welcome");
+    const shiftOpeningCashInput = document.getElementById("shift-opening-cash-input");
+    const confirmStartShiftBtn = document.getElementById("confirm-start-shift-btn");
+
+    function openStartShiftScreen() {
+      shiftUserWelcome.textContent = `أهلاً ${currentUser ? currentUser.name : ""} • ${getArabicDayAndDateLabel()}`;
+      shiftOpeningCashInput.value = activeShiftInfo?.openingCash ?? 0;
+      startShiftModal.classList.remove("hidden");
+    }
+
+    confirmStartShiftBtn.onclick = () => {
+      const openingCash = Math.max(0, Number(shiftOpeningCashInput.value) || 0);
+      activeShiftInfo = {
+        startedBy: currentUser ? currentUser.name : "-",
+        openingCash,
+        startedAt: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }),
+        dateKey: getTodayKey()
+      };
+      localStorage.setItem("pos_active_shift", JSON.stringify(activeShiftInfo));
+      startShiftModal.classList.add("hidden");
+      setTopScreen("tables");
+      renderTables();
+      renderMenu();
+      renderCustomers();
+    };
+
     function doLogin() {
       const userVal = (loginUserInput.value || "").trim().toLowerCase();
       const passVal = (loginPassInput.value || "").trim();
@@ -1214,10 +1326,7 @@
       loginScreen.classList.add("hidden");
       loginScreen.style.display = "none";
       currentUserBadge.textContent = currentUser.name;
-      setTopScreen("tables");
-      renderTables();
-      renderMenu();
-      renderCustomers();
+      openStartShiftScreen();
     }
 
     manualLoginBtn.addEventListener("click", doLogin);
@@ -1230,6 +1339,7 @@
       applyRolePermissions();
       isEditMode = false;
       settingsBar.classList.add("hidden");
+      startShiftModal.classList.add("hidden");
       document.getElementById("toggle-edit-mode-btn").textContent = "✏️ تعديل الأسعار";
       document.getElementById("toggle-edit-mode-btn").className = "btn-secondary";
       loginError.classList.add("hidden");
@@ -1351,7 +1461,6 @@
     const printBranchBtn = document.getElementById("print-branch-btn");
     const printDailyReportBtn = document.getElementById("print-daily-report-btn");
 
-    // مدخلات البحث المستقلة لكل قسم
     const tablesSearchInput = document.getElementById("tables-search-input");
     const clearTablesSearchBtn = document.getElementById("clear-tables-search-btn");
     const menuSearchInput = document.getElementById("menu-search-input");
@@ -1385,7 +1494,6 @@
       renderCustomers();
     };
 
-    // نافذة اختيار نوع الطلب للعميل (صالة / ديليفري / تيك أواي)
     const customerModeModal = document.getElementById("customer-mode-modal");
     const customerModeSummary = document.getElementById("customer-mode-summary");
 
@@ -1441,7 +1549,6 @@
     document.getElementById("choose-customer-delivery-btn").onclick = () => applyCustomerToMode("delivery");
     document.getElementById("choose-customer-takeaway-btn").onclick = () => applyCustomerToMode("takeaway");
 
-    // البحث عن شيك مقفول وإعادة طباعته
     const closedBillsSearchModal = document.getElementById("closed-bills-search-modal");
     const closedBillSearchInput = document.getElementById("closed-bill-search-input");
     const clearClosedBillSearchBtn = document.getElementById("clear-closed-bill-search-btn");
@@ -1460,6 +1567,7 @@
 
     function buildClosedBillReceiptHTML(bill) {
       const items = bill.items || [];
+      const dayDateText = getArabicDayAndDateLabel(bill.dateKey);
       const custBlock = bill.customer
         ? `
           <div class="receipt-line"></div>
@@ -1474,9 +1582,11 @@
       return `
         <div class="receipt">
           <div class="receipt-center">
+            ${LOGO_IMG_TAG}
             <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
-            <div class="receipt-badge">🏢 شيك الفرع #${bill.billNo}</div>
-            <div class="receipt-meta-sub">${bill.tableName || "-"} • ${bill.dateKey || ""} • ${bill.time || ""}</div>
+            <div class="receipt-badge">نسخة الفرع • ${bill.billNo}</div>
+            <div class="receipt-meta-sub">${dayDateText} • ${bill.time || ""}</div>
+            <div class="receipt-meta-sub">${bill.tableName || "-"}</div>
           </div>
           ${custBlock}
           <div class="receipt-line"></div>
@@ -1537,7 +1647,7 @@
         : allBills;
 
       if (filtered.length === 0) {
-        closedBillsSearchResults.innerHTML = `<p class="empty-msg">لا يوجد شيك مطابق</p>`;
+        closedBillsSearchResults.innerHTML = `<p class="empty-msg">لا توجد نسخة مطابقة</p>`;
         return;
       }
 
@@ -1549,15 +1659,15 @@
           return `
             <div class="closed-bill-search-card">
               <div>
-                <strong>#${b.billNo} - ${b.tableName}</strong>
-                <span style="font-size:0.8rem; color:#64748b;">(${b.dateKey || ""} ${b.time || ""}) • ${b.payMethod || ""}</span>
+                <strong>نسخة ${b.billNo} - ${b.tableName}</strong>
+                <span style="font-size:0.8rem; color:#64748b;">(${getArabicDayAndDateLabel(b.dateKey)} • ${b.time || ""}) • ${b.payMethod || ""}</span>
                 <div style="font-size:0.82rem; color:#475569; margin-top:3px;">
                   ${(b.items || []).map((i) => `${i.name} ×${i.qty}`).join("، ")}
                 </div>
               </div>
               <div style="display:flex; align-items:center; gap:10px;">
                 <strong>${formatMoney(b.total || 0)} ج.م</strong>
-                <button type="button" class="btn-primary" style="padding:6px 12px;" onclick="reprintClosedBillByKey('${safeBillNo}', '${safeTime}', ${safeTotal})">🖨️ طباعة الشيك</button>
+                <button type="button" class="btn-primary" style="padding:6px 12px;" onclick="reprintClosedBillByKey('${safeBillNo}', '${safeTime}', ${safeTotal})">🖨️ طباعة النسخة</button>
               </div>
             </div>
           `;
@@ -1792,7 +1902,7 @@
         const effectiveStatus = getEffectiveTableStatus(table);
         const statusLabel =
           effectiveStatus === "check_requested"
-            ? "طالبة الشيك"
+            ? "طالبة النسخة"
             : effectiveStatus === "busy"
               ? "مشغولة"
               : "متاحة";
@@ -1820,7 +1930,7 @@
               : "free";
         const statusLabel =
           effectiveStatus === "check_requested"
-            ? "طالبة الشيك"
+            ? "طالبة النسخة"
             : effectiveStatus === "busy"
               ? "مشغولة"
               : "متاحة";
@@ -1848,6 +1958,10 @@
       renderTables();
     };
 
+    const transferOptionsModal = document.getElementById("transfer-options-modal");
+    const transferTargetInfo = document.getElementById("transfer-target-info");
+    const transferSingleItemsList = document.getElementById("transfer-single-items-list");
+
     function updateTransferDropdown() {
       transferSelect.innerHTML = `<option value="">⇄ نقل إلى...</option>`;
       const isHallTableOrder = typeof selectedTableId === "number" && openOrders[selectedTableId] && openOrders[selectedTableId].length > 0;
@@ -1855,36 +1969,135 @@
       if (!isHallTableOrder) return;
 
       tables.forEach((t) => {
-        const isBusy = openOrders[t.id] && openOrders[t.id].length > 0;
-        if (t.id !== selectedTableId && !isBusy) {
+        if (t.id !== selectedTableId) {
+          const hasItems = Array.isArray(openOrders[t.id]) && openOrders[t.id].length > 0;
           const opt = document.createElement("option");
           opt.value = t.id;
-          opt.textContent = t.name;
+          opt.textContent = hasItems ? `${t.name} (مشغولة)` : t.name;
           transferSelect.appendChild(opt);
         }
       });
     }
 
-    transferSelect.onchange = () => {
-      const targetId = Number(transferSelect.value);
+    function openTransferModal(targetId) {
+      const sourceItems = openOrders[selectedTableId] || [];
+      const targetTable = tables.find((t) => t.id === targetId);
+      const sourceTable = tables.find((t) => t.id === selectedTableId);
+      if (!targetTable || sourceItems.length === 0) return;
+
+      pendingTransferTargetId = targetId;
+      transferTargetInfo.innerHTML = `من <strong>${sourceTable ? sourceTable.name : ""}</strong> إلى <strong>${targetTable.name}</strong>`;
+
+      transferSingleItemsList.innerHTML = sourceItems.map((item, idx) => `
+        <div class="transfer-item-choice">
+          <div>
+            <strong>${item.name}</strong> × ${item.qty}
+            <div style="font-size:0.78rem; color:#64748b;">${formatMoney(item.price * item.qty)} ج.م</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            ${item.qty > 1 ? `
+              <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:0.78rem;" onclick="transferSingleItem(${idx}, 1)">نقل 1</button>
+            ` : ""}
+            <button type="button" class="btn-success" style="padding:4px 10px; font-size:0.78rem;" onclick="transferSingleItem(${idx}, ${item.qty})">نقل الصنف</button>
+          </div>
+        </div>
+      `).join("");
+
+      transferOptionsModal.classList.remove("hidden");
+    }
+
+    function closeTransferModal() {
+      pendingTransferTargetId = null;
+      transferSelect.value = "";
+      transferOptionsModal.classList.add("hidden");
+    }
+
+    document.getElementById("close-transfer-modal-btn").onclick = closeTransferModal;
+
+    document.getElementById("transfer-whole-table-btn").onclick = () => {
+      const targetId = pendingTransferTargetId;
       if (!targetId || typeof selectedTableId !== "number") return;
       const targetTable = tables.find((t) => t.id === targetId);
       const sourceTable = tables.find((t) => t.id === selectedTableId);
+      const sourceItems = openOrders[selectedTableId] || [];
+      if (!targetTable || sourceItems.length === 0) return;
+
+      if (!openOrders[targetId]) {
+        openOrders[targetId] = [];
+      }
+      sourceItems.forEach((item) => {
+        openOrders[targetId].push({ ...item });
+      });
+
       const wasCheckRequested = isOrderCheckRequested(selectedTableId);
-      if (confirm(`نقل إلى ${targetTable.name}؟`)) {
-        openOrders[targetId] = openOrders[selectedTableId];
-        targetTable.status = wasCheckRequested ? "check_requested" : "busy";
-        if (wasCheckRequested) {
-          checkRequestedOrders[targetId] = true;
-        }
+      delete openOrders[selectedTableId];
+      delete checkRequestedOrders[selectedTableId];
+      if (sourceTable) sourceTable.status = "free";
+      setTableStatus(targetId, wasCheckRequested ? "check_requested" : "busy");
+
+      closeTransferModal();
+      saveData();
+      selectTable(targetId);
+    };
+
+    window.transferSingleItem = function(itemIndex, moveQty) {
+      const targetId = pendingTransferTargetId;
+      if (!targetId || typeof selectedTableId !== "number") return;
+      const sourceItems = openOrders[selectedTableId] || [];
+      const item = sourceItems[itemIndex];
+      if (!item) return;
+
+      const qtyToMove = Math.min(Math.max(1, Number(moveQty) || 1), item.qty);
+      if (!openOrders[targetId]) {
+        openOrders[targetId] = [];
+      }
+
+      const matchingTargetItem = openOrders[targetId].find(
+        (tItem) =>
+          Boolean(tItem.isPackaging) === Boolean(item.isPackaging) &&
+          !tItem.prepared &&
+          (String(tItem.id) === String(item.id) ||
+            normalizeArabic(tItem.name) === normalizeArabic(item.name))
+      );
+
+      if (matchingTargetItem) {
+        matchingTargetItem.qty += qtyToMove;
+      } else {
+        openOrders[targetId].push({
+          ...item,
+          lineId: "line-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+          qty: qtyToMove
+        });
+      }
+
+      item.qty -= qtyToMove;
+      if (item.qty <= 0) {
+        sourceItems.splice(itemIndex, 1);
+      }
+
+      if (sourceItems.length === 0) {
         delete openOrders[selectedTableId];
         delete checkRequestedOrders[selectedTableId];
+        const sourceTable = tables.find((t) => t.id === selectedTableId);
         if (sourceTable) sourceTable.status = "free";
-        saveData();
-        selectTable(targetId);
-      } else {
-        transferSelect.value = "";
+      } else if (!isOrderCheckRequested(selectedTableId)) {
+        setTableStatus(selectedTableId, "busy");
       }
+
+      if (!isOrderCheckRequested(targetId)) {
+        setTableStatus(targetId, "busy");
+      }
+
+      const movedToTableId = sourceItems.length === 0 ? targetId : selectedTableId;
+      closeTransferModal();
+      saveData();
+      selectTable(movedToTableId);
+    };
+
+    transferSelect.onchange = () => {
+      const targetId = Number(transferSelect.value);
+      if (!targetId || typeof selectedTableId !== "number") return;
+      openTransferModal(targetId);
     };
 
     function selectTable(tableId) {
@@ -2162,7 +2375,7 @@
           <div class="order-row-top">
             <div>
               <strong>${item.name}</strong>
-              ${isItemPrepared ? `<span class="prep-badge">#${item.prepBatchNo || ""}</span>` : ""}
+              ${isItemPrepared ? `<span class="prep-badge">${item.prepBatchNo || ""}</span>` : ""}
               <div style="font-size:0.8rem; color:#64748b;" id="item-calc-${index}">${item.price} × ${item.qty} = ${lineTotal} ج.م</div>
             </div>
             <div class="qty-controls">
@@ -2199,7 +2412,7 @@
       });
 
       if (shownCount === 0) {
-        orderItemsContainer.innerHTML = `<p class="empty-msg">لا يوجد صنف مطابق في الشيك</p>`;
+        orderItemsContainer.innerHTML = `<p class="empty-msg">لا يوجد صنف مطابق في النسخة</p>`;
       }
 
       renderOrderTotalsOnly();
@@ -2214,7 +2427,7 @@
       const targetItem = items[index];
       const isLockedForCashier = (targetItem.prepared || isOrderCheckRequested(selectedTableId)) && !isAdmin();
       if (delta < 0 && isLockedForCashier) {
-        alert("للمدير فقط بعد طباعة التحضير أو شيك العميل");
+        alert("للمدير فقط بعد طباعة التحضير أو نسخة العميل");
         return;
       }
 
@@ -2244,7 +2457,7 @@
       const targetItem = items[index];
       const isLockedForCashier = (targetItem.prepared || isOrderCheckRequested(selectedTableId)) && !isAdmin();
       if (isLockedForCashier) {
-        alert("للمدير فقط بعد طباعة التحضير أو شيك العميل");
+        alert("للمدير فقط بعد طباعة التحضير أو نسخة العميل");
         return;
       }
 
@@ -2298,6 +2511,33 @@
       return "";
     }
 
+    function renderSinglePrepTicketCard(stationTitle, batchNo, itemsList, dayDateText, timeNow, contextLabel) {
+      return `
+        <div class="receipt">
+          <div class="receipt-center">
+            ${LOGO_IMG_TAG}
+            <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME} • ${stationTitle}</div>
+            <div class="receipt-badge">🍳 تحضير ${batchNo}</div>
+            <div class="receipt-meta-sub">${dayDateText} • ${timeNow}</div>
+            <div class="receipt-meta-sub">${contextLabel}</div>
+          </div>
+          ${buildCustomerOrDeliveryReceiptBlock()}
+          <div class="receipt-line"></div>
+          ${itemsList.map((i) => `
+            <div class="receipt-item-block">
+              <div class="receipt-row" style="font-size:1rem;">
+                <strong>${i.name}</strong>
+                <strong>× ${i.qty}</strong>
+              </div>
+              ${i.note ? `<div class="receipt-note">ملاحظة: ${i.note}</div>` : ""}
+            </div>
+          `).join("")}
+          <div class="receipt-line"></div>
+          <div class="receipt-footer-note">بواسطة: ${currentUser ? currentUser.name : "-"}</div>
+        </div>
+      `;
+    }
+
     function buildPrepTicketForCurrentSelection() {
       const allItems = openOrders[selectedTableId] || [];
       const unpreparedItems = allItems.filter((i) => !i.prepared);
@@ -2319,31 +2559,23 @@
       renderOrder();
 
       const timeNow = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+      const dayDateText = getArabicDayAndDateLabel();
       const contextLabel = getOrderContextLabel();
-      const stationLabel = getPrepStationLabel(itemsToPrepare);
 
-      return `
-        <div class="receipt">
-          <div class="receipt-center">
-            <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME} • ${stationLabel}</div>
-            <div class="receipt-badge">🍳 تحضير #${batchNo}</div>
-            <div class="receipt-meta-sub">${contextLabel} • ${timeNow}</div>
-          </div>
-          ${buildCustomerOrDeliveryReceiptBlock()}
-          <div class="receipt-line"></div>
-          ${itemsToPrepare.map((i) => `
-            <div class="receipt-item-block">
-              <div class="receipt-row" style="font-size:1rem;">
-                <strong>${i.name}</strong>
-                <strong>× ${i.qty}</strong>
-              </div>
-              ${i.note ? `<div class="receipt-note">ملاحظة: ${i.note}</div>` : ""}
-            </div>
-          `).join("")}
-          <div class="receipt-line"></div>
-          <div class="receipt-footer-note">بواسطة: ${currentUser ? currentUser.name : "-"}</div>
-        </div>
-      `;
+      const kitchenItems = itemsToPrepare.filter((i) => isFoodOrderItem(i));
+      const barItems = itemsToPrepare.filter((i) => !isFoodOrderItem(i));
+
+      if (barItems.length > 0 && kitchenItems.length > 0) {
+        const barTicket = renderSinglePrepTicketCard("البار", batchNo, barItems, dayDateText, timeNow, contextLabel);
+        const kitchenTicket = renderSinglePrepTicketCard("المطبخ", batchNo, kitchenItems, dayDateText, timeNow, contextLabel);
+        return `${barTicket}<div class="split-prep-divider"></div>${kitchenTicket}`;
+      }
+
+      if (kitchenItems.length > 0) {
+        return renderSinglePrepTicketCard("المطبخ", batchNo, kitchenItems, dayDateText, timeNow, contextLabel);
+      }
+
+      return renderSinglePrepTicketCard("البار", batchNo, barItems.length > 0 ? barItems : itemsToPrepare, dayDateText, timeNow, contextLabel);
     }
 
     function finalizeOrderAndCloseTable(customCheckNumber = null) {
@@ -2356,7 +2588,7 @@
       const cust = getSelectedCustomer();
 
       const bill = {
-        billNo: customCheckNumber || (monthlyBills.length + 1001),
+        billNo: customCheckNumber || (monthlyBills.length + 1),
         tableName: orderName,
         customer: cust ? { ...cust } : null,
         items: items.map((i) => ({ ...i })),
@@ -2392,14 +2624,17 @@
     function buildCancelledReceiptHTML(cancelledBill) {
       const items = cancelledBill.items || [];
       const contextLabel = cancelledBill.tableName || "-";
+      const dayDateText = getArabicDayAndDateLabel(cancelledBill.dateKey);
       const timeNow = cancelledBill.time || new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
 
       return `
         <div class="receipt">
           <div class="receipt-center">
+            ${LOGO_IMG_TAG}
             <div class="cancelled-stamp">🚫 ملغي</div>
-            <div class="receipt-badge" style="margin-top:6px;">شيك ملغي #${cancelledBill.cancelNo || cancelledBill.billNo || "-"}</div>
-            <div class="receipt-meta-sub">${contextLabel} • ${timeNow}</div>
+            <div class="receipt-badge" style="margin-top:6px;">نسخة ملغاة ${cancelledBill.cancelNo || cancelledBill.billNo || ""}</div>
+            <div class="receipt-meta-sub">${dayDateText} • ${timeNow}</div>
+            <div class="receipt-meta-sub">${contextLabel}</div>
           </div>
           <div class="receipt-line"></div>
           ${items.map((i) => `
@@ -2439,6 +2674,7 @@
       const { subtotal, deliveryFee, discountPercent, discount, finalTotal } = getCurrentOrderTotals();
       const payMethod = document.querySelector('input[name="pay-method"]:checked').value;
       const timeNow = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+      const dayDateText = getArabicDayAndDateLabel();
       const contextLabel = getOrderContextLabel();
 
       if (type === "customer") {
@@ -2446,12 +2682,16 @@
         saveData();
         renderTables();
 
+        const nextPreviewSerial = branchCheckCounter + 1;
+
         return `
           <div class="receipt">
             <div class="receipt-center">
+              ${LOGO_IMG_TAG}
               <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
-              <div class="receipt-badge">🧾 شيك العميل</div>
-              <div class="receipt-meta-sub">${contextLabel} • ${timeNow}</div>
+              <div class="receipt-badge">نسخة العميل • ${nextPreviewSerial}</div>
+              <div class="receipt-meta-sub">${dayDateText} • ${timeNow}</div>
+              <div class="receipt-meta-sub">${contextLabel}</div>
             </div>
             ${buildCustomerOrDeliveryReceiptBlock()}
             <div class="receipt-line"></div>
@@ -2482,9 +2722,11 @@
       const receiptHTML = `
         <div class="receipt">
           <div class="receipt-center">
+            ${LOGO_IMG_TAG}
             <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
-            <div class="receipt-badge">🏢 شيك الفرع #${checkNumber}</div>
-            <div class="receipt-meta-sub">${contextLabel} • ${timeNow}</div>
+            <div class="receipt-badge">نسخة الفرع • ${checkNumber}</div>
+            <div class="receipt-meta-sub">${dayDateText} • ${timeNow}</div>
+            <div class="receipt-meta-sub">${contextLabel}</div>
           </div>
           ${buildCustomerOrDeliveryReceiptBlock()}
           <div class="receipt-line"></div>
@@ -2520,15 +2762,17 @@
     }
 
     function buildReportHTML(periodType) {
+      const dayDateText = getArabicDayAndDateLabel();
+
       if (periodType === "deleted") {
         const totalDeletedValue = deletionLogs.reduce((s, d) => s + (d.totalRemoved || 0), 0);
-        const dateNow = new Date().toLocaleDateString("ar-EG");
         return `
           <div class="receipt">
             <div class="receipt-center">
+              ${LOGO_IMG_TAG}
               <div class="cancelled-stamp">🗑️ سجل الحذف</div>
               <div class="receipt-badge" style="margin-top:6px;">الأصناف المحذوفة</div>
-              <div class="receipt-meta-sub">${dateNow}</div>
+              <div class="receipt-meta-sub">${dayDateText}</div>
             </div>
             <div class="receipt-line"></div>
             <div class="receipt-row"><span>عدد الحركات:</span><strong>${deletionLogs.length}</strong></div>
@@ -2551,13 +2795,13 @@
 
       if (periodType === "cancelled") {
         const totalCancelled = cancelledBills.reduce((s, b) => s + (b.total || 0), 0);
-        const dateNow = new Date().toLocaleDateString("ar-EG");
         return `
           <div class="receipt">
             <div class="receipt-center">
+              ${LOGO_IMG_TAG}
               <div class="cancelled-stamp">🚫 ملغي</div>
-              <div class="receipt-badge" style="margin-top:6px;">تقرير الشيكات الملغاة</div>
-              <div class="receipt-meta-sub">${dateNow}</div>
+              <div class="receipt-badge" style="margin-top:6px;">تقرير النسخ الملغاة</div>
+              <div class="receipt-meta-sub">${dayDateText}</div>
             </div>
             <div class="receipt-line"></div>
             <div class="receipt-row"><span>عدد الملغي:</span><strong>${cancelledBills.length}</strong></div>
@@ -2568,7 +2812,7 @@
             ${cancelledBills.map((b) => `
               <div class="receipt-item-block">
                 <div class="receipt-row">
-                  <strong>#${b.cancelNo || "-"} - ${b.tableName}</strong>
+                  <strong>نسخة ${b.cancelNo || ""} - ${b.tableName}</strong>
                   <strong>${formatMoney(b.total || 0)} ج.م</strong>
                 </div>
                 <div class="receipt-meta-sub">${b.time || ""} • ${b.cancelledBy || "-"}</div>
@@ -2585,14 +2829,14 @@
       const grandTotal = cashTotal + visaTotal;
       const totalDiscounts = bills.reduce((s, b) => s + (b.discount || 0), 0);
       const totalDeliveryFees = bills.reduce((s, b) => s + (b.deliveryFee || 0), 0);
-      const dateNow = new Date().toLocaleDateString("ar-EG");
       const timeNow = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
       const title = isMonthly ? "🗓️ تقرير الشهر" : "📅 تقرير اليوم";
-      const label = isMonthly ? getCurrentMonthKey() : dateNow;
+      const label = isMonthly ? getCurrentMonthKey() : dayDateText;
 
       return `
         <div class="receipt">
           <div class="receipt-center">
+            ${LOGO_IMG_TAG}
             <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
             <div class="receipt-badge">${title}</div>
             <div class="receipt-meta-sub">${label} • ${timeNow}</div>
@@ -2640,11 +2884,11 @@
       const checkAlreadyPrinted = isOrderCheckRequested(selectedTableId);
 
       if ((hasPreparedItem || checkAlreadyPrinted) && !isAdmin()) {
-        alert("للمدير فقط بعد طباعة التحضير أو شيك العميل");
+        alert("للمدير فقط بعد طباعة التحضير أو نسخة العميل");
         return;
       }
 
-      if (confirm("إلغاء الشيك وتسجيله كشيك ملغي؟")) {
+      if (confirm("إلغاء النسخة وتسجيلها كنسخة ملغاة؟")) {
         const { subtotal, deliveryFee, discountPercent, discount, finalTotal } = getCurrentOrderTotals();
         const cancelRecord = {
           cancelNo: cancelledBills.length + 1,
@@ -2719,7 +2963,7 @@
       tabDeletedBtn.classList.toggle("active", activeReportTab === "deleted");
 
       if (activeReportTab === "deleted") {
-        reportModalTitle.textContent = "🗑️ سجل الحذف من الشيكات";
+        reportModalTitle.textContent = "🗑️ سجل الحذف من النسخ";
         const totalDeletedValue = deletionLogs.reduce((s, d) => s + (d.totalRemoved || 0), 0);
         document.getElementById("shift-summary").innerHTML = `
           <div><small>عدد الحركات</small><br/><strong>${deletionLogs.length}</strong></div>
@@ -2736,7 +2980,7 @@
                   <span class="deleted-tag">[محذوف]</span>
                   (${d.time || ""}) • <small>بواسطة: ${d.deletedBy || "-"}</small>
                   <div style="font-size:0.8rem; color:#64748b;">
-                    ${d.reason || "حذف"} ${d.wasCheckRequested ? "• بعد شيك العميل" : d.wasPrepared ? "• بعد التحضير" : ""}
+                    ${d.reason || "حذف"} ${d.wasCheckRequested ? "• بعد نسخة العميل" : d.wasPrepared ? "• بعد التحضير" : ""}
                   </div>
                 </div>
                 <div style="text-align:left;">
@@ -2748,7 +2992,7 @@
       }
 
       if (activeReportTab === "cancelled") {
-        reportModalTitle.textContent = "🚫 الشيكات الملغاة";
+        reportModalTitle.textContent = "🚫 النسخ الملغاة";
         const totalCancelled = cancelledBills.reduce((s, b) => s + (b.total || 0), 0);
         document.getElementById("shift-summary").innerHTML = `
           <div><small>عدد الملغي</small><br/><strong>${cancelledBills.length}</strong></div>
@@ -2757,11 +3001,11 @@
 
         const list = document.getElementById("history-list");
         list.innerHTML = cancelledBills.length === 0
-          ? `<p class="empty-msg">لا توجد شيكات ملغاة</p>`
+          ? `<p class="empty-msg">لا توجد نسخ ملغاة</p>`
           : cancelledBills.map((b, idx) => `
               <div class="history-item">
                 <div>
-                  <strong>#${b.cancelNo || idx + 1} - ${b.tableName}</strong> <span style="color:#dc2626; font-weight:700;">[ملغي]</span> (${b.time || ""}) • <small>${b.cancelledBy || "-"}</small>
+                  <strong>نسخة ${b.cancelNo || idx + 1} - ${b.tableName}</strong> <span style="color:#dc2626; font-weight:700;">[ملغي]</span> (${b.time || ""}) • <small>${b.cancelledBy || "-"}</small>
                   <div style="font-size:0.8rem; color:#64748b;">
                     ${(b.items || []).map((i) => `${i.name} ×${i.qty}${i.note ? ` [${i.note}]` : ""}`).join("، ")}
                   </div>
@@ -2797,7 +3041,7 @@
         : bills.map((b) => `
             <div class="history-item">
               <div>
-                <strong>#${b.billNo} - ${b.tableName}</strong> ${isMonthly && b.dateKey ? `(${b.dateKey})` : ""} (${b.time}) • <small>${b.cashier || "-"}</small>
+                <strong>نسخة ${b.billNo} - ${b.tableName}</strong> ${isMonthly && b.dateKey ? `(${b.dateKey})` : ""} (${b.time}) • <small>${b.cashier || "-"}</small>
                 <div style="font-size:0.8rem; color:#64748b;">
                   ${b.items.map((i) => `${i.name} ×${i.qty}${i.note ? ` [${i.note}]` : ""}`).join("، ")}
                 </div>
@@ -2852,11 +3096,15 @@
         applyRolePermissions();
         return;
       }
-      if (confirm("تصفير مبيعات اليوم؟")) {
+      if (confirm("إنهاء شيفت وتصفير مبيعات اليوم؟")) {
         closedBills = [];
+        activeShiftInfo = null;
+        localStorage.removeItem("pos_active_shift");
         saveData();
         renderOrder();
         renderReportsModal();
+        historyModal.classList.add("hidden");
+        openStartShiftScreen();
       }
     };
 
