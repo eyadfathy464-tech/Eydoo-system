@@ -7,6 +7,7 @@ const EYDOO_DRIVE_CONFIG = {
 
 let driveAccessToken = null;
 let driveTokenClient = null;
+let pendingTokenCallbacks = [];
 let autoBackupTimer = null;
 let hasPendingChanges = false;
 let isUploadingBackup = false;
@@ -25,9 +26,17 @@ function initDriveTokenClient() {
       callback: (response) => {
         if (response && response.access_token) {
           driveAccessToken = response.access_token;
-          if (hasPendingChanges) {
-            runBackupProcess({ silent: true });
-          }
+          const callbacks = [...pendingTokenCallbacks];
+          pendingTokenCallbacks = [];
+          callbacks.forEach((cb) => {
+            try {
+              cb(driveAccessToken);
+            } catch (e) {
+              console.error(e);
+            }
+          });
+        } else {
+          pendingTokenCallbacks = [];
         }
       }
     });
@@ -46,16 +55,24 @@ function ensureDriveToken(callback, options = { silent: false }) {
 
   if (driveAccessToken) {
     callback(driveAccessToken);
-  } else if (!options.silent) {
-    driveTokenClient.requestAccessToken({ prompt: "consent" });
+    return;
   }
+
+  if (options.silent) {
+    return;
+  }
+
+  pendingTokenCallbacks.push(callback);
+  driveTokenClient.requestAccessToken({ prompt: "" });
 }
 
 function getAllLocalSystemData() {
   const backup = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    backup[k] = localStorage.getItem(k);
+    if (k && k.startsWith("pos_")) {
+      backup[k] = localStorage.getItem(k);
+    }
   }
   return {
     system: "Eydoo-system",
@@ -72,6 +89,16 @@ function applyRestoredLocalData(payload) {
   if (!payload || !payload.data || typeof payload.data !== "object") {
     throw new Error("صيغة ملف النسخة الاحتياطية غير صالحة");
   }
+
+  // مسح مفاتيح pos القديمة أولاً حتى لا تبقى بيانات قديمة غير موجودة في النسخة
+  const existingPosKeys = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith("pos_")) {
+      existingPosKeys.push(k);
+    }
+  }
+  existingPosKeys.forEach((k) => localStorage.removeItem(k));
 
   const keys = Object.keys(payload.data);
   keys.forEach((k) => {
