@@ -7,7 +7,41 @@
   <link rel="stylesheet" href="style.css" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#1e293b" />
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    .table-card {
+      position: relative;
+    }
+    .rename-table-btn {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(15, 23, 42, 0.25);
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      z-index: 2;
+    }
+    .rename-table-btn:hover {
+      background: rgba(15, 23, 42, 0.45);
+    }
+    .table-card.check-requested {
+      background: #facc15 !important;
+      border-color: #eab308 !important;
+      color: #1e293b !important;
+    }
+    .table-card.check-requested h3,
+    .table-card.check-requested span,
+    .table-card.check-requested .card-icon {
+      color: #1e293b !important;
+    }
+    .table-card.check-requested .card-icon {
+      filter: drop-shadow(0 0 4px rgba(202, 138, 4, 0.65));
+    }
+  </style>
 </head>
 <body>
 
@@ -277,9 +311,9 @@
       <div id="history-list" class="history-list"></div>
       <div style="margin-top:14px; text-align:left;">
         <button id="reset-day-btn" class="btn-danger">تصفير اليوم</button>
-    <button type="button" id="drive-backup-btn" onclick="uploadEydooBackup()" class="btn-secondary" style="margin-right:8px;">حفظ على Drive</button>
-<button type="button" id="drive-restore-btn" onclick="restoreEydooBackup()" class="btn-secondary" style="margin-right:8px;">استعادة من Drive</button>
-   </div>
+        <button type="button" id="drive-backup-btn" onclick="uploadEydooBackup()" class="btn-secondary" style="margin-right:8px;">حفظ على Drive</button>
+        <button type="button" id="drive-restore-btn" onclick="restoreEydooBackup()" class="btn-secondary" style="margin-right:8px;">استعادة من Drive</button>
+      </div>
     </div>
   </div>
 
@@ -323,11 +357,24 @@
     }
 
     const initialTables = Array.from({ length: 20 }, (_, i) => ({
-  id: i + 1,
-  name: `tawla ${i + 1}`,
-  zone: i < 12 ? "صالة" : "جاردن"
-}));
+      id: i + 1,
+      name: `tawla ${i + 1}`,
+      zone: i < 12 ? "صالة" : "جاردن",
+      status: "free" // "free" | "busy" | "check_requested"
+    }));
 
+    function normalizeTablesToTawla20(rawTables) {
+      const source = Array.isArray(rawTables) && rawTables.length > 0 ? rawTables : initialTables;
+      return source.map((t, idx) => {
+        const isDefaultSequential = t.id >= 1 && t.id <= 20;
+        const nextName = isDefaultSequential ? `tawla ${t.id}` : (t.name || `tawla ${idx + 1}`);
+        return {
+          ...t,
+          name: nextName,
+          status: t.status || "free"
+        };
+      });
+    }
 
     const initialMenu = [
       { id: 101, name: "إسبريسو", price: 35, category: "قهوة ساخنة" },
@@ -361,7 +408,7 @@
       return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
     }
 
-    let tables = JSON.parse(localStorage.getItem("pos_tables")) || initialTables;
+    let tables = normalizeTablesToTawla20(JSON.parse(localStorage.getItem("pos_tables")));
     let menuItems = JSON.parse(localStorage.getItem("pos_menu")) || initialMenu;
     let openOrders = JSON.parse(localStorage.getItem("pos_orders")) || {};
     let deliveryMeta = JSON.parse(localStorage.getItem("pos_delivery_meta")) || {
@@ -384,6 +431,26 @@
 
     const DELIVERY_KEY = "order_delivery";
     const TAKEAWAY_KEY = "order_takeaway";
+
+    function setTableStatus(tableId, nextStatus) {
+      if (typeof tableId !== "number") return;
+      const table = tables.find((t) => t.id === tableId);
+      if (!table) return;
+      table.status = nextStatus;
+    }
+
+    function getEffectiveTableStatus(table) {
+      const hasOrder = Array.isArray(openOrders[table.id]) && openOrders[table.id].length > 0;
+      if (!hasOrder) {
+        table.status = "free";
+        return "free";
+      }
+      if (table.status === "check_requested") {
+        return "check_requested";
+      }
+      table.status = "busy";
+      return "busy";
+    }
 
     const toggleSettingsBtn = document.getElementById("toggle-settings-btn");
     const settingsBar = document.getElementById("settings-bar");
@@ -726,16 +793,44 @@
     modeDeliveryBtn.onclick = () => setMode("delivery");
     modeTakeawayBtn.onclick = () => setMode("takeaway");
 
+    window.renameTable = function(event, tableId) {
+      event.stopPropagation();
+      const table = tables.find((t) => t.id === tableId);
+      if (!table) return;
+      const nextName = prompt("تعديل اسم الترابيزة:", table.name);
+      if (!nextName || !nextName.trim()) return;
+      table.name = nextName.trim();
+      if (selectedTableId === tableId) {
+        selectedTableLabel.textContent = `🍽️ ${table.name}`;
+      }
+      saveData();
+      renderTables();
+    };
+
     function renderTables() {
       tablesGrid.innerHTML = "";
       tables.forEach((table) => {
-        const hasOrder = openOrders[table.id] && openOrders[table.id].length > 0;
+        const effectiveStatus = getEffectiveTableStatus(table);
+        const statusClass =
+          effectiveStatus === "check_requested"
+            ? "busy check-requested"
+            : effectiveStatus === "busy"
+              ? "busy"
+              : "free";
+        const statusLabel =
+          effectiveStatus === "check_requested"
+            ? "طالبة الشيك"
+            : effectiveStatus === "busy"
+              ? "مشغولة"
+              : "متاحة";
+
         const card = document.createElement("div");
-        card.className = `table-card ${hasOrder ? "busy" : "free"} ${selectedTableId === table.id ? "active" : ""}`;
+        card.className = `table-card ${statusClass} ${selectedTableId === table.id ? "active" : ""}`;
         card.innerHTML = `
+          <button type="button" class="rename-table-btn" title="تعديل الاسم" onclick="renameTable(event, ${table.id})">✏️</button>
           <div class="card-icon">🍽️</div>
           <h3>${table.name}</h3>
-          <span>${table.zone} • ${hasOrder ? "مشغولة" : "متاحة"}</span>
+          <span>${table.zone} • ${statusLabel}</span>
         `;
         card.onclick = () => selectTable(table.id);
         tablesGrid.appendChild(card);
@@ -747,7 +842,7 @@
       const name = prompt("اسم الترابيزة:");
       if (!name || !name.trim()) return;
       const zone = prompt("القسم:", "صالة") || "صالة";
-      tables.push({ id: Date.now(), name: name.trim(), zone: zone.trim() });
+      tables.push({ id: Date.now(), name: name.trim(), zone: zone.trim(), status: "free" });
       saveData();
       renderTables();
     };
@@ -773,9 +868,12 @@
       const targetId = Number(transferSelect.value);
       if (!targetId || typeof selectedTableId !== "number") return;
       const targetTable = tables.find((t) => t.id === targetId);
+      const sourceTable = tables.find((t) => t.id === selectedTableId);
       if (confirm(`نقل إلى ${targetTable.name}؟`)) {
         openOrders[targetId] = openOrders[selectedTableId];
+        targetTable.status = sourceTable?.status === "check_requested" ? "check_requested" : "busy";
         delete openOrders[selectedTableId];
+        if (sourceTable) sourceTable.status = "free";
         saveData();
         selectTable(targetId);
       } else {
@@ -907,6 +1005,7 @@
         openOrders[selectedTableId] = [];
       }
       openOrders[selectedTableId].push(createOrderLine(item, false));
+      setTableStatus(selectedTableId, "busy");
       saveData();
       renderTables();
       renderOrder();
@@ -923,6 +1022,7 @@
         price: 10,
         category: "تغليف"
       }, true));
+      setTableStatus(selectedTableId, "busy");
       saveData();
       renderTables();
       renderOrder();
@@ -948,7 +1048,6 @@
       saveData();
     };
 
-    // الخصم نسبة مئوية (%) على مجموع الأصناف فقط، ومصاريف التوصيل تُضاف صافية في النهاية
     function getCurrentOrderTotals() {
       const items = selectedTableId ? (openOrders[selectedTableId] || []) : [];
       const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
@@ -1067,6 +1166,10 @@
         items.splice(index, 1);
       }
 
+      if (items.length === 0) {
+        setTableStatus(selectedTableId, "free");
+      }
+
       saveData();
       renderTables();
       renderOrder();
@@ -1083,6 +1186,10 @@
       }
 
       items.splice(index, 1);
+
+      if (items.length === 0) {
+        setTableStatus(selectedTableId, "free");
+      }
 
       saveData();
       renderTables();
@@ -1124,7 +1231,9 @@
         i.prepBatchNo = batchNo;
       });
 
+      setTableStatus(selectedTableId, "busy");
       saveData();
+      renderTables();
       renderOrder();
 
       const timeNow = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
@@ -1153,6 +1262,56 @@
       `;
     }
 
+    function finalizeOrderAndCloseTable(customCheckNumber = null) {
+      const items = openOrders[selectedTableId] || [];
+      if (!selectedTableId || items.length === 0) return null;
+
+      const { subtotal, deliveryFee, discountPercent, discount, finalTotal } = getCurrentOrderTotals();
+      const payMethod = document.querySelector('input[name="pay-method"]:checked').value;
+
+      let orderName = "";
+      if (currentMode === "delivery") {
+        orderName = deliveryMeta.customerName ? `ديليفري (${deliveryMeta.customerName})` : "ديليفري";
+      } else if (currentMode === "takeaway") {
+        orderName = "تيك أواي";
+      } else {
+        const table = tables.find((t) => t.id === selectedTableId);
+        orderName = table ? table.name : "صالة";
+      }
+
+      const bill = {
+        billNo: customCheckNumber || (monthlyBills.length + 1001),
+        tableName: orderName,
+        items: items.map((i) => ({ ...i })),
+        subtotal,
+        deliveryFee,
+        discountPercent,
+        discount,
+        total: finalTotal,
+        payMethod,
+        cashier: currentUser ? currentUser.name : "-",
+        dateKey: getTodayKey(),
+        monthKey: getCurrentMonthKey(),
+        time: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
+      };
+
+      closedBills.unshift(bill);
+      monthlyBills.unshift(bill);
+      delete openOrders[selectedTableId];
+      setTableStatus(selectedTableId, "free");
+
+      if (currentMode === "delivery") {
+        deliveryMeta = { customerName: "", customerPhone: "", customerAddress: "", deliveryFee: 0 };
+        syncDeliveryInputs();
+      }
+
+      discountInput.value = 0;
+      saveData();
+      renderTables();
+      renderOrder();
+      return bill;
+    }
+
     function buildTicketHTML(type) {
       if (type === "prep") {
         return buildPrepTicketForCurrentSelection();
@@ -1165,6 +1324,10 @@
       const contextLabel = getOrderContextLabel();
 
       if (type === "customer") {
+        setTableStatus(selectedTableId, "check_requested");
+        saveData();
+        renderTables();
+
         return `
           <div class="receipt">
             <div class="receipt-center">
@@ -1192,10 +1355,9 @@
       }
 
       branchCheckCounter += 1;
-      saveData();
       const checkNumber = branchCheckCounter;
 
-      return `
+      const receiptHTML = `
         <div class="receipt">
           <div class="receipt-center">
             <strong>🏢 شيك الفرع #${checkNumber}</strong><br/>
@@ -1221,6 +1383,9 @@
           <div class="receipt-row"><span>المستخدم:</span><span>${currentUser ? currentUser.name : "-"}</span></div>
         </div>
       `;
+
+      finalizeOrderAndCloseTable(checkNumber);
+      return receiptHTML;
     }
 
     function getMonthBills() {
@@ -1282,51 +1447,10 @@
     };
 
     closeBillBtn.onclick = () => {
-      const items = openOrders[selectedTableId] || [];
-      const { subtotal, deliveryFee, discountPercent, discount, finalTotal } = getCurrentOrderTotals();
-      const payMethod = document.querySelector('input[name="pay-method"]:checked').value;
-
-      let orderName = "";
-      if (currentMode === "delivery") {
-        orderName = deliveryMeta.customerName ? `ديليفري (${deliveryMeta.customerName})` : "ديليفري";
-      } else if (currentMode === "takeaway") {
-        orderName = "تيك أواي";
-      } else {
-        const table = tables.find((t) => t.id === selectedTableId);
-        orderName = table ? table.name : "صالة";
-      }
-
-      const bill = {
-        billNo: monthlyBills.length + 1001,
-        tableName: orderName,
-        items: items.map((i) => ({ ...i })),
-        subtotal,
-        deliveryFee,
-        discountPercent,
-        discount,
-        total: finalTotal,
-        payMethod,
-        cashier: currentUser ? currentUser.name : "-",
-        dateKey: getTodayKey(),
-        monthKey: getCurrentMonthKey(),
-        time: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
-      };
-
-      closedBills.unshift(bill);
-      monthlyBills.unshift(bill);
-      delete openOrders[selectedTableId];
-
-      if (currentMode === "delivery") {
-        deliveryMeta = { customerName: "", customerPhone: "", customerAddress: "", deliveryFee: 0 };
-        syncDeliveryInputs();
-      }
-
-      discountInput.value = 0;
-      saveData();
-      renderTables();
-      renderOrder();
+      const bill = finalizeOrderAndCloseTable();
+      if (!bill) return;
       setTopScreen("tables");
-      alert(`#${bill.billNo} — ${formatMoney(finalTotal)} ج.م`);
+      alert(`#${bill.billNo} — ${formatMoney(bill.total)} ج.م`);
     };
 
     clearOrderBtn.onclick = () => {
@@ -1338,6 +1462,7 @@
       }
       if (confirm("إلغاء الطلب؟")) {
         delete openOrders[selectedTableId];
+        setTableStatus(selectedTableId, "free");
         if (currentMode === "delivery") {
           deliveryMeta = { customerName: "", customerPhone: "", customerAddress: "", deliveryFee: 0 };
           syncDeliveryInputs();
@@ -1453,6 +1578,7 @@
       }
     };
 
+    saveData();
     applyRolePermissions();
     setTopScreen("tables");
     renderTables();
@@ -1460,6 +1586,6 @@
     renderMenu();
     renderOrder();
   </script>
-<script src="drive-sync.js?v=3"></script>
+  <script src="drive-sync.js?v=3"></script>
 </body>
 </html>
