@@ -279,6 +279,7 @@
         <button id="reset-day-btn" class="btn-danger">تصفير اليوم</button>
     <button type="button" id="drive-backup-btn" onclick="uploadEydooBackup()" class="btn-secondary" style="margin-right:8px;">حفظ على Drive</button>
 <button type="button" id="drive-restore-btn" onclick="restoreEydooBackup()" class="btn-secondary" style="margin-right:8px;">استعادة من Drive</button>
+  <button type="button" onclick="alert(Object.keys(localStorage).map(k => k + ' (' + (localStorage.getItem(k)?.length || 0) + ')').join('\n'))">فحص البيانات</button>
       </div>
     </div>
   </div>
