@@ -291,6 +291,176 @@
     .customer-mode-choice-btn span:first-child {
       font-size: 1.4rem;
     }
+
+    /* تصميم شيك شيك ومرتب للعرض والطباعة */
+    .receipt-box {
+      max-width: 360px;
+    }
+    .receipt {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 14px 12px;
+      font-family: inherit;
+      line-height: 1.55;
+    }
+    .receipt-center {
+      text-align: center;
+    }
+    .receipt-brand-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: 0.2px;
+    }
+    .receipt-badge {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+    }
+    .receipt-meta-sub {
+      font-size: 0.78rem;
+      color: #475569;
+      margin-top: 4px;
+    }
+    .receipt-line {
+      border-top: 1px dashed #64748b;
+      margin: 9px 0;
+    }
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+    }
+    .receipt-item-block {
+      padding: 4px 0;
+      border-bottom: 1px dotted #e2e8f0;
+    }
+    .receipt-item-block:last-child {
+      border-bottom: none;
+    }
+    .receipt-note {
+      font-size: 0.76rem;
+      color: #334155;
+      background: #f8fafc;
+      border-right: 2px solid #64748b;
+      padding: 2px 6px;
+      margin-top: 3px;
+      border-radius: 4px;
+    }
+    .receipt-total-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 7px 9px;
+      margin-top: 6px;
+    }
+    .receipt-footer-note {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #64748b;
+      margin-top: 6px;
+    }
+
+    /* إعدادات الطباعة: نسخة واحدة وعلى قد المكتوب بالظبط بدون باقي الورقة الفاضية */
+    @page {
+      size: auto;
+      margin: 0mm;
+    }
+
+    @media print {
+      html, body {
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+      }
+
+      body > *:not(#receipt-modal) {
+        display: none !important;
+      }
+
+      #receipt-modal {
+        position: static !important;
+        display: block !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+      }
+
+      #receipt-modal .modal-content,
+      #receipt-modal .receipt-box {
+        position: static !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+      }
+
+      #receipt-modal .order-actions,
+      #receipt-modal .panel-header,
+      #receipt-modal button {
+        display: none !important;
+      }
+
+      #receipt-print-area {
+        display: block !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 4px 6px !important;
+        background: #ffffff !important;
+      }
+
+      #receipt-print-area .receipt {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 6px 4px !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      #receipt-print-area .receipt-note {
+        background: #ffffff !important;
+        color: #000000 !important;
+        border-right: 2px solid #000000 !important;
+      }
+
+      #receipt-print-area .receipt-total-box {
+        background: #ffffff !important;
+        border: 1px solid #000000 !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -673,9 +843,9 @@
   <div id="receipt-modal" class="modal hidden">
     <div class="modal-content receipt-box">
       <div id="receipt-print-area"></div>
-      <div class="order-actions" style="margin-top:15px;">
-        <button onclick="window.print()" class="btn-primary">🖨️ طباعة</button>
-        <button id="close-receipt-btn" class="btn-secondary">إغلاق</button>
+      <div class="order-actions" style="margin-top:12px;">
+        <button type="button" id="confirm-print-btn" class="btn-primary">🖨️ طباعة</button>
+        <button type="button" id="close-receipt-btn" class="btn-secondary">إغلاق</button>
       </div>
     </div>
   </div>
@@ -813,9 +983,23 @@
     let isEditMode = false;
     let activeReportTab = "daily";
     let activeTopScreen = "tables";
+    let isPrintingNow = false;
 
     const DELIVERY_KEY = "order_delivery";
     const TAKEAWAY_KEY = "order_takeaway";
+
+    function triggerSinglePrint() {
+      if (isPrintingNow) return;
+      isPrintingNow = true;
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => {
+          isPrintingNow = false;
+        }, 400);
+      }, 60);
+    }
+
+    document.getElementById("confirm-print-btn").onclick = triggerSinglePrint;
 
     function getSelectedCustomer() {
       if (!selectedCustomerId) return null;
@@ -1230,8 +1414,8 @@
       const custBlock = bill.customer
         ? `
           <div class="receipt-line"></div>
-          <div style="font-size:0.82rem;">
-            <div>العميل: ${bill.customer.name || "-"}</div>
+          <div style="font-size:0.8rem;">
+            <div>العميل: <strong>${bill.customer.name || "-"}</strong></div>
             <div>الموبايل: ${bill.customer.phone || "-"}</div>
             <div>العنوان: ${bill.customer.address || "-"}</div>
           </div>
@@ -1241,27 +1425,31 @@
       return `
         <div class="receipt">
           <div class="receipt-center">
-            <strong>🏢 شيك الفرع #${bill.billNo}</strong><br/>
-            ${bill.tableName || "-"} | ${bill.dateKey || ""} ${bill.time || ""}
+            <div class="receipt-brand-title">☕ POS</div>
+            <div class="receipt-badge">🏢 شيك الفرع #${bill.billNo}</div>
+            <div class="receipt-meta-sub">${bill.tableName || "-"} • ${bill.dateKey || ""} • ${bill.time || ""}</div>
           </div>
           ${custBlock}
           <div class="receipt-line"></div>
           ${items.map((i) => `
-            <div style="margin-bottom:4px;">
+            <div class="receipt-item-block">
               <div class="receipt-row">
-                <span>${i.name} (${i.qty})</span>
-                <span>${formatMoney(i.price * i.qty)} ج.م</span>
+                <span><strong>${i.name}</strong> × ${i.qty}</span>
+                <strong>${formatMoney(i.price * i.qty)} ج.م</strong>
               </div>
-              ${i.note ? `<div class="receipt-note">${i.note}</div>` : ""}
+              ${i.note ? `<div class="receipt-note">ملاحظة: ${i.note}</div>` : ""}
             </div>
           `).join("")}
           <div class="receipt-line"></div>
           <div class="receipt-row"><span>المجموع:</span><span>${formatMoney(bill.subtotal || 0)} ج.م</span></div>
           ${(bill.discount || 0) > 0 ? `<div class="receipt-row"><span>الخصم (${formatMoney(bill.discountPercent || 0)}%):</span><span>-${formatMoney(bill.discount)} ج.م</span></div>` : ""}
           ${(bill.deliveryFee || 0) > 0 ? `<div class="receipt-row"><span>التوصيل:</span><span>${formatMoney(bill.deliveryFee)} ج.م</span></div>` : ""}
-          <div class="receipt-row"><strong>الإجمالي:</strong><strong>${formatMoney(bill.total || 0)} ج.م</strong></div>
-          <div class="receipt-row"><span>الدفع:</span><span>${bill.payMethod || "-"}</span></div>
-          <div class="receipt-row"><span>المستخدم:</span><span>${bill.cashier || "-"}</span></div>
+          <div class="receipt-total-box">
+            <div class="receipt-row" style="font-size:0.98rem;"><strong>الإجمالي النهائي:</strong><strong>${formatMoney(bill.total || 0)} ج.م</strong></div>
+          </div>
+          <div class="receipt-row" style="margin-top:6px;"><span>الدفع:</span><span>${bill.payMethod || "-"}</span></div>
+          <div class="receipt-row"><span>الكاشير:</span><span>${bill.cashier || "-"}</span></div>
+          <div class="receipt-footer-note">نسخة معاد طباعتها • شكراً لزيارتكم</div>
         </div>
       `;
     }
@@ -2026,8 +2214,8 @@
         const address = (deliveryMeta.customerAddress || cust?.address || "").trim() || "-";
         return `
           <div class="receipt-line"></div>
-          <div style="font-size:0.82rem;">
-            <div>الاسم: ${name}</div>
+          <div style="font-size:0.8rem;">
+            <div>العميل: <strong>${name}</strong></div>
             <div>الموبايل: ${phone}</div>
             <div>العنوان: ${address}</div>
           </div>
@@ -2036,8 +2224,8 @@
       if (cust) {
         return `
           <div class="receipt-line"></div>
-          <div style="font-size:0.82rem;">
-            <div>العميل: ${cust.name}</div>
+          <div style="font-size:0.8rem;">
+            <div>العميل: <strong>${cust.name}</strong></div>
             <div>الموبايل: ${cust.phone}</div>
             <div>العنوان: ${cust.address || "-"}</div>
           </div>
@@ -2072,22 +2260,23 @@
       return `
         <div class="receipt">
           <div class="receipt-center">
-            <strong>🍳 تحضير #${batchNo}</strong><br/>
-            ${contextLabel} | ${timeNow}
+            <div class="receipt-brand-title">☕ POS • المطبخ</div>
+            <div class="receipt-badge">🍳 تحضير #${batchNo}</div>
+            <div class="receipt-meta-sub">${contextLabel} • ${timeNow}</div>
           </div>
           ${buildCustomerOrDeliveryReceiptBlock()}
           <div class="receipt-line"></div>
           ${itemsToPrepare.map((i) => `
-            <div style="margin-bottom:6px;">
-              <div class="receipt-row">
+            <div class="receipt-item-block">
+              <div class="receipt-row" style="font-size:0.95rem;">
                 <strong>${i.name}</strong>
                 <strong>× ${i.qty}</strong>
               </div>
-              ${i.note ? `<div class="receipt-note">${i.note}</div>` : ""}
+              ${i.note ? `<div class="receipt-note">ملاحظة: ${i.note}</div>` : ""}
             </div>
           `).join("")}
           <div class="receipt-line"></div>
-          <div class="receipt-center">${currentUser ? currentUser.name : "-"}</div>
+          <div class="receipt-footer-note">بواسطة: ${currentUser ? currentUser.name : "-"}</div>
         </div>
       `;
     }
@@ -2143,27 +2332,28 @@
       return `
         <div class="receipt">
           <div class="receipt-center">
-            <div class="cancelled-stamp">🚫 ملغي</div><br/>
-            <strong>شيك ملغي #${cancelledBill.cancelNo || cancelledBill.billNo || "-"}</strong><br/>
-            ${contextLabel} | ${timeNow}
+            <div class="cancelled-stamp">🚫 ملغي</div>
+            <div class="receipt-badge" style="margin-top:6px;">شيك ملغي #${cancelledBill.cancelNo || cancelledBill.billNo || "-"}</div>
+            <div class="receipt-meta-sub">${contextLabel} • ${timeNow}</div>
           </div>
           <div class="receipt-line"></div>
           ${items.map((i) => `
-            <div style="margin-bottom:4px;">
+            <div class="receipt-item-block">
               <div class="receipt-row">
-                <span>${i.name} (${i.qty})</span>
-                <span>${formatMoney(i.price * i.qty)} ج.م</span>
+                <span><strong>${i.name}</strong> × ${i.qty}</span>
+                <strong>${formatMoney(i.price * i.qty)} ج.م</strong>
               </div>
-              ${i.note ? `<div class="receipt-note">${i.note}</div>` : ""}
+              ${i.note ? `<div class="receipt-note">ملاحظة: ${i.note}</div>` : ""}
             </div>
           `).join("")}
           <div class="receipt-line"></div>
           <div class="receipt-row"><span>المجموع:</span><span>${formatMoney(cancelledBill.subtotal || 0)} ج.م</span></div>
           ${(cancelledBill.discount || 0) > 0 ? `<div class="receipt-row"><span>الخصم (${formatMoney(cancelledBill.discountPercent || 0)}%):</span><span>-${formatMoney(cancelledBill.discount)} ج.م</span></div>` : ""}
           ${(cancelledBill.deliveryFee || 0) > 0 ? `<div class="receipt-row"><span>التوصيل:</span><span>${formatMoney(cancelledBill.deliveryFee)} ج.م</span></div>` : ""}
-          <div class="receipt-row"><strong>الإجمالي:</strong><strong>${formatMoney(cancelledBill.total || 0)} ج.م</strong></div>
-          <div class="receipt-row"><span>ألغي بواسطة:</span><span>${cancelledBill.cancelledBy || "-"}</span></div>
-          <div class="receipt-center"><div class="cancelled-stamp">ملغي</div></div>
+          <div class="receipt-total-box">
+            <div class="receipt-row"><strong>الإجمالي الملغي:</strong><strong>${formatMoney(cancelledBill.total || 0)} ج.م</strong></div>
+          </div>
+          <div class="receipt-footer-note">ألغي بواسطة: ${cancelledBill.cancelledBy || "-"}</div>
         </div>
       `;
     }
@@ -2194,25 +2384,29 @@
         return `
           <div class="receipt">
             <div class="receipt-center">
-              <strong>☕ شيك العميل</strong><br/>
-              ${contextLabel} | ${timeNow}
+              <div class="receipt-brand-title">☕ POS</div>
+              <div class="receipt-badge">🧾 شيك العميل</div>
+              <div class="receipt-meta-sub">${contextLabel} • ${timeNow}</div>
             </div>
             ${buildCustomerOrDeliveryReceiptBlock()}
             <div class="receipt-line"></div>
             ${items.map((i) => `
-              <div style="margin-bottom:4px;">
+              <div class="receipt-item-block">
                 <div class="receipt-row">
-                  <span>${i.name} (${i.qty})</span>
-                  <span>${i.price * i.qty} ج.م</span>
+                  <span><strong>${i.name}</strong> × ${i.qty}</span>
+                  <strong>${formatMoney(i.price * i.qty)} ج.م</strong>
                 </div>
-                ${i.note ? `<div class="receipt-note">${i.note}</div>` : ""}
+                ${i.note ? `<div class="receipt-note">ملاحظة: ${i.note}</div>` : ""}
               </div>
             `).join("")}
             <div class="receipt-line"></div>
             <div class="receipt-row"><span>المجموع:</span><span>${formatMoney(subtotal)} ج.م</span></div>
             ${discount > 0 ? `<div class="receipt-row"><span>الخصم (${formatMoney(discountPercent)}%):</span><span>-${formatMoney(discount)} ج.م</span></div>` : ""}
             ${currentMode === "delivery" ? `<div class="receipt-row"><span>التوصيل:</span><span>${formatMoney(deliveryFee)} ج.م</span></div>` : ""}
-            <div class="receipt-row"><strong>الإجمالي:</strong><strong>${formatMoney(finalTotal)} ج.م</strong></div>
+            <div class="receipt-total-box">
+              <div class="receipt-row" style="font-size:0.98rem;"><strong>الإجمالي:</strong><strong>${formatMoney(finalTotal)} ج.م</strong></div>
+            </div>
+            <div class="receipt-footer-note">نورتنا • نتمنى لك وقتاً سعيداً</div>
           </div>
         `;
       }
@@ -2223,27 +2417,31 @@
       const receiptHTML = `
         <div class="receipt">
           <div class="receipt-center">
-            <strong>🏢 شيك الفرع #${checkNumber}</strong><br/>
-            ${contextLabel} | ${timeNow}
+            <div class="receipt-brand-title">☕ POS</div>
+            <div class="receipt-badge">🏢 شيك الفرع #${checkNumber}</div>
+            <div class="receipt-meta-sub">${contextLabel} • ${timeNow}</div>
           </div>
           ${buildCustomerOrDeliveryReceiptBlock()}
           <div class="receipt-line"></div>
           ${items.map((i) => `
-            <div style="margin-bottom:4px;">
+            <div class="receipt-item-block">
               <div class="receipt-row">
-                <span>${i.name} (${i.qty})</span>
-                <span>${i.price * i.qty} ج.م</span>
+                <span><strong>${i.name}</strong> × ${i.qty}</span>
+                <strong>${formatMoney(i.price * i.qty)} ج.م</strong>
               </div>
-              ${i.note ? `<div class="receipt-note">${i.note}</div>` : ""}
+              ${i.note ? `<div class="receipt-note">ملاحظة: ${i.note}</div>` : ""}
             </div>
           `).join("")}
           <div class="receipt-line"></div>
           <div class="receipt-row"><span>المجموع:</span><span>${formatMoney(subtotal)} ج.م</span></div>
           ${discount > 0 ? `<div class="receipt-row"><span>الخصم (${formatMoney(discountPercent)}%):</span><span>-${formatMoney(discount)} ج.م</span></div>` : ""}
           ${currentMode === "delivery" ? `<div class="receipt-row"><span>التوصيل:</span><span>${formatMoney(deliveryFee)} ج.م</span></div>` : ""}
-          <div class="receipt-row"><strong>الإجمالي:</strong><strong>${formatMoney(finalTotal)} ج.م</strong></div>
-          <div class="receipt-row"><span>الدفع:</span><span>${payMethod}</span></div>
-          <div class="receipt-row"><span>المستخدم:</span><span>${currentUser ? currentUser.name : "-"}</span></div>
+          <div class="receipt-total-box">
+            <div class="receipt-row" style="font-size:0.98rem;"><strong>الإجمالي:</strong><strong>${formatMoney(finalTotal)} ج.م</strong></div>
+          </div>
+          <div class="receipt-row" style="margin-top:6px;"><span>الدفع:</span><span>${payMethod}</span></div>
+          <div class="receipt-row"><span>الكاشير:</span><span>${currentUser ? currentUser.name : "-"}</span></div>
+          <div class="receipt-footer-note">شكراً لعملكم معنا</div>
         </div>
       `;
 
@@ -2263,21 +2461,23 @@
         return `
           <div class="receipt">
             <div class="receipt-center">
-              <div class="cancelled-stamp">🗑️ سجل الحذف</div><br/>
-              <strong>الأصناف المحذوفة من الشيكات</strong><br/>
-              ${dateNow}
+              <div class="cancelled-stamp">🗑️ سجل الحذف</div>
+              <div class="receipt-badge" style="margin-top:6px;">الأصناف المحذوفة</div>
+              <div class="receipt-meta-sub">${dateNow}</div>
             </div>
             <div class="receipt-line"></div>
             <div class="receipt-row"><span>عدد الحركات:</span><strong>${deletionLogs.length}</strong></div>
-            <div class="receipt-row"><strong>إجمالي المحذوف:</strong><strong>${formatMoney(totalDeletedValue)} ج.م</strong></div>
+            <div class="receipt-total-box">
+              <div class="receipt-row"><strong>إجمالي المحذوف:</strong><strong>${formatMoney(totalDeletedValue)} ج.م</strong></div>
+            </div>
             <div class="receipt-line"></div>
             ${deletionLogs.map((d) => `
-              <div style="margin-bottom:6px;">
+              <div class="receipt-item-block">
                 <div class="receipt-row">
-                  <strong>${d.itemName} ×${d.removedQty} (${d.tableName})</strong>
-                  <strong>${formatMoney(d.totalRemoved || 0)} ج.م [محذوف]</strong>
+                  <strong>${d.itemName} ×${d.removedQty}</strong>
+                  <strong>${formatMoney(d.totalRemoved || 0)} ج.م</strong>
                 </div>
-                <div style="font-size:0.78rem;">${d.time || ""} • بواسطة: ${d.deletedBy || "-"}</div>
+                <div class="receipt-meta-sub">${d.tableName} • ${d.time || ""} • ${d.deletedBy || "-"}</div>
               </div>
             `).join("")}
           </div>
@@ -2290,21 +2490,23 @@
         return `
           <div class="receipt">
             <div class="receipt-center">
-              <div class="cancelled-stamp">🚫 ملغي</div><br/>
-              <strong>تقرير الشيكات الملغاة</strong><br/>
-              ${dateNow}
+              <div class="cancelled-stamp">🚫 ملغي</div>
+              <div class="receipt-badge" style="margin-top:6px;">تقرير الشيكات الملغاة</div>
+              <div class="receipt-meta-sub">${dateNow}</div>
             </div>
             <div class="receipt-line"></div>
             <div class="receipt-row"><span>عدد الملغي:</span><strong>${cancelledBills.length}</strong></div>
-            <div class="receipt-row"><strong>إجمالي الملغي:</strong><strong>${formatMoney(totalCancelled)} ج.م</strong></div>
+            <div class="receipt-total-box">
+              <div class="receipt-row"><strong>إجمالي الملغي:</strong><strong>${formatMoney(totalCancelled)} ج.م</strong></div>
+            </div>
             <div class="receipt-line"></div>
             ${cancelledBills.map((b) => `
-              <div style="margin-bottom:6px;">
+              <div class="receipt-item-block">
                 <div class="receipt-row">
                   <strong>#${b.cancelNo || "-"} - ${b.tableName}</strong>
-                  <strong>${formatMoney(b.total || 0)} ج.م [ملغي]</strong>
+                  <strong>${formatMoney(b.total || 0)} ج.م</strong>
                 </div>
-                <div style="font-size:0.78rem;">${b.time || ""} • ${b.cancelledBy || "-"}</div>
+                <div class="receipt-meta-sub">${b.time || ""} • ${b.cancelledBy || "-"}</div>
               </div>
             `).join("")}
           </div>
@@ -2326,8 +2528,9 @@
       return `
         <div class="receipt">
           <div class="receipt-center">
-            <strong>${title}</strong><br/>
-            ${label} | ${timeNow}
+            <div class="receipt-brand-title">☕ POS</div>
+            <div class="receipt-badge">${title}</div>
+            <div class="receipt-meta-sub">${label} • ${timeNow}</div>
           </div>
           <div class="receipt-line"></div>
           <div class="receipt-row"><span>الفواتير:</span><strong>${bills.length}</strong></div>
@@ -2335,8 +2538,9 @@
           <div class="receipt-row"><span>التوصيل:</span><span>${formatMoney(totalDeliveryFees)} ج.م</span></div>
           <div class="receipt-row"><span>💵 كاش:</span><strong>${formatMoney(cashTotal)} ج.م</strong></div>
           <div class="receipt-row"><span>💳 فيزا / تحويل:</span><strong>${formatMoney(visaTotal)} ج.م</strong></div>
-          <div class="receipt-line"></div>
-          <div class="receipt-row"><strong>الإجمالي:</strong><strong>${formatMoney(grandTotal)} ج.م</strong></div>
+          <div class="receipt-total-box">
+            <div class="receipt-row" style="font-size:0.98rem;"><strong>الإجمالي:</strong><strong>${formatMoney(grandTotal)} ج.م</strong></div>
+          </div>
         </div>
       `;
     }
