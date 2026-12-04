@@ -553,8 +553,8 @@
               <input type="tel" id="customer-phone-input" placeholder="مثال: 01012345678" required />
             </div>
             <div class="customer-field">
-              <label for="customer-address-input">العنوان *</label>
-              <textarea id="customer-address-input" rows="3" placeholder="المنطقة - الشارع - رقم العمارة / الدور" required></textarea>
+              <label for="customer-address-input">العنوان (اختياري)</label>
+              <textarea id="customer-address-input" rows="3" placeholder="المنطقة - الشارع - رقم العمارة / الدور (اختياري)"></textarea>
             </div>
             <button type="submit" class="btn-success" style="width:100%; padding:10px; font-size:0.95rem;">💾 حفظ العميل</button>
           </form>
@@ -1163,7 +1163,7 @@
       customerModeSummary.innerHTML = `
         <div><strong>العميل:</strong> ${cust.name}</div>
         <div><strong>الهاتف:</strong> ${cust.phone}</div>
-        <div><strong>العنوان:</strong> ${cust.address}</div>
+        <div><strong>العنوان:</strong> ${cust.address || "-"}</div>
       `;
       customerModeModal.classList.remove("hidden");
     };
@@ -1184,7 +1184,7 @@
       if (cust) {
         deliveryMeta.customerName = cust.name;
         deliveryMeta.customerPhone = cust.phone;
-        deliveryMeta.customerAddress = cust.address;
+        deliveryMeta.customerAddress = cust.address || "";
         syncDeliveryInputs();
       }
 
@@ -1417,7 +1417,7 @@
       const name = document.getElementById("customer-name-input").value.trim();
       const phone = document.getElementById("customer-phone-input").value.trim();
       const address = document.getElementById("customer-address-input").value.trim();
-      if (!name || !phone || !address) return;
+      if (!name || !phone) return;
 
       const newCustomer = {
         id: Date.now(),
@@ -1443,7 +1443,7 @@
             (c) =>
               normalizeArabic(c.name).includes(term) ||
               normalizeArabic(c.phone).includes(term) ||
-              normalizeArabic(c.address).includes(term)
+              normalizeArabic(c.address || "").includes(term)
           )
         : customers;
 
@@ -1464,7 +1464,7 @@
                 </div>
                 <div class="customer-card-meta">
                   <span>📞 ${c.phone}</span>
-                  <span>📍 ${c.address}</span>
+                  <span>📍 ${c.address || "-"}</span>
                 </div>
               </div>
               <div class="customer-card-actions">
@@ -2039,7 +2039,7 @@
           <div style="font-size:0.82rem;">
             <div>العميل: ${cust.name}</div>
             <div>الموبايل: ${cust.phone}</div>
-            <div>العنوان: ${cust.address}</div>
+            <div>العنوان: ${cust.address || "-"}</div>
           </div>
         `;
       }
