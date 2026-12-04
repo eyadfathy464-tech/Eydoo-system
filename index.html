@@ -111,7 +111,7 @@
     /* فاصل بين تذكرتي البار والمطبخ عند وجود القسمين معاً */
     .split-prep-divider {
       border-top: 3px dashed #000000;
-      margin: 14px 0;
+      margin: 12px 0;
     }
 
     /* شريط البحث الداخلي لكل قسم */
@@ -387,7 +387,7 @@
     }
     .receipt-line {
       border-top: 2px dashed #000000;
-      margin: 9px 0;
+      margin: 8px 0;
     }
     .receipt-row {
       display: flex;
@@ -397,8 +397,10 @@
       font-size: 0.92rem;
     }
     .receipt-item-block {
-      padding: 5px 0;
+      padding: 4px 0;
       border-bottom: 1.5px dotted #000000;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
     .receipt-item-block:last-child {
       border-bottom: none;
@@ -417,6 +419,8 @@
       border-radius: 8px;
       padding: 7px 9px;
       margin-top: 6px;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
     .receipt-footer-note {
       text-align: center;
@@ -424,15 +428,16 @@
       margin-top: 6px;
     }
 
-    /* إعدادات الطباعة: نسخة واحدة وعلى قد المكتوب بالظبط بدون باقي الورقة الفاضية */
+    /* إعدادات الطباعة: نسخة واحدة مضغوطة بدون ورق زائد */
     @page {
-      size: auto;
-      margin: 0mm;
+      size: 80mm auto;
+      margin: 2mm;
     }
 
     @media print {
       html, body {
-        width: 100% !important;
+        width: 80mm !important;
+        max-width: 80mm !important;
         height: auto !important;
         min-height: 0 !important;
         margin: 0 !important;
@@ -448,7 +453,8 @@
       #receipt-modal {
         position: static !important;
         display: block !important;
-        width: 100% !important;
+        width: 80mm !important;
+        max-width: 80mm !important;
         height: auto !important;
         min-height: 0 !important;
         margin: 0 !important;
@@ -461,8 +467,8 @@
       #receipt-modal .modal-content,
       #receipt-modal .receipt-box {
         position: static !important;
-        width: 100% !important;
-        max-width: 100% !important;
+        width: 80mm !important;
+        max-width: 80mm !important;
         height: auto !important;
         min-height: 0 !important;
         margin: 0 !important;
@@ -481,11 +487,12 @@
 
       #receipt-print-area {
         display: block !important;
-        width: 100% !important;
+        width: 76mm !important;
+        max-width: 76mm !important;
         height: auto !important;
         min-height: 0 !important;
-        margin: 0 !important;
-        padding: 4px 6px !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
         background: #ffffff !important;
       }
 
@@ -493,15 +500,13 @@
         width: 100% !important;
         max-width: 100% !important;
         margin: 0 !important;
-        padding: 6px 4px !important;
+        padding: 4px 2px !important;
         border: none !important;
         border-radius: 0 !important;
         box-shadow: none !important;
         background: #ffffff !important;
         color: #000000 !important;
         font-weight: 900 !important;
-        break-inside: avoid;
-        page-break-inside: avoid;
       }
 
       #receipt-print-area .receipt *,
@@ -616,7 +621,7 @@
     <section id="screen-tables" class="panel tables-full-panel">
       <div class="panel-header">
         <h2>الترابيزات</h2>
-        <button id="add-table-btn" class="btn-small">+ ترابيزة</button>
+        <button id="add-table-btn" class="btn-small admin-only-item">+ ترابيزة</button>
       </div>
 
       <div class="mode-switcher">
@@ -665,8 +670,8 @@
         <div class="panel-header">
           <h2>المنيو</h2>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button id="toggle-edit-mode-btn" class="btn-secondary">✏️ تعديل الأسعار</button>
-            <button id="toggle-add-item-btn" class="btn-primary">+ صنف جديد</button>
+            <button id="toggle-edit-mode-btn" class="btn-secondary admin-only-item">✏️ تعديل الأسعار</button>
+            <button id="toggle-add-item-btn" class="btn-primary admin-only-item">+ صنف جديد</button>
           </div>
         </div>
 
@@ -954,17 +959,35 @@
       { id: 2, username: "cashier", pass: "1111", name: "كاشير الفرع", role: "cashier" }
     ];
 
-    let users = JSON.parse(localStorage.getItem("pos_users")) || DEFAULT_USERS;
+    function safeJsonParse(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    let users = safeJsonParse("pos_users", DEFAULT_USERS);
     if (!Array.isArray(users) || users.length === 0) {
       users = DEFAULT_USERS;
     }
 
     let currentUser = null;
-    let activeShiftInfo = JSON.parse(localStorage.getItem("pos_active_shift")) || null;
+    let activeShiftInfo = safeJsonParse("pos_active_shift", null);
+    let shiftHistory = safeJsonParse("pos_shift_history", []);
     let pendingTransferTargetId = null;
 
     function isAdmin() {
       return currentUser?.role === "admin";
+    }
+
+    function requireAdmin(msg = "هذا الإجراء متاح للمدير فقط") {
+      if (!isAdmin()) {
+        alert(msg);
+        return false;
+      }
+      return true;
     }
 
     function applyRolePermissions() {
@@ -973,17 +996,12 @@
         el.classList.toggle("hidden", !admin);
       });
       if (!admin) {
+        isEditMode = false;
+        document.getElementById("add-item-form").classList.add("hidden");
         document.getElementById("users-modal").classList.add("hidden");
         document.getElementById("history-modal").classList.add("hidden");
       }
     }
-
-    const initialTables = Array.from({ length: 20 }, (_, i) => ({
-      id: i + 1,
-      name: `tawla ${i + 1}`,
-      zone: i < 12 ? "صالة" : "جاردن",
-      status: "free"
-    }));
 
     function normalizeTablesToTawla20(rawTables) {
       const baseTwenty = Array.from({ length: 20 }, (_, i) => ({
@@ -1054,6 +1072,10 @@
       return `${y}-${m}`;
     }
 
+    function getTimeNowAr() {
+      return new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+    }
+
     function formatMoney(val) {
       const rounded = Math.round(Number(val) * 100) / 100;
       return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
@@ -1091,23 +1113,23 @@
       return false;
     }
 
-    let tables = normalizeTablesToTawla20(JSON.parse(localStorage.getItem("pos_tables")));
-    let menuItems = JSON.parse(localStorage.getItem("pos_menu")) || initialMenu;
-    let customers = JSON.parse(localStorage.getItem("pos_customers")) || [];
+    let tables = normalizeTablesToTawla20(safeJsonParse("pos_tables", null));
+    let menuItems = safeJsonParse("pos_menu", initialMenu);
+    let customers = safeJsonParse("pos_customers", []);
     let selectedCustomerId = localStorage.getItem("pos_selected_customer_id") || null;
     let pendingCustomerIdForMode = null;
-    let openOrders = JSON.parse(localStorage.getItem("pos_orders")) || {};
-    let checkRequestedOrders = JSON.parse(localStorage.getItem("pos_check_requested_orders")) || {};
-    let deliveryMeta = JSON.parse(localStorage.getItem("pos_delivery_meta")) || {
+    let openOrders = safeJsonParse("pos_orders", {});
+    let checkRequestedOrders = safeJsonParse("pos_check_requested_orders", {});
+    let deliveryMeta = safeJsonParse("pos_delivery_meta", {
       customerName: "",
       customerPhone: "",
       customerAddress: "",
       deliveryFee: 0
-    };
-    let closedBills = JSON.parse(localStorage.getItem("pos_closed_bills")) || [];
-    let monthlyBills = JSON.parse(localStorage.getItem("pos_monthly_bills")) || [];
-    let cancelledBills = JSON.parse(localStorage.getItem("pos_cancelled_bills")) || [];
-    let deletionLogs = JSON.parse(localStorage.getItem("pos_deletion_logs")) || [];
+    });
+    let closedBills = safeJsonParse("pos_closed_bills", []);
+    let monthlyBills = safeJsonParse("pos_monthly_bills", []);
+    let cancelledBills = safeJsonParse("pos_cancelled_bills", []);
+    let deletionLogs = safeJsonParse("pos_deletion_logs", []);
     let branchCheckCounter = Number(localStorage.getItem("pos_branch_check_no")) || 0;
     let prepBatchCounter = Number(localStorage.getItem("pos_prep_batch_no")) || 0;
 
@@ -1121,6 +1143,33 @@
 
     const DELIVERY_KEY = "order_delivery";
     const TAKEAWAY_KEY = "order_takeaway";
+
+    function saveData() {
+      localStorage.setItem("pos_users", JSON.stringify(users));
+      localStorage.setItem("pos_tables", JSON.stringify(tables));
+      localStorage.setItem("pos_menu", JSON.stringify(menuItems));
+      localStorage.setItem("pos_customers", JSON.stringify(customers));
+      if (selectedCustomerId) {
+        localStorage.setItem("pos_selected_customer_id", String(selectedCustomerId));
+      } else {
+        localStorage.removeItem("pos_selected_customer_id");
+      }
+      localStorage.setItem("pos_orders", JSON.stringify(openOrders));
+      localStorage.setItem("pos_check_requested_orders", JSON.stringify(checkRequestedOrders));
+      localStorage.setItem("pos_delivery_meta", JSON.stringify(deliveryMeta));
+      localStorage.setItem("pos_closed_bills", JSON.stringify(closedBills));
+      localStorage.setItem("pos_monthly_bills", JSON.stringify(monthlyBills));
+      localStorage.setItem("pos_cancelled_bills", JSON.stringify(cancelledBills));
+      localStorage.setItem("pos_deletion_logs", JSON.stringify(deletionLogs));
+      localStorage.setItem("pos_shift_history", JSON.stringify(shiftHistory));
+      localStorage.setItem("pos_branch_check_no", String(branchCheckCounter));
+      localStorage.setItem("pos_prep_batch_no", String(prepBatchCounter));
+    }
+
+    function refreshPOSViews() {
+      renderTables();
+      renderOrder();
+    }
 
     function triggerSinglePrint() {
       if (isPrintingNow) return;
@@ -1170,7 +1219,7 @@
         deletedByRole: currentUser?.role || "-",
         dateKey: getTodayKey(),
         monthKey: getCurrentMonthKey(),
-        time: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
+        time: getTimeNowAr()
       });
     }
 
@@ -1235,13 +1284,8 @@
       settingsBar.classList.toggle("hidden");
     });
 
-    settingsBar.addEventListener("click", (e) => {
-      e.stopPropagation();
-    });
-
-    document.addEventListener("click", () => {
-      settingsBar.classList.add("hidden");
-    });
+    settingsBar.addEventListener("click", (e) => e.stopPropagation());
+    document.addEventListener("click", () => settingsBar.classList.add("hidden"));
 
     const screenCashierEl = document.getElementById("screen-cashier");
     const screenTablesEl = document.getElementById("screen-tables");
@@ -1294,7 +1338,7 @@
       activeShiftInfo = {
         startedBy: currentUser ? currentUser.name : "-",
         openingCash,
-        startedAt: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }),
+        startedAt: getTimeNowAr(),
         dateKey: getTodayKey()
       };
       localStorage.setItem("pos_active_shift", JSON.stringify(activeShiftInfo));
@@ -1337,11 +1381,11 @@
     document.getElementById("lock-screen-btn").onclick = () => {
       currentUser = null;
       applyRolePermissions();
-      isEditMode = false;
       settingsBar.classList.add("hidden");
       startShiftModal.classList.add("hidden");
-      document.getElementById("toggle-edit-mode-btn").textContent = "✏️ تعديل الأسعار";
-      document.getElementById("toggle-edit-mode-btn").className = "btn-secondary";
+      const editBtn = document.getElementById("toggle-edit-mode-btn");
+      editBtn.textContent = "✏️ تعديل الأسعار";
+      editBtn.className = "btn-secondary admin-only-item";
       loginError.classList.add("hidden");
       loginScreen.classList.remove("hidden");
       loginScreen.style.display = "flex";
@@ -1353,10 +1397,7 @@
 
     document.getElementById("open-users-btn").onclick = () => {
       settingsBar.classList.add("hidden");
-      if (!isAdmin()) {
-        applyRolePermissions();
-        return;
-      }
+      if (!requireAdmin()) return;
       renderUsersList();
       usersModal.classList.remove("hidden");
     };
@@ -1380,7 +1421,7 @@
 
     document.getElementById("add-user-form").onsubmit = (e) => {
       e.preventDefault();
-      if (!isAdmin()) return;
+      if (!requireAdmin()) return;
       const name = document.getElementById("new-user-name").value.trim();
       const username = document.getElementById("new-user-username").value.trim().toLowerCase();
       const pass = document.getElementById("new-user-pass").value.trim();
@@ -1398,7 +1439,7 @@
     };
 
     window.changeUserCredentials = function(id) {
-      if (!isAdmin()) return;
+      if (!requireAdmin()) return;
       const user = users.find((u) => u.id === id);
       if (!user) return;
       const newUsername = prompt("اليوزر الجديد:", user.username);
@@ -1417,8 +1458,9 @@
     };
 
     window.deleteSystemUser = function(id) {
-      if (!isAdmin()) return;
+      if (!requireAdmin()) return;
       const user = users.find((u) => u.id === id);
+      if (!user) return;
       if (confirm(`حذف ${user.name}؟`)) {
         users = users.filter((u) => u.id !== id);
         saveData();
@@ -1533,16 +1575,8 @@
       updateSelectedCustomerUI();
       renderCustomers();
 
-      if (chosenMode === "hall") {
-        setMode("hall");
-        setTopScreen("tables");
-      } else if (chosenMode === "delivery") {
-        setMode("delivery");
-        setTopScreen("cashier");
-      } else if (chosenMode === "takeaway") {
-        setMode("takeaway");
-        setTopScreen("cashier");
-      }
+      setMode(chosenMode);
+      setTopScreen(chosenMode === "hall" ? "tables" : "cashier");
     }
 
     document.getElementById("choose-customer-hall-btn").onclick = () => applyCustomerToMode("hall");
@@ -1565,20 +1599,44 @@
       });
     }
 
-    function buildClosedBillReceiptHTML(bill) {
-      const items = bill.items || [];
-      const dayDateText = getArabicDayAndDateLabel(bill.dateKey);
-      const custBlock = bill.customer
-        ? `
-          <div class="receipt-line"></div>
-          <div style="font-size:0.84rem;">
-            <div>العميل: <strong>${bill.customer.name || "-"}</strong></div>
-            <div>الموبايل: ${bill.customer.phone || "-"}</div>
-            <div>العنوان: ${bill.customer.address || "-"}</div>
-          </div>
-        `
-        : "";
+    function renderReceiptCustomerBlock(customerObj) {
+      if (!customerObj) return "";
+      return `
+        <div class="receipt-line"></div>
+        <div style="font-size:0.84rem;">
+          <div>العميل: <strong>${customerObj.name || "-"}</strong></div>
+          <div>الموبايل: ${customerObj.phone || "-"}</div>
+          <div>العنوان: ${customerObj.address || "-"}</div>
+        </div>
+      `;
+    }
 
+    function renderReceiptItemsBlock(items) {
+      return (items || []).map((i) => `
+        <div class="receipt-item-block">
+          <div class="receipt-row">
+            <span><strong>${i.name}</strong> × ${i.qty}</span>
+            <strong>${formatMoney(i.price * i.qty)} ج.م</strong>
+          </div>
+          ${i.note ? `<div class="receipt-note">ملاحظة: ${i.note}</div>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function renderReceiptTotalsBlock({ subtotal, discountPercent = 0, discount = 0, deliveryFee = 0, total = 0, totalLabel = "الإجمالي" }) {
+      return `
+        <div class="receipt-line"></div>
+        <div class="receipt-row"><span>المجموع:</span><span>${formatMoney(subtotal)} ج.م</span></div>
+        ${discount > 0 ? `<div class="receipt-row"><span>الخصم (${formatMoney(discountPercent)}%):</span><span>-${formatMoney(discount)} ج.م</span></div>` : ""}
+        ${deliveryFee > 0 ? `<div class="receipt-row"><span>التوصيل:</span><span>${formatMoney(deliveryFee)} ج.م</span></div>` : ""}
+        <div class="receipt-total-box">
+          <div class="receipt-row" style="font-size:1rem;"><strong>${totalLabel}:</strong><strong>${formatMoney(total)} ج.م</strong></div>
+        </div>
+      `;
+    }
+
+    function buildClosedBillReceiptHTML(bill) {
+      const dayDateText = getArabicDayAndDateLabel(bill.dateKey);
       return `
         <div class="receipt">
           <div class="receipt-center">
@@ -1588,24 +1646,17 @@
             <div class="receipt-meta-sub">${dayDateText} • ${bill.time || ""}</div>
             <div class="receipt-meta-sub">${bill.tableName || "-"}</div>
           </div>
-          ${custBlock}
+          ${renderReceiptCustomerBlock(bill.customer)}
           <div class="receipt-line"></div>
-          ${items.map((i) => `
-            <div class="receipt-item-block">
-              <div class="receipt-row">
-                <span><strong>${i.name}</strong> × ${i.qty}</span>
-                <strong>${formatMoney(i.price * i.qty)} ج.م</strong>
-              </div>
-              ${i.note ? `<div class="receipt-note">ملاحظة: ${i.note}</div>` : ""}
-            </div>
-          `).join("")}
-          <div class="receipt-line"></div>
-          <div class="receipt-row"><span>المجموع:</span><span>${formatMoney(bill.subtotal || 0)} ج.م</span></div>
-          ${(bill.discount || 0) > 0 ? `<div class="receipt-row"><span>الخصم (${formatMoney(bill.discountPercent || 0)}%):</span><span>-${formatMoney(bill.discount)} ج.م</span></div>` : ""}
-          ${(bill.deliveryFee || 0) > 0 ? `<div class="receipt-row"><span>التوصيل:</span><span>${formatMoney(bill.deliveryFee)} ج.م</span></div>` : ""}
-          <div class="receipt-total-box">
-            <div class="receipt-row" style="font-size:1rem;"><strong>الإجمالي النهائي:</strong><strong>${formatMoney(bill.total || 0)} ج.م</strong></div>
-          </div>
+          ${renderReceiptItemsBlock(bill.items)}
+          ${renderReceiptTotalsBlock({
+            subtotal: bill.subtotal || 0,
+            discountPercent: bill.discountPercent || 0,
+            discount: bill.discount || 0,
+            deliveryFee: bill.deliveryFee || 0,
+            total: bill.total || 0,
+            totalLabel: "الإجمالي النهائي"
+          })}
           <div class="receipt-row" style="margin-top:6px;"><span>الدفع:</span><span>${bill.payMethod || "-"}</span></div>
           <div class="receipt-row"><span>الكاشير:</span><span>${bill.cashier || "-"}</span></div>
           <div class="receipt-footer-note">نسخة معاد طباعتها • شكراً لزيارتكم</div>
@@ -1691,27 +1742,6 @@
       closedBillSearchInput.value = "";
       renderClosedBillsSearch();
     };
-
-    function saveData() {
-      localStorage.setItem("pos_users", JSON.stringify(users));
-      localStorage.setItem("pos_tables", JSON.stringify(tables));
-      localStorage.setItem("pos_menu", JSON.stringify(menuItems));
-      localStorage.setItem("pos_customers", JSON.stringify(customers));
-      if (selectedCustomerId) {
-        localStorage.setItem("pos_selected_customer_id", String(selectedCustomerId));
-      } else {
-        localStorage.removeItem("pos_selected_customer_id");
-      }
-      localStorage.setItem("pos_orders", JSON.stringify(openOrders));
-      localStorage.setItem("pos_check_requested_orders", JSON.stringify(checkRequestedOrders));
-      localStorage.setItem("pos_delivery_meta", JSON.stringify(deliveryMeta));
-      localStorage.setItem("pos_closed_bills", JSON.stringify(closedBills));
-      localStorage.setItem("pos_monthly_bills", JSON.stringify(monthlyBills));
-      localStorage.setItem("pos_cancelled_bills", JSON.stringify(cancelledBills));
-      localStorage.setItem("pos_deletion_logs", JSON.stringify(deletionLogs));
-      localStorage.setItem("pos_branch_check_no", String(branchCheckCounter));
-      localStorage.setItem("pos_prep_batch_no", String(prepBatchCounter));
-    }
 
     function updateSelectedCustomerUI() {
       const cust = getSelectedCustomer();
@@ -1865,20 +1895,23 @@
         selectedTableId = DELIVERY_KEY;
         selectedTableLabel.textContent = "🛵 ديليفري";
         syncDeliveryInputs();
-        setTopScreen("cashier");
       } else if (mode === "takeaway") {
         selectedTableId = TAKEAWAY_KEY;
         selectedTableLabel.textContent = "🛍️ تيك أواي";
-        setTopScreen("cashier");
       }
 
-      renderTables();
-      renderOrder();
+      refreshPOSViews();
     }
 
     modeHallBtn.onclick = () => setMode("hall");
-    modeDeliveryBtn.onclick = () => setMode("delivery");
-    modeTakeawayBtn.onclick = () => setMode("takeaway");
+    modeDeliveryBtn.onclick = () => {
+      setMode("delivery");
+      setTopScreen("cashier");
+    };
+    modeTakeawayBtn.onclick = () => {
+      setMode("takeaway");
+      setTopScreen("cashier");
+    };
 
     window.renameTable = function(event, tableId) {
       event.stopPropagation();
@@ -1950,6 +1983,7 @@
     }
 
     document.getElementById("add-table-btn").onclick = () => {
+      if (!requireAdmin()) return;
       const name = prompt("اسم الترابيزة:");
       if (!name || !name.trim()) return;
       const zone = prompt("القسم:", "صالة") || "صالة";
@@ -2115,8 +2149,7 @@
       discountInput.value = 0;
       const table = tables.find((t) => t.id === tableId);
       selectedTableLabel.textContent = table ? `🍽️ ${table.name}` : "-";
-      renderTables();
-      renderOrder();
+      refreshPOSViews();
       setTopScreen("cashier");
     }
 
@@ -2138,13 +2171,10 @@
 
     const editModeBtn = document.getElementById("toggle-edit-mode-btn");
     editModeBtn.onclick = () => {
-      if (!isAdmin()) {
-        alert("للمدير فقط");
-        return;
-      }
+      if (!requireAdmin()) return;
       isEditMode = !isEditMode;
       editModeBtn.textContent = isEditMode ? "✅ إنهاء" : "✏️ تعديل الأسعار";
-      editModeBtn.className = isEditMode ? "btn-success" : "btn-secondary";
+      editModeBtn.className = isEditMode ? "btn-success admin-only-item" : "btn-secondary admin-only-item";
       renderMenu();
     };
 
@@ -2179,7 +2209,7 @@
             <div style="font-size:0.75rem; color:#64748b;">${item.category}</div>
           </div>
           <div class="price">${item.price} ج.م</div>
-          ${isEditMode ? `
+          ${isEditMode && isAdmin() ? `
             <div class="edit-controls">
               <button class="btn-small" onclick="editItemPrice(event, ${item.id})">سعر</button>
               <button class="btn-danger" style="padding:4px 8px;" onclick="deleteMenuItem(event, ${item.id})">حذف</button>
@@ -2195,7 +2225,9 @@
 
     window.editItemPrice = function(e, id) {
       e.stopPropagation();
+      if (!requireAdmin()) return;
       const item = menuItems.find((i) => i.id === id);
+      if (!item) return;
       const newPrice = prompt(`سعر ${item.name}:`, item.price);
       if (newPrice !== null && !isNaN(newPrice) && Number(newPrice) > 0) {
         item.price = Number(newPrice);
@@ -2206,7 +2238,9 @@
 
     window.deleteMenuItem = function(e, id) {
       e.stopPropagation();
+      if (!requireAdmin()) return;
       const item = menuItems.find((i) => i.id === id);
+      if (!item) return;
       if (confirm(`حذف ${item.name}؟`)) {
         menuItems = menuItems.filter((i) => i.id !== id);
         saveData();
@@ -2259,8 +2293,7 @@
         setTableStatus(selectedTableId, "busy");
       }
       saveData();
-      renderTables();
-      renderOrder();
+      refreshPOSViews();
     }
 
     addPackagingBtn.onclick = () => {
@@ -2278,8 +2311,7 @@
         setTableStatus(selectedTableId, "busy");
       }
       saveData();
-      renderTables();
-      renderOrder();
+      refreshPOSViews();
     };
 
     window.updatePackagingPrice = function(index, priceValue) {
@@ -2446,8 +2478,7 @@
       }
 
       saveData();
-      renderTables();
-      renderOrder();
+      refreshPOSViews();
     };
 
     window.removeOrderItem = function(index) {
@@ -2472,8 +2503,7 @@
       }
 
       saveData();
-      renderTables();
-      renderOrder();
+      refreshPOSViews();
     };
 
     function getOrderContextLabel() {
@@ -2486,29 +2516,13 @@
     function buildCustomerOrDeliveryReceiptBlock() {
       const cust = getSelectedCustomer();
       if (currentMode === "delivery") {
-        const name = (deliveryMeta.customerName || cust?.name || "").trim() || "-";
-        const phone = (deliveryMeta.customerPhone || cust?.phone || "").trim() || "-";
-        const address = (deliveryMeta.customerAddress || cust?.address || "").trim() || "-";
-        return `
-          <div class="receipt-line"></div>
-          <div style="font-size:0.84rem;">
-            <div>العميل: <strong>${name}</strong></div>
-            <div>الموبايل: ${phone}</div>
-            <div>العنوان: ${address}</div>
-          </div>
-        `;
+        return renderReceiptCustomerBlock({
+          name: (deliveryMeta.customerName || cust?.name || "").trim() || "-",
+          phone: (deliveryMeta.customerPhone || cust?.phone || "").trim() || "-",
+          address: (deliveryMeta.customerAddress || cust?.address || "").trim() || "-"
+        });
       }
-      if (cust) {
-        return `
-          <div class="receipt-line"></div>
-          <div style="font-size:0.84rem;">
-            <div>العميل: <strong>${cust.name}</strong></div>
-            <div>الموبايل: ${cust.phone}</div>
-            <div>العنوان: ${cust.address || "-"}</div>
-          </div>
-        `;
-      }
-      return "";
+      return renderReceiptCustomerBlock(cust);
     }
 
     function renderSinglePrepTicketCard(stationTitle, batchNo, itemsList, dayDateText, timeNow, contextLabel) {
@@ -2555,10 +2569,9 @@
         setTableStatus(selectedTableId, "busy");
       }
       saveData();
-      renderTables();
-      renderOrder();
+      refreshPOSViews();
 
-      const timeNow = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+      const timeNow = getTimeNowAr();
       const dayDateText = getArabicDayAndDateLabel();
       const contextLabel = getOrderContextLabel();
 
@@ -2601,7 +2614,7 @@
         cashier: currentUser ? currentUser.name : "-",
         dateKey: getTodayKey(),
         monthKey: getCurrentMonthKey(),
-        time: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
+        time: getTimeNowAr()
       };
 
       closedBills.unshift(bill);
@@ -2616,16 +2629,14 @@
 
       discountInput.value = 0;
       saveData();
-      renderTables();
-      renderOrder();
+      refreshPOSViews();
       return bill;
     }
 
     function buildCancelledReceiptHTML(cancelledBill) {
-      const items = cancelledBill.items || [];
       const contextLabel = cancelledBill.tableName || "-";
       const dayDateText = getArabicDayAndDateLabel(cancelledBill.dateKey);
-      const timeNow = cancelledBill.time || new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+      const timeNow = cancelledBill.time || getTimeNowAr();
 
       return `
         <div class="receipt">
@@ -2637,22 +2648,15 @@
             <div class="receipt-meta-sub">${contextLabel}</div>
           </div>
           <div class="receipt-line"></div>
-          ${items.map((i) => `
-            <div class="receipt-item-block">
-              <div class="receipt-row">
-                <span><strong>${i.name}</strong> × ${i.qty}</span>
-                <strong>${formatMoney(i.price * i.qty)} ج.م</strong>
-              </div>
-              ${i.note ? `<div class="receipt-note">ملاحظة: ${i.note}</div>` : ""}
-            </div>
-          `).join("")}
-          <div class="receipt-line"></div>
-          <div class="receipt-row"><span>المجموع:</span><span>${formatMoney(cancelledBill.subtotal || 0)} ج.م</span></div>
-          ${(cancelledBill.discount || 0) > 0 ? `<div class="receipt-row"><span>الخصم (${formatMoney(cancelledBill.discountPercent || 0)}%):</span><span>-${formatMoney(cancelledBill.discount)} ج.م</span></div>` : ""}
-          ${(cancelledBill.deliveryFee || 0) > 0 ? `<div class="receipt-row"><span>التوصيل:</span><span>${formatMoney(cancelledBill.deliveryFee)} ج.م</span></div>` : ""}
-          <div class="receipt-total-box">
-            <div class="receipt-row"><strong>الإجمالي الملغي:</strong><strong>${formatMoney(cancelledBill.total || 0)} ج.م</strong></div>
-          </div>
+          ${renderReceiptItemsBlock(cancelledBill.items)}
+          ${renderReceiptTotalsBlock({
+            subtotal: cancelledBill.subtotal || 0,
+            discountPercent: cancelledBill.discountPercent || 0,
+            discount: cancelledBill.discount || 0,
+            deliveryFee: cancelledBill.deliveryFee || 0,
+            total: cancelledBill.total || 0,
+            totalLabel: "الإجمالي الملغي"
+          })}
           <div class="receipt-footer-note">ألغي بواسطة: ${cancelledBill.cancelledBy || "-"}</div>
         </div>
       `;
@@ -2673,7 +2677,7 @@
       const items = openOrders[selectedTableId] || [];
       const { subtotal, deliveryFee, discountPercent, discount, finalTotal } = getCurrentOrderTotals();
       const payMethod = document.querySelector('input[name="pay-method"]:checked').value;
-      const timeNow = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+      const timeNow = getTimeNowAr();
       const dayDateText = getArabicDayAndDateLabel();
       const contextLabel = getOrderContextLabel();
 
@@ -2695,22 +2699,15 @@
             </div>
             ${buildCustomerOrDeliveryReceiptBlock()}
             <div class="receipt-line"></div>
-            ${items.map((i) => `
-              <div class="receipt-item-block">
-                <div class="receipt-row">
-                  <span><strong>${i.name}</strong> × ${i.qty}</span>
-                  <strong>${formatMoney(i.price * i.qty)} ج.م</strong>
-                </div>
-                ${i.note ? `<div class="receipt-note">ملاحظة: ${i.note}</div>` : ""}
-              </div>
-            `).join("")}
-            <div class="receipt-line"></div>
-            <div class="receipt-row"><span>المجموع:</span><span>${formatMoney(subtotal)} ج.م</span></div>
-            ${discount > 0 ? `<div class="receipt-row"><span>الخصم (${formatMoney(discountPercent)}%):</span><span>-${formatMoney(discount)} ج.م</span></div>` : ""}
-            ${currentMode === "delivery" ? `<div class="receipt-row"><span>التوصيل:</span><span>${formatMoney(deliveryFee)} ج.م</span></div>` : ""}
-            <div class="receipt-total-box">
-              <div class="receipt-row" style="font-size:1rem;"><strong>الإجمالي:</strong><strong>${formatMoney(finalTotal)} ج.م</strong></div>
-            </div>
+            ${renderReceiptItemsBlock(items)}
+            ${renderReceiptTotalsBlock({
+              subtotal,
+              discountPercent,
+              discount,
+              deliveryFee: currentMode === "delivery" ? deliveryFee : 0,
+              total: finalTotal,
+              totalLabel: "الإجمالي"
+            })}
             <div class="receipt-footer-note">نورتنا • نتمنى لك وقتاً سعيداً</div>
           </div>
         `;
@@ -2730,22 +2727,15 @@
           </div>
           ${buildCustomerOrDeliveryReceiptBlock()}
           <div class="receipt-line"></div>
-          ${items.map((i) => `
-            <div class="receipt-item-block">
-              <div class="receipt-row">
-                <span><strong>${i.name}</strong> × ${i.qty}</span>
-                <strong>${formatMoney(i.price * i.qty)} ج.م</strong>
-              </div>
-              ${i.note ? `<div class="receipt-note">ملاحظة: ${i.note}</div>` : ""}
-            </div>
-          `).join("")}
-          <div class="receipt-line"></div>
-          <div class="receipt-row"><span>المجموع:</span><span>${formatMoney(subtotal)} ج.م</span></div>
-          ${discount > 0 ? `<div class="receipt-row"><span>الخصم (${formatMoney(discountPercent)}%):</span><span>-${formatMoney(discount)} ج.م</span></div>` : ""}
-          ${currentMode === "delivery" ? `<div class="receipt-row"><span>التوصيل:</span><span>${formatMoney(deliveryFee)} ج.م</span></div>` : ""}
-          <div class="receipt-total-box">
-            <div class="receipt-row" style="font-size:1rem;"><strong>الإجمالي:</strong><strong>${formatMoney(finalTotal)} ج.م</strong></div>
-          </div>
+          ${renderReceiptItemsBlock(items)}
+          ${renderReceiptTotalsBlock({
+            subtotal,
+            discountPercent,
+            discount,
+            deliveryFee: currentMode === "delivery" ? deliveryFee : 0,
+            total: finalTotal,
+            totalLabel: "الإجمالي"
+          })}
           <div class="receipt-row" style="margin-top:6px;"><span>الدفع:</span><span>${payMethod}</span></div>
           <div class="receipt-row"><span>الكاشير:</span><span>${currentUser ? currentUser.name : "-"}</span></div>
           <div class="receipt-footer-note">شكراً لعملكم معنا</div>
@@ -2829,7 +2819,7 @@
       const grandTotal = cashTotal + visaTotal;
       const totalDiscounts = bills.reduce((s, b) => s + (b.discount || 0), 0);
       const totalDeliveryFees = bills.reduce((s, b) => s + (b.deliveryFee || 0), 0);
-      const timeNow = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+      const timeNow = getTimeNowAr();
       const title = isMonthly ? "🗓️ تقرير الشهر" : "📅 تقرير اليوم";
       const label = isMonthly ? getCurrentMonthKey() : dayDateText;
 
@@ -2864,10 +2854,7 @@
     printBranchBtn.onclick = () => openPrintModal("branch");
 
     printDailyReportBtn.onclick = () => {
-      if (!isAdmin()) {
-        applyRolePermissions();
-        return;
-      }
+      if (!requireAdmin()) return;
       document.getElementById("receipt-print-area").innerHTML = buildReportHTML(activeReportTab);
       document.getElementById("receipt-modal").classList.remove("hidden");
     };
@@ -2903,7 +2890,7 @@
           cancelledBy: currentUser ? currentUser.name : "-",
           dateKey: getTodayKey(),
           monthKey: getCurrentMonthKey(),
-          time: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })
+          time: getTimeNowAr()
         };
 
         cancelledBills.unshift(cancelRecord);
@@ -2917,8 +2904,7 @@
 
         discountInput.value = 0;
         saveData();
-        renderTables();
-        renderOrder();
+        refreshPOSViews();
 
         document.getElementById("receipt-print-area").innerHTML = buildCancelledReceiptHTML(cancelRecord);
         document.getElementById("receipt-modal").classList.remove("hidden");
@@ -2928,10 +2914,14 @@
     const toggleAddBtn = document.getElementById("toggle-add-item-btn");
     const addItemForm = document.getElementById("add-item-form");
 
-    toggleAddBtn.onclick = () => addItemForm.classList.toggle("hidden");
+    toggleAddBtn.onclick = () => {
+      if (!requireAdmin()) return;
+      addItemForm.classList.toggle("hidden");
+    };
 
     addItemForm.onsubmit = (e) => {
       e.preventDefault();
+      if (!requireAdmin()) return;
       const name = document.getElementById("new-item-name").value.trim();
       const price = Number(document.getElementById("new-item-price").value);
       const category = document.getElementById("new-item-category").value.trim();
@@ -2952,10 +2942,7 @@
     const reportModalTitle = document.getElementById("report-modal-title");
 
     function renderReportsModal() {
-      if (!isAdmin()) {
-        applyRolePermissions();
-        return;
-      }
+      if (!requireAdmin()) return;
 
       tabDailyBtn.classList.toggle("active", activeReportTab === "daily");
       tabMonthlyBtn.classList.toggle("active", activeReportTab === "monthly");
@@ -3056,47 +3043,46 @@
 
     document.getElementById("open-history-btn").onclick = () => {
       settingsBar.classList.add("hidden");
-      if (!isAdmin()) {
-        applyRolePermissions();
-        return;
-      }
+      if (!requireAdmin()) return;
       activeReportTab = "daily";
       renderReportsModal();
       historyModal.classList.remove("hidden");
     };
 
-    tabDailyBtn.onclick = () => {
-      if (!isAdmin()) return;
-      activeReportTab = "daily";
-      renderReportsModal();
-    };
-
-    tabMonthlyBtn.onclick = () => {
-      if (!isAdmin()) return;
-      activeReportTab = "monthly";
-      renderReportsModal();
-    };
-
-    tabCancelledBtn.onclick = () => {
-      if (!isAdmin()) return;
-      activeReportTab = "cancelled";
-      renderReportsModal();
-    };
-
-    tabDeletedBtn.onclick = () => {
-      if (!isAdmin()) return;
-      activeReportTab = "deleted";
-      renderReportsModal();
-    };
+    [
+      [tabDailyBtn, "daily"],
+      [tabMonthlyBtn, "monthly"],
+      [tabCancelledBtn, "cancelled"],
+      [tabDeletedBtn, "deleted"]
+    ].forEach(([btn, tabKey]) => {
+      btn.onclick = () => {
+        if (!requireAdmin()) return;
+        activeReportTab = tabKey;
+        renderReportsModal();
+      };
+    });
 
     document.getElementById("close-history-btn").onclick = () => historyModal.classList.add("hidden");
 
     document.getElementById("reset-day-btn").onclick = () => {
-      if (!isAdmin()) {
-        applyRolePermissions();
-        return;
-      }
-      if (confirm("إنهاء شيفت وتصفير مبيعات اليوم؟")) {
+      if (!requireAdmin()) return;
+      if (confirm("إنهاء شيفت وحفظ ملخصه وتصفير مبيعات اليوم؟")) {
+        const cashTotal = closedBills.filter((b) => b.payMethod === "كاش").reduce((s, b) => s + b.total, 0);
+        const visaTotal = closedBills.filter((b) => b.payMethod !== "كاش").reduce((s, b) => s + b.total, 0);
+        shiftHistory.unshift({
+          id: Date.now(),
+          dateKey: getTodayKey(),
+          monthKey: getCurrentMonthKey(),
+          startedAt: activeShiftInfo?.startedAt || "-",
+          endedAt: getTimeNowAr(),
+          openingCash: activeShiftInfo?.openingCash || 0,
+          cashTotal,
+          visaTotal,
+          grandTotal: cashTotal + visaTotal,
+          billsCount: closedBills.length,
+          closedBy: currentUser ? currentUser.name : "-"
+        });
+
         closedBills = [];
         activeShiftInfo = null;
         localStorage.removeItem("pos_active_shift");
