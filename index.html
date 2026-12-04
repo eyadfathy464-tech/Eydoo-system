@@ -62,6 +62,51 @@
       margin-right: 4px;
     }
 
+    /* كروت تفاصيل الشهور في التقرير السنوي */
+    .year-month-card {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .year-month-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px dashed #cbd5e1;
+    }
+    .year-month-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+    .year-month-stat-box {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 7px 9px;
+    }
+    .month-status-badge {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .month-status-closed {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+    .month-status-open {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
     /* حد أسود واضح على كل أيقونة / صنف في المنيو */
     .menu-item {
       border: 2px solid #000000 !important;
@@ -185,6 +230,7 @@
       flex-direction: column;
       gap: 5px;
       margin-bottom: 12px;
+      position: relative;
     }
     .customer-field label {
       font-size: 0.85rem;
@@ -207,6 +253,12 @@
     .customer-field textarea:focus {
       border-color: #2563eb;
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .autocomplete-hint {
+      font-size: 0.78rem;
+      color: #15803d;
+      font-weight: 700;
+      margin-top: 2px;
     }
     .customer-cards-grid {
       display: grid;
@@ -716,15 +768,17 @@
             type="text"
             id="delivery-customer-name"
             class="delivery-input"
+            list="customers-autocomplete-list"
             placeholder="الاسم"
-            oninput="updateDeliveryMeta()"
+            oninput="handleDeliveryCustomerAutoFill('name', this.value)"
           />
           <input
             type="text"
             id="delivery-customer-phone"
             class="delivery-input"
+            list="customers-phones-autocomplete-list"
             placeholder="الموبايل"
-            oninput="updateDeliveryMeta()"
+            oninput="handleDeliveryCustomerAutoFill('phone', this.value)"
           />
           <input
             type="text"
@@ -734,6 +788,9 @@
             oninput="updateDeliveryMeta()"
           />
         </div>
+
+        <datalist id="customers-autocomplete-list"></datalist>
+        <datalist id="customers-phones-autocomplete-list"></datalist>
 
         <div class="local-search-bar">
           <span>🔍</span>
@@ -794,23 +851,36 @@
       </div>
 
       <div class="customers-layout">
-        <!-- فورم إضافة عميل جديد -->
+        <!-- فورم إضافة عميل جديد مع إكمال تلقائي -->
         <div class="customer-form-card">
-          <h3>➕ تسجيل عميل جديد</h3>
+          <h3>➕ تسجيل / إكمال بيانات عميل</h3>
           <form id="add-customer-form">
             <div class="customer-field">
               <label for="customer-name-input">اسم العميل *</label>
-              <input type="text" id="customer-name-input" placeholder="مثال: أحمد محمود" required />
+              <input
+                type="text"
+                id="customer-name-input"
+                list="customers-autocomplete-list"
+                placeholder="اكتب الاسم أو الرقم للملء التلقائي..."
+                required
+              />
             </div>
             <div class="customer-field">
               <label for="customer-phone-input">رقم الهاتف *</label>
-              <input type="tel" id="customer-phone-input" placeholder="مثال: 01012345678" required />
+              <input
+                type="tel"
+                id="customer-phone-input"
+                list="customers-phones-autocomplete-list"
+                placeholder="مثال: 01012345678"
+                required
+              />
             </div>
             <div class="customer-field">
               <label for="customer-address-input">العنوان (اختياري)</label>
               <textarea id="customer-address-input" rows="3" placeholder="المنطقة - الشارع - رقم العمارة / الدور (اختياري)"></textarea>
             </div>
-            <button type="submit" class="btn-success" style="width:100%; padding:10px; font-size:0.95rem;">💾 حفظ العميل</button>
+            <div id="customer-autofill-status" class="autocomplete-hint hidden"></div>
+            <button type="submit" class="btn-success" style="width:100%; padding:10px; font-size:0.95rem; margin-top:6px;">💾 حفظ العميل</button>
           </form>
         </div>
 
@@ -916,15 +986,17 @@
     <div class="modal-content">
       <div class="panel-header">
         <h2 id="report-modal-title">📊 التقارير</h2>
-        <div style="display:flex; gap:8px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="close-month-report-btn" class="btn-danger hidden">🔒 تقفيل الشهر</button>
           <button id="print-daily-report-btn" class="btn-primary">🖨️ طباعة</button>
-          <button id="close-history-btn" class="btn-danger">إغلاق</button>
+          <button id="close-history-btn" class="btn-secondary">إغلاق</button>
         </div>
       </div>
 
       <div class="report-tabs">
         <button type="button" id="tab-daily-btn" class="report-tab-btn active">📅 اليوم</button>
         <button type="button" id="tab-monthly-btn" class="report-tab-btn">🗓️ الشهر</button>
+        <button type="button" id="tab-yearly-btn" class="report-tab-btn">📆 السنة</button>
         <button type="button" id="tab-cancelled-btn" class="report-tab-btn">🚫 الملغي</button>
         <button type="button" id="tab-deleted-btn" class="report-tab-btn">🗑️ سجل الحذف</button>
       </div>
@@ -953,6 +1025,7 @@
   <script>
     const SYSTEM_BRAND_NAME = "POS- E Y A D";
     const LOGO_IMG_TAG = `<img src="icon-192.png" alt="Logo" class="receipt-logo-img" onerror="this.src='icon-512.png'" />`;
+    const DEFAULT_CUSTOMER_NAME = "عميل عام";
 
     const DEFAULT_USERS = [
       { id: 1, username: "admin", pass: "1234", name: "مدير الفرع", role: "admin" },
@@ -976,6 +1049,7 @@
     let currentUser = null;
     let activeShiftInfo = safeJsonParse("pos_active_shift", null);
     let shiftHistory = safeJsonParse("pos_shift_history", []);
+    let closedMonthlyReports = safeJsonParse("pos_closed_monthly_reports", []);
     let pendingTransferTargetId = null;
 
     function isAdmin() {
@@ -1072,6 +1146,18 @@
       return `${y}-${m}`;
     }
 
+    function getCurrentYearKey() {
+      return String(new Date().getFullYear());
+    }
+
+    function formatMonthArabicTitle(monthKey) {
+      if (!monthKey || !/^\d{4}-\d{2}$/.test(monthKey)) return monthKey || "-";
+      const [y, m] = monthKey.split("-");
+      const dt = new Date(Number(y), Number(m) - 1, 15);
+      const monthName = dt.toLocaleDateString("ar-EG", { month: "long" });
+      return `${monthName} ${y} (${monthKey})`;
+    }
+
     function getTimeNowAr() {
       return new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
     }
@@ -1088,6 +1174,10 @@
         .replace(/[أإآا]/g, "ا")
         .replace(/ة/g, "ه")
         .replace(/ى/g, "ي");
+    }
+
+    function normalizePhone(phone) {
+      return String(phone || "").replace(/\D+/g, "").trim();
     }
 
     function isFoodOrderItem(item) {
@@ -1162,6 +1252,7 @@
       localStorage.setItem("pos_cancelled_bills", JSON.stringify(cancelledBills));
       localStorage.setItem("pos_deletion_logs", JSON.stringify(deletionLogs));
       localStorage.setItem("pos_shift_history", JSON.stringify(shiftHistory));
+      localStorage.setItem("pos_closed_monthly_reports", JSON.stringify(closedMonthlyReports));
       localStorage.setItem("pos_branch_check_no", String(branchCheckCounter));
       localStorage.setItem("pos_prep_batch_no", String(prepBatchCounter));
     }
@@ -1187,6 +1278,42 @@
     function getSelectedCustomer() {
       if (!selectedCustomerId) return null;
       return customers.find((c) => String(c.id) === String(selectedCustomerId)) || null;
+    }
+
+    function findCustomerByNameOrPhone(rawName, rawPhone) {
+      const nName = normalizeArabic(rawName);
+      const nPhone = normalizePhone(rawPhone);
+
+      if (nPhone && nPhone.length >= 3) {
+        const exactPhone = customers.find((c) => normalizePhone(c.phone) === nPhone);
+        if (exactPhone) return exactPhone;
+        const prefixPhone = customers.find((c) => normalizePhone(c.phone).startsWith(nPhone));
+        if (prefixPhone) return prefixPhone;
+      }
+
+      if (nName && nName.length >= 2) {
+        const exactName = customers.find((c) => normalizeArabic(c.name) === nName);
+        if (exactName) return exactName;
+        const prefixName = customers.find((c) => normalizeArabic(c.name).startsWith(nName));
+        if (prefixName) return prefixName;
+      }
+
+      return null;
+    }
+
+    function syncCustomerAutoCompleteLists() {
+      const nameListEl = document.getElementById("customers-autocomplete-list");
+      const phoneListEl = document.getElementById("customers-phones-autocomplete-list");
+      if (nameListEl) {
+        nameListEl.innerHTML = customers
+          .map((c) => `<option value="${c.name}">${c.phone ? `${c.phone} • ` : ""}${c.address || ""}</option>`)
+          .join("");
+      }
+      if (phoneListEl) {
+        phoneListEl.innerHTML = customers
+          .map((c) => `<option value="${c.phone}">${c.name}${c.address ? ` • ${c.address}` : ""}</option>`)
+          .join("");
+      }
     }
 
     function getOrderDisplayNameForHistory() {
@@ -1484,6 +1611,11 @@
     const deliveryFeeInput = document.getElementById("delivery-fee-input");
     const selectedCustomerBanner = document.getElementById("selected-customer-banner");
 
+    const customerNameInput = document.getElementById("customer-name-input");
+    const customerPhoneInput = document.getElementById("customer-phone-input");
+    const customerAddressInput = document.getElementById("customer-address-input");
+    const customerAutofillStatus = document.getElementById("customer-autofill-status");
+
     const tablesGrid = document.getElementById("tables-grid");
     const categoriesBar = document.getElementById("categories-bar");
     const menuGrid = document.getElementById("menu-grid");
@@ -1502,6 +1634,7 @@
     const printCustomerBtn = document.getElementById("print-customer-btn");
     const printBranchBtn = document.getElementById("print-branch-btn");
     const printDailyReportBtn = document.getElementById("print-daily-report-btn");
+    const closeMonthReportBtn = document.getElementById("close-month-report-btn");
 
     const tablesSearchInput = document.getElementById("tables-search-input");
     const clearTablesSearchBtn = document.getElementById("clear-tables-search-btn");
@@ -1534,6 +1667,69 @@
     clearCustomersSearchBtn.onclick = () => {
       customersSearchInput.value = "";
       renderCustomers();
+    };
+
+    function applyAutoFillToAddCustomerForm(sourceField) {
+      const match = findCustomerByNameOrPhone(customerNameInput.value, customerPhoneInput.value);
+      if (!match) {
+        customerAutofillStatus.classList.add("hidden");
+        customerAutofillStatus.textContent = "";
+        return;
+      }
+
+      if (sourceField !== "name" && document.activeElement !== customerNameInput) {
+        customerNameInput.value = match.name;
+      }
+      if (sourceField !== "phone" && document.activeElement !== customerPhoneInput) {
+        customerPhoneInput.value = match.phone;
+      }
+      if (document.activeElement !== customerAddressInput) {
+        customerAddressInput.value = match.address || "";
+      }
+
+      selectedCustomerId = String(match.id);
+      saveData();
+      updateSelectedCustomerUI();
+      renderCustomers();
+
+      customerAutofillStatus.textContent = `✓ تم ملء بيانات العميل تلقائياً: ${match.name} (${match.phone})`;
+      customerAutofillStatus.classList.remove("hidden");
+    }
+
+    customerNameInput.addEventListener("input", () => applyAutoFillToAddCustomerForm("name"));
+    customerPhoneInput.addEventListener("input", () => applyAutoFillToAddCustomerForm("phone"));
+
+    window.handleDeliveryCustomerAutoFill = function(sourceField, value) {
+      deliveryMeta.customerName = deliveryCustomerNameInput.value;
+      deliveryMeta.customerPhone = deliveryCustomerPhoneInput.value;
+      deliveryMeta.customerAddress = deliveryCustomerAddressInput.value;
+      deliveryMeta.deliveryFee = Math.max(0, Number(deliveryFeeInput.value) || 0);
+
+      const match = findCustomerByNameOrPhone(
+        sourceField === "name" ? value : deliveryCustomerNameInput.value,
+        sourceField === "phone" ? value : deliveryCustomerPhoneInput.value
+      );
+
+      if (match) {
+        selectedCustomerId = String(match.id);
+        if (sourceField !== "name" && document.activeElement !== deliveryCustomerNameInput) {
+          deliveryCustomerNameInput.value = match.name;
+          deliveryMeta.customerName = match.name;
+        }
+        if (sourceField !== "phone" && document.activeElement !== deliveryCustomerPhoneInput) {
+          deliveryCustomerPhoneInput.value = match.phone;
+          deliveryMeta.customerPhone = match.phone;
+        }
+        if (document.activeElement !== deliveryCustomerAddressInput) {
+          deliveryCustomerAddressInput.value = match.address || "";
+          deliveryMeta.customerAddress = match.address || "";
+        }
+        updateSelectedCustomerUI();
+        renderCustomers();
+      }
+
+      saveData();
+      renderOrderTotalsOnly();
     };
 
     const customerModeModal = document.getElementById("customer-mode-modal");
@@ -1600,15 +1796,39 @@
     }
 
     function renderReceiptCustomerBlock(customerObj) {
-      if (!customerObj) return "";
+      const name = (customerObj?.name || "").trim() || DEFAULT_CUSTOMER_NAME;
+      const phone = (customerObj?.phone || "").trim() || "-";
+      const address = (customerObj?.address || "").trim() || "-";
       return `
         <div class="receipt-line"></div>
         <div style="font-size:0.84rem;">
-          <div>العميل: <strong>${customerObj.name || "-"}</strong></div>
-          <div>الموبايل: ${customerObj.phone || "-"}</div>
-          <div>العنوان: ${customerObj.address || "-"}</div>
+          <div>العميل: <strong>${name}</strong></div>
+          <div>الموبايل: ${phone}</div>
+          <div>العنوان: ${address}</div>
         </div>
       `;
+    }
+
+    function getActiveReceiptCustomerObject() {
+      const cust = getSelectedCustomer();
+      if (currentMode === "delivery") {
+        const name = (deliveryMeta.customerName || cust?.name || "").trim() || DEFAULT_CUSTOMER_NAME;
+        const phone = (deliveryMeta.customerPhone || cust?.phone || "").trim() || "-";
+        const address = (deliveryMeta.customerAddress || cust?.address || "").trim() || "-";
+        return { name, phone, address };
+      }
+      if (cust) {
+        return {
+          name: (cust.name || "").trim() || DEFAULT_CUSTOMER_NAME,
+          phone: (cust.phone || "").trim() || "-",
+          address: (cust.address || "").trim() || "-"
+        };
+      }
+      return {
+        name: DEFAULT_CUSTOMER_NAME,
+        phone: "-",
+        address: "-"
+      };
     }
 
     function renderReceiptItemsBlock(items) {
@@ -1767,6 +1987,7 @@
 
     window.clearSelectedCustomer = function() {
       selectedCustomerId = null;
+      customerAutofillStatus.classList.add("hidden");
       saveData();
       updateSelectedCustomerUI();
       renderCustomers();
@@ -1781,6 +2002,7 @@
         if (String(selectedCustomerId) === String(customerId)) {
           selectedCustomerId = null;
         }
+        syncCustomerAutoCompleteLists();
         saveData();
         updateSelectedCustomerUI();
         renderCustomers();
@@ -1791,23 +2013,39 @@
 
     document.getElementById("add-customer-form").onsubmit = (e) => {
       e.preventDefault();
-      const name = document.getElementById("customer-name-input").value.trim();
-      const phone = document.getElementById("customer-phone-input").value.trim();
-      const address = document.getElementById("customer-address-input").value.trim();
+      const name = customerNameInput.value.trim();
+      const phone = customerPhoneInput.value.trim();
+      const address = customerAddressInput.value.trim();
       if (!name || !phone) return;
 
-      const newCustomer = {
-        id: Date.now(),
-        name,
-        phone,
-        address
-      };
+      const existing = customers.find(
+        (c) =>
+          normalizeArabic(c.name) === normalizeArabic(name) ||
+          (normalizePhone(c.phone) && normalizePhone(c.phone) === normalizePhone(phone))
+      );
 
-      customers.unshift(newCustomer);
+      let targetCustomer;
+      if (existing) {
+        existing.name = name;
+        existing.phone = phone;
+        existing.address = address;
+        targetCustomer = existing;
+      } else {
+        targetCustomer = {
+          id: Date.now(),
+          name,
+          phone,
+          address
+        };
+        customers.unshift(targetCustomer);
+      }
+
+      customerAutofillStatus.classList.add("hidden");
       e.target.reset();
+      syncCustomerAutoCompleteLists();
       saveData();
       renderCustomers();
-      openCustomerModeChoice(newCustomer.id);
+      openCustomerModeChoice(targetCustomer.id);
     };
 
     function renderCustomers() {
@@ -2513,18 +2751,6 @@
       return table ? `🍽️ ${table.name} (${table.zone})` : "🍽️ صالة";
     }
 
-    function buildCustomerOrDeliveryReceiptBlock() {
-      const cust = getSelectedCustomer();
-      if (currentMode === "delivery") {
-        return renderReceiptCustomerBlock({
-          name: (deliveryMeta.customerName || cust?.name || "").trim() || "-",
-          phone: (deliveryMeta.customerPhone || cust?.phone || "").trim() || "-",
-          address: (deliveryMeta.customerAddress || cust?.address || "").trim() || "-"
-        });
-      }
-      return renderReceiptCustomerBlock(cust);
-    }
-
     function renderSinglePrepTicketCard(stationTitle, batchNo, itemsList, dayDateText, timeNow, contextLabel) {
       return `
         <div class="receipt">
@@ -2535,7 +2761,7 @@
             <div class="receipt-meta-sub">${dayDateText} • ${timeNow}</div>
             <div class="receipt-meta-sub">${contextLabel}</div>
           </div>
-          ${buildCustomerOrDeliveryReceiptBlock()}
+          ${renderReceiptCustomerBlock(getActiveReceiptCustomerObject())}
           <div class="receipt-line"></div>
           ${itemsList.map((i) => `
             <div class="receipt-item-block">
@@ -2598,12 +2824,12 @@
       const { subtotal, deliveryFee, discountPercent, discount, finalTotal } = getCurrentOrderTotals();
       const payMethod = document.querySelector('input[name="pay-method"]:checked').value;
       const orderName = getOrderDisplayNameForHistory();
-      const cust = getSelectedCustomer();
+      const cust = getActiveReceiptCustomerObject();
 
       const bill = {
         billNo: customCheckNumber || (monthlyBills.length + 1),
         tableName: orderName,
-        customer: cust ? { ...cust } : null,
+        customer: cust,
         items: items.map((i) => ({ ...i })),
         subtotal,
         deliveryFee,
@@ -2614,6 +2840,7 @@
         cashier: currentUser ? currentUser.name : "-",
         dateKey: getTodayKey(),
         monthKey: getCurrentMonthKey(),
+        yearKey: getCurrentYearKey(),
         time: getTimeNowAr()
       };
 
@@ -2647,6 +2874,7 @@
             <div class="receipt-meta-sub">${dayDateText} • ${timeNow}</div>
             <div class="receipt-meta-sub">${contextLabel}</div>
           </div>
+          ${renderReceiptCustomerBlock(cancelledBill.customer)}
           <div class="receipt-line"></div>
           ${renderReceiptItemsBlock(cancelledBill.items)}
           ${renderReceiptTotalsBlock({
@@ -2680,6 +2908,7 @@
       const timeNow = getTimeNowAr();
       const dayDateText = getArabicDayAndDateLabel();
       const contextLabel = getOrderContextLabel();
+      const receiptCustomer = getActiveReceiptCustomerObject();
 
       if (type === "customer") {
         markOrderCheckRequested(selectedTableId, true);
@@ -2697,7 +2926,7 @@
               <div class="receipt-meta-sub">${dayDateText} • ${timeNow}</div>
               <div class="receipt-meta-sub">${contextLabel}</div>
             </div>
-            ${buildCustomerOrDeliveryReceiptBlock()}
+            ${renderReceiptCustomerBlock(receiptCustomer)}
             <div class="receipt-line"></div>
             ${renderReceiptItemsBlock(items)}
             ${renderReceiptTotalsBlock({
@@ -2725,7 +2954,7 @@
             <div class="receipt-meta-sub">${dayDateText} • ${timeNow}</div>
             <div class="receipt-meta-sub">${contextLabel}</div>
           </div>
-          ${buildCustomerOrDeliveryReceiptBlock()}
+          ${renderReceiptCustomerBlock(receiptCustomer)}
           <div class="receipt-line"></div>
           ${renderReceiptItemsBlock(items)}
           ${renderReceiptTotalsBlock({
@@ -2746,10 +2975,93 @@
       return receiptHTML;
     }
 
-    function getMonthBills() {
-      const currentMonth = getCurrentMonthKey();
-      return monthlyBills.filter((b) => b.monthKey === currentMonth);
+    function getMonthBills(monthKey = getCurrentMonthKey()) {
+      return monthlyBills.filter((b) => b.monthKey === monthKey);
     }
+
+    function getYearlyBreakdownByMonth(yearKey = getCurrentYearKey()) {
+      const monthMap = new Map();
+
+      closedMonthlyReports
+        .filter((rep) => String(rep.monthKey || "").startsWith(`${yearKey}-`))
+        .forEach((rep) => {
+          monthMap.set(rep.monthKey, {
+            monthKey: rep.monthKey,
+            billsCount: rep.billsCount || 0,
+            cashTotal: rep.cashTotal || 0,
+            visaTotal: rep.visaTotal || 0,
+            discountsTotal: rep.discountsTotal || 0,
+            deliveryTotal: rep.deliveryTotal || 0,
+            grandTotal: rep.grandTotal || 0,
+            isClosed: true,
+            closedAt: rep.closedAt || "",
+            closedBy: rep.closedBy || ""
+          });
+        });
+
+      monthlyBills
+        .filter((b) => String(b.monthKey || "").startsWith(`${yearKey}-`))
+        .forEach((b) => {
+          const existing = monthMap.get(b.monthKey) || {
+            monthKey: b.monthKey,
+            billsCount: 0,
+            cashTotal: 0,
+            visaTotal: 0,
+            discountsTotal: 0,
+            deliveryTotal: 0,
+            grandTotal: 0,
+            isClosed: false,
+            closedAt: "",
+            closedBy: ""
+          };
+          const amount = Number(b.total) || 0;
+          existing.billsCount += 1;
+          if (b.payMethod === "كاش") {
+            existing.cashTotal += amount;
+          } else {
+            existing.visaTotal += amount;
+          }
+          existing.discountsTotal += Number(b.discount) || 0;
+          existing.deliveryTotal += Number(b.deliveryFee) || 0;
+          existing.grandTotal += amount;
+          monthMap.set(b.monthKey, existing);
+        });
+
+      return Array.from(monthMap.values()).sort((a, b) => b.monthKey.localeCompare(a.monthKey));
+    }
+
+    function buildSingleMonthSummaryReceiptHTML(monthEntry) {
+      return `
+        <div class="receipt">
+          <div class="receipt-center">
+            ${LOGO_IMG_TAG}
+            <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
+            <div class="receipt-badge">🗓️ تقرير شهر ${monthEntry.monthKey}</div>
+            <div class="receipt-meta-sub">${formatMonthArabicTitle(monthEntry.monthKey)}</div>
+            <div class="receipt-meta-sub">الحالة: ${monthEntry.isClosed ? "مقفول" : "مفتوح"}</div>
+          </div>
+          <div class="receipt-line"></div>
+          <div class="receipt-row"><span>عدد الفواتير:</span><strong>${monthEntry.billsCount}</strong></div>
+          <div class="receipt-row"><span>الخصومات:</span><span>${formatMoney(monthEntry.discountsTotal || 0)} ج.م</span></div>
+          <div class="receipt-row"><span>التوصيل:</span><span>${formatMoney(monthEntry.deliveryTotal || 0)} ج.م</span></div>
+          <div class="receipt-row"><span>💵 كاش:</span><strong>${formatMoney(monthEntry.cashTotal)} ج.م</strong></div>
+          <div class="receipt-row"><span>💳 فيزا / تحويل:</span><strong>${formatMoney(monthEntry.visaTotal)} ج.م</strong></div>
+          <div class="receipt-total-box">
+            <div class="receipt-row" style="font-size:1rem;"><strong>إجمالي الشهر:</strong><strong>${formatMoney(monthEntry.grandTotal)} ج.م</strong></div>
+          </div>
+          ${monthEntry.isClosed ? `<div class="receipt-footer-note">قُفل بواسطة: ${monthEntry.closedBy || "-"} • ${monthEntry.closedAt || ""}</div>` : ""}
+        </div>
+      `;
+    }
+
+    window.printMonthSummaryFromYear = function(monthKey) {
+      if (!requireAdmin()) return;
+      const list = getYearlyBreakdownByMonth(getCurrentYearKey());
+      const entry = list.find((m) => m.monthKey === monthKey);
+      if (!entry) return;
+      document.getElementById("receipt-print-area").innerHTML = buildSingleMonthSummaryReceiptHTML(entry);
+      document.getElementById("receipt-modal").classList.remove("hidden");
+    };
 
     function buildReportHTML(periodType) {
       const dayDateText = getArabicDayAndDateLabel();
@@ -2812,6 +3124,43 @@
         `;
       }
 
+      if (periodType === "yearly") {
+        const yearKey = getCurrentYearKey();
+        const monthsList = getYearlyBreakdownByMonth(yearKey);
+        const yearCash = monthsList.reduce((s, m) => s + m.cashTotal, 0);
+        const yearVisa = monthsList.reduce((s, m) => s + m.visaTotal, 0);
+        const yearGrand = monthsList.reduce((s, m) => s + m.grandTotal, 0);
+        const yearBillsCount = monthsList.reduce((s, m) => s + m.billsCount, 0);
+
+        return `
+          <div class="receipt">
+            <div class="receipt-center">
+              ${LOGO_IMG_TAG}
+              <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
+              <div class="receipt-badge">📆 مبيعات السنة ${yearKey}</div>
+              <div class="receipt-meta-sub">${getTimeNowAr()}</div>
+            </div>
+            <div class="receipt-line"></div>
+            <div class="receipt-row"><span>الفواتير:</span><strong>${yearBillsCount}</strong></div>
+            <div class="receipt-row"><span>💵 كاش:</span><strong>${formatMoney(yearCash)} ج.م</strong></div>
+            <div class="receipt-row"><span>💳 فيزا / تحويل:</span><strong>${formatMoney(yearVisa)} ج.م</strong></div>
+            <div class="receipt-total-box">
+              <div class="receipt-row" style="font-size:1rem;"><strong>إجمالي السنة:</strong><strong>${formatMoney(yearGrand)} ج.م</strong></div>
+            </div>
+            <div class="receipt-line"></div>
+            ${monthsList.map((m) => `
+              <div class="receipt-item-block">
+                <div class="receipt-row">
+                  <strong>${m.monthKey} (${m.billsCount} فاتورة)</strong>
+                  <strong>${formatMoney(m.grandTotal)} ج.م</strong>
+                </div>
+                <div class="receipt-meta-sub">كاش: ${formatMoney(m.cashTotal)} • فيزا: ${formatMoney(m.visaTotal)} • ${m.isClosed ? "مقفول" : "مفتوح"}</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+
       const isMonthly = periodType === "monthly";
       const bills = isMonthly ? getMonthBills() : closedBills;
       const cashTotal = bills.filter((b) => b.payMethod === "كاش").reduce((s, b) => s + b.total, 0);
@@ -2821,7 +3170,7 @@
       const totalDeliveryFees = bills.reduce((s, b) => s + (b.deliveryFee || 0), 0);
       const timeNow = getTimeNowAr();
       const title = isMonthly ? "🗓️ تقرير الشهر" : "📅 تقرير اليوم";
-      const label = isMonthly ? getCurrentMonthKey() : dayDateText;
+      const label = isMonthly ? formatMonthArabicTitle(getCurrentMonthKey()) : dayDateText;
 
       return `
         <div class="receipt">
@@ -2880,6 +3229,7 @@
         const cancelRecord = {
           cancelNo: cancelledBills.length + 1,
           tableName: getOrderDisplayNameForHistory(),
+          customer: getActiveReceiptCustomerObject(),
           items: items.map((i) => ({ ...i })),
           subtotal,
           deliveryFee,
@@ -2937,17 +3287,65 @@
     const historyModal = document.getElementById("history-modal");
     const tabDailyBtn = document.getElementById("tab-daily-btn");
     const tabMonthlyBtn = document.getElementById("tab-monthly-btn");
+    const tabYearlyBtn = document.getElementById("tab-yearly-btn");
     const tabCancelledBtn = document.getElementById("tab-cancelled-btn");
     const tabDeletedBtn = document.getElementById("tab-deleted-btn");
     const reportModalTitle = document.getElementById("report-modal-title");
+
+    closeMonthReportBtn.onclick = () => {
+      if (!requireAdmin()) return;
+      const monthKey = getCurrentMonthKey();
+      const bills = getMonthBills(monthKey);
+      if (bills.length === 0) {
+        alert("لا توجد فواتير في الشهر الحالي لتقفيلها");
+        return;
+      }
+      if (!confirm(`تقفيل تقرير شهر ${formatMonthArabicTitle(monthKey)} وحفظ ملخصه في التقرير السنوي؟`)) {
+        return;
+      }
+
+      const cashTotal = bills.filter((b) => b.payMethod === "كاش").reduce((s, b) => s + b.total, 0);
+      const visaTotal = bills.filter((b) => b.payMethod !== "كاش").reduce((s, b) => s + b.total, 0);
+      const discountsTotal = bills.reduce((s, b) => s + (b.discount || 0), 0);
+      const deliveryTotal = bills.reduce((s, b) => s + (b.deliveryFee || 0), 0);
+      const grandTotal = cashTotal + visaTotal;
+
+      const closedSummary = {
+        id: Date.now(),
+        monthKey,
+        billsCount: bills.length,
+        cashTotal,
+        visaTotal,
+        discountsTotal,
+        deliveryTotal,
+        grandTotal,
+        closedAt: `${getTodayKey()} • ${getTimeNowAr()}`,
+        closedBy: currentUser ? currentUser.name : "-"
+      };
+
+      closedMonthlyReports = closedMonthlyReports.filter((r) => r.monthKey !== monthKey);
+      closedMonthlyReports.unshift(closedSummary);
+      monthlyBills = monthlyBills.filter((b) => b.monthKey !== monthKey);
+
+      saveData();
+      renderReportsModal();
+      document.getElementById("receipt-print-area").innerHTML = buildSingleMonthSummaryReceiptHTML({
+        ...closedSummary,
+        isClosed: true
+      });
+      document.getElementById("receipt-modal").classList.remove("hidden");
+    };
 
     function renderReportsModal() {
       if (!requireAdmin()) return;
 
       tabDailyBtn.classList.toggle("active", activeReportTab === "daily");
       tabMonthlyBtn.classList.toggle("active", activeReportTab === "monthly");
+      tabYearlyBtn.classList.toggle("active", activeReportTab === "yearly");
       tabCancelledBtn.classList.toggle("active", activeReportTab === "cancelled");
       tabDeletedBtn.classList.toggle("active", activeReportTab === "deleted");
+
+      closeMonthReportBtn.classList.toggle("hidden", activeReportTab !== "monthly");
 
       if (activeReportTab === "deleted") {
         reportModalTitle.textContent = "🗑️ سجل الحذف من النسخ";
@@ -3006,11 +3404,65 @@
         return;
       }
 
+      if (activeReportTab === "yearly") {
+        const yearKey = getCurrentYearKey();
+        reportModalTitle.textContent = `📆 مبيعات السنة (${yearKey})`;
+        const monthsList = getYearlyBreakdownByMonth(yearKey);
+        const yearCash = monthsList.reduce((s, m) => s + m.cashTotal, 0);
+        const yearVisa = monthsList.reduce((s, m) => s + m.visaTotal, 0);
+        const yearGrand = monthsList.reduce((s, m) => s + m.grandTotal, 0);
+        const yearBillsCount = monthsList.reduce((s, m) => s + m.billsCount, 0);
+
+        document.getElementById("shift-summary").innerHTML = `
+          <div><small>إجمالي السنة</small><br/><strong>${formatMoney(yearGrand)} ج.م</strong></div>
+          <div><small>💵 كاش</small><br/><strong>${formatMoney(yearCash)} ج.م</strong></div>
+          <div><small>💳 فيزا / تحويل</small><br/><strong>${formatMoney(yearVisa)} ج.م</strong></div>
+          <div><small>الفواتير</small><br/><strong>${yearBillsCount}</strong></div>
+        `;
+
+        const list = document.getElementById("history-list");
+        if (monthsList.length === 0) {
+          list.innerHTML = `<p class="empty-msg">لا توجد مبيعات مسجلة لهذه السنة بعد</p>`;
+          return;
+        }
+
+        list.innerHTML = monthsList
+          .map(
+            (m) => `
+              <div class="year-month-card">
+                <div class="year-month-header">
+                  <div>
+                    <strong>🗓️ ${formatMonthArabicTitle(m.monthKey)}</strong>
+                    <span class="month-status-badge ${m.isClosed ? "month-status-closed" : "month-status-open"}">
+                      ${m.isClosed ? "🔒 مقفول" : "🟢 مفتوح"}
+                    </span>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <strong>${formatMoney(m.grandTotal)} ج.م</strong>
+                    <button type="button" class="btn-small" onclick="printMonthSummaryFromYear('${m.monthKey}')">🖨️ طباعة الشهر</button>
+                  </div>
+                </div>
+                <div class="year-month-stats">
+                  <div class="year-month-stat-box"><small>الفواتير</small><br/><strong>${m.billsCount}</strong></div>
+                  <div class="year-month-stat-box"><small>💵 كاش</small><br/><strong>${formatMoney(m.cashTotal)} ج.م</strong></div>
+                  <div class="year-month-stat-box"><small>💳 فيزا / تحويل</small><br/><strong>${formatMoney(m.visaTotal)} ج.م</strong></div>
+                  <div class="year-month-stat-box"><small>الخصومات</small><br/><strong>${formatMoney(m.discountsTotal || 0)} ج.م</strong></div>
+                  <div class="year-month-stat-box"><small>التوصيل</small><br/><strong>${formatMoney(m.deliveryTotal || 0)} ج.م</strong></div>
+                </div>
+                ${m.isClosed ? `<div style="font-size:0.78rem; color:#64748b; margin-top:6px;">قُفل بواسطة: ${m.closedBy || "-"} • ${m.closedAt || ""}</div>` : ""}
+              </div>
+            `
+          )
+          .join("");
+        return;
+      }
+
       const isMonthly = activeReportTab === "monthly";
-      const bills = isMonthly ? getMonthBills() : closedBills;
+      const currentMonthKey = getCurrentMonthKey();
+      const bills = isMonthly ? getMonthBills(currentMonthKey) : closedBills;
 
       reportModalTitle.textContent = isMonthly
-        ? `🗓️ الشهر (${getCurrentMonthKey()})`
+        ? `🗓️ ${formatMonthArabicTitle(currentMonthKey)}`
         : "📅 اليوم";
 
       const cashTotal = bills.filter((b) => b.payMethod === "كاش").reduce((s, b) => s + b.total, 0);
@@ -3052,6 +3504,7 @@
     [
       [tabDailyBtn, "daily"],
       [tabMonthlyBtn, "monthly"],
+      [tabYearlyBtn, "yearly"],
       [tabCancelledBtn, "cancelled"],
       [tabDeletedBtn, "deleted"]
     ].forEach(([btn, tabKey]) => {
@@ -3094,6 +3547,7 @@
       }
     };
 
+    syncCustomerAutoCompleteLists();
     saveData();
     applyRolePermissions();
     setTopScreen("tables");
