@@ -245,6 +245,52 @@
       gap: 10px;
       flex-wrap: wrap;
     }
+
+    /* نافذة اختيار نوع الطلب للعميل */
+    .customer-mode-modal-box {
+      max-width: 420px;
+      text-align: center;
+    }
+    .customer-mode-info {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      margin: 12px 0 16px 0;
+      font-size: 0.88rem;
+      color: #334155;
+      line-height: 1.6;
+    }
+    .customer-mode-choices {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .customer-mode-choice-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 14px 8px;
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .customer-mode-choice-btn:hover {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
+      transform: translateY(-2px);
+    }
+    .customer-mode-choice-btn span:first-child {
+      font-size: 1.4rem;
+    }
   </style>
 </head>
 <body>
@@ -510,7 +556,7 @@
               <label for="customer-address-input">العنوان *</label>
               <textarea id="customer-address-input" rows="3" placeholder="المنطقة - الشارع - رقم العمارة / الدور" required></textarea>
             </div>
-            <button type="submit" class="btn-success" style="width:100%; padding:10px; font-size:0.95rem;">💾 حفظ واختيار العميل</button>
+            <button type="submit" class="btn-success" style="width:100%; padding:10px; font-size:0.95rem;">💾 حفظ العميل</button>
           </form>
         </div>
 
@@ -528,6 +574,31 @@
     </section>
 
   </main>
+
+  <!-- نافذة اختيار نوع الطلب للعميل (صالة / ديليفري / تيك أواي) -->
+  <div id="customer-mode-modal" class="modal hidden">
+    <div class="modal-content customer-mode-modal-box">
+      <div class="panel-header">
+        <h2>👤 توجيه طلب العميل</h2>
+        <button type="button" id="close-customer-mode-btn" class="btn-danger">✕</button>
+      </div>
+      <div id="customer-mode-summary" class="customer-mode-info"></div>
+      <div class="customer-mode-choices">
+        <button type="button" id="choose-customer-hall-btn" class="customer-mode-choice-btn">
+          <span>🍽️</span>
+          <span>صالة</span>
+        </button>
+        <button type="button" id="choose-customer-delivery-btn" class="customer-mode-choice-btn">
+          <span>🛵</span>
+          <span>ديليفري</span>
+        </button>
+        <button type="button" id="choose-customer-takeaway-btn" class="customer-mode-choice-btn">
+          <span>🛍️</span>
+          <span>تيك أواي</span>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- نافذة البحث عن شيك مقفول وإعادة طباعته -->
   <div id="closed-bills-search-modal" class="modal hidden">
@@ -720,6 +791,7 @@
     let menuItems = JSON.parse(localStorage.getItem("pos_menu")) || initialMenu;
     let customers = JSON.parse(localStorage.getItem("pos_customers")) || [];
     let selectedCustomerId = localStorage.getItem("pos_selected_customer_id") || null;
+    let pendingCustomerIdForMode = null;
     let openOrders = JSON.parse(localStorage.getItem("pos_orders")) || {};
     let checkRequestedOrders = JSON.parse(localStorage.getItem("pos_check_requested_orders")) || {};
     let deliveryMeta = JSON.parse(localStorage.getItem("pos_delivery_meta")) || {
@@ -1080,6 +1152,62 @@
       renderCustomers();
     };
 
+    // نافذة اختيار نوع الطلب للعميل (صالة / ديليفري / تيك أواي)
+    const customerModeModal = document.getElementById("customer-mode-modal");
+    const customerModeSummary = document.getElementById("customer-mode-summary");
+
+    window.openCustomerModeChoice = function(customerId) {
+      const cust = customers.find((c) => String(c.id) === String(customerId));
+      if (!cust) return;
+      pendingCustomerIdForMode = String(customerId);
+      customerModeSummary.innerHTML = `
+        <div><strong>العميل:</strong> ${cust.name}</div>
+        <div><strong>الهاتف:</strong> ${cust.phone}</div>
+        <div><strong>العنوان:</strong> ${cust.address}</div>
+      `;
+      customerModeModal.classList.remove("hidden");
+    };
+
+    function closeCustomerModeModal() {
+      pendingCustomerIdForMode = null;
+      customerModeModal.classList.add("hidden");
+    }
+
+    document.getElementById("close-customer-mode-btn").onclick = closeCustomerModeModal;
+
+    function applyCustomerToMode(chosenMode) {
+      if (!pendingCustomerIdForMode) return;
+      selectedCustomerId = pendingCustomerIdForMode;
+      const cust = getSelectedCustomer();
+      closeCustomerModeModal();
+
+      if (cust) {
+        deliveryMeta.customerName = cust.name;
+        deliveryMeta.customerPhone = cust.phone;
+        deliveryMeta.customerAddress = cust.address;
+        syncDeliveryInputs();
+      }
+
+      saveData();
+      updateSelectedCustomerUI();
+      renderCustomers();
+
+      if (chosenMode === "hall") {
+        setMode("hall");
+        setTopScreen("tables");
+      } else if (chosenMode === "delivery") {
+        setMode("delivery");
+        setTopScreen("cashier");
+      } else if (chosenMode === "takeaway") {
+        setMode("takeaway");
+        setTopScreen("cashier");
+      }
+    }
+
+    document.getElementById("choose-customer-hall-btn").onclick = () => applyCustomerToMode("hall");
+    document.getElementById("choose-customer-delivery-btn").onclick = () => applyCustomerToMode("delivery");
+    document.getElementById("choose-customer-takeaway-btn").onclick = () => applyCustomerToMode("takeaway");
+
     // البحث عن شيك مقفول وإعادة طباعته
     const closedBillsSearchModal = document.getElementById("closed-bills-search-modal");
     const closedBillSearchInput = document.getElementById("closed-bill-search-input");
@@ -1260,23 +1388,6 @@
       `;
     }
 
-    window.selectCustomer = function(customerId, jumpToCashier = true) {
-      selectedCustomerId = String(customerId);
-      const cust = getSelectedCustomer();
-      if (cust) {
-        deliveryMeta.customerName = cust.name;
-        deliveryMeta.customerPhone = cust.phone;
-        deliveryMeta.customerAddress = cust.address;
-        syncDeliveryInputs();
-      }
-      saveData();
-      updateSelectedCustomerUI();
-      renderCustomers();
-      if (jumpToCashier) {
-        setTopScreen("cashier");
-      }
-    };
-
     window.clearSelectedCustomer = function() {
       selectedCustomerId = null;
       saveData();
@@ -1317,7 +1428,9 @@
 
       customers.unshift(newCustomer);
       e.target.reset();
-      selectCustomer(newCustomer.id, false);
+      saveData();
+      renderCustomers();
+      openCustomerModeChoice(newCustomer.id);
     };
 
     function renderCustomers() {
@@ -1343,7 +1456,7 @@
         .map((c) => {
           const isSelected = String(c.id) === String(selectedCustomerId);
           return `
-            <div class="customer-select-card ${isSelected ? "selected" : ""}" onclick="selectCustomer(${c.id}, true)">
+            <div class="customer-select-card ${isSelected ? "selected" : ""}" onclick="openCustomerModeChoice(${c.id})">
               <div>
                 <div class="customer-card-header">
                   <span class="customer-card-name">👤 ${c.name}</span>
@@ -1355,7 +1468,7 @@
                 </div>
               </div>
               <div class="customer-card-actions">
-                <span style="font-size:0.78rem; color:#2563eb; font-weight:600;">اضغط للاختيار</span>
+                <span style="font-size:0.78rem; color:#2563eb; font-weight:600;">اختر: صالة / ديليفري / تيك أواي</span>
                 <button type="button" class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteCustomer(event, ${c.id})">حذف</button>
               </div>
             </div>
