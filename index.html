@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>POS</title>
+  <title>POS- E Y A D</title>
   <link rel="stylesheet" href="style.css" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#1e293b" />
@@ -491,7 +491,7 @@
   <!-- الشريط العلوي -->
   <header class="topbar">
     <div class="brand">
-      <span>☕ POS</span>
+      <span>☕ POS- E Y A D</span>
       <span id="current-user-badge" class="user-badge">-</span>
     </div>
 
@@ -851,6 +851,8 @@
   </div>
 
   <script>
+    const SYSTEM_BRAND_NAME = "POS- E Y A D";
+
     const DEFAULT_USERS = [
       { id: 1, username: "admin", pass: "1234", name: "مدير الفرع", role: "admin" },
       { id: 2, username: "cashier", pass: "1111", name: "كاشير الفرع", role: "cashier" }
@@ -955,6 +957,39 @@
         .replace(/[أإآا]/g, "ا")
         .replace(/ة/g, "ه")
         .replace(/ى/g, "ي");
+    }
+
+    function isFoodOrderItem(item) {
+      if (!item || item.isPackaging) return false;
+      const text = normalizeArabic(`${item.category || ""} ${item.name || ""}`);
+      const drinkKeywords = [
+        "مشروب", "مشروبات", "قهوه", "اسبريسو", "لاتيه", "كابتشينو",
+        "شاي", "كرك", "ايس", "موكا", "موهيتو", "عصير", "عصائر",
+        "سموذي", "ميلك شيك", "فرابيه", "ميه", "مياه", "صودا", "بار"
+      ];
+      const foodKeywords = [
+        "اكل", "ماكولات", "طعام", "وجبه", "وجبات", "ساندوتش", "برجر",
+        "بيتزا", "باستا", "مكرونه", "فطار", "غداء", "عشاء", "كرواسون",
+        "تشيز كيك", "كيك", "حلويات", "حلو", "وافل", "كريب", "بان كيك",
+        "دونات", "تارت", "فطير", "مخبوزات", "مطبخ"
+      ];
+
+      const hasFood = foodKeywords.some((k) => text.includes(normalizeArabic(k)));
+      const hasDrink = drinkKeywords.some((k) => text.includes(normalizeArabic(k)));
+
+      if (hasFood) return true;
+      if (hasDrink) return false;
+      return false;
+    }
+
+    function getPrepStationLabel(items) {
+      const realItems = (items || []).filter((i) => !i.isPackaging);
+      if (realItems.length === 0) return "البار";
+      const hasFood = realItems.some((i) => isFoodOrderItem(i));
+      const hasDrink = realItems.some((i) => !isFoodOrderItem(i));
+      if (hasFood && hasDrink) return "المطبخ / البار";
+      if (hasFood) return "المطبخ";
+      return "البار";
     }
 
     let tables = normalizeTablesToTawla20(JSON.parse(localStorage.getItem("pos_tables")));
@@ -1425,7 +1460,7 @@
       return `
         <div class="receipt">
           <div class="receipt-center">
-            <div class="receipt-brand-title">☕ POS</div>
+            <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
             <div class="receipt-badge">🏢 شيك الفرع #${bill.billNo}</div>
             <div class="receipt-meta-sub">${bill.tableName || "-"} • ${bill.dateKey || ""} • ${bill.time || ""}</div>
           </div>
@@ -2256,11 +2291,12 @@
 
       const timeNow = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
       const contextLabel = getOrderContextLabel();
+      const stationLabel = getPrepStationLabel(itemsToPrepare);
 
       return `
         <div class="receipt">
           <div class="receipt-center">
-            <div class="receipt-brand-title">☕ POS • المطبخ</div>
+            <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME} • ${stationLabel}</div>
             <div class="receipt-badge">🍳 تحضير #${batchNo}</div>
             <div class="receipt-meta-sub">${contextLabel} • ${timeNow}</div>
           </div>
@@ -2384,7 +2420,7 @@
         return `
           <div class="receipt">
             <div class="receipt-center">
-              <div class="receipt-brand-title">☕ POS</div>
+              <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
               <div class="receipt-badge">🧾 شيك العميل</div>
               <div class="receipt-meta-sub">${contextLabel} • ${timeNow}</div>
             </div>
@@ -2417,7 +2453,7 @@
       const receiptHTML = `
         <div class="receipt">
           <div class="receipt-center">
-            <div class="receipt-brand-title">☕ POS</div>
+            <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
             <div class="receipt-badge">🏢 شيك الفرع #${checkNumber}</div>
             <div class="receipt-meta-sub">${contextLabel} • ${timeNow}</div>
           </div>
@@ -2528,7 +2564,7 @@
       return `
         <div class="receipt">
           <div class="receipt-center">
-            <div class="receipt-brand-title">☕ POS</div>
+            <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
             <div class="receipt-badge">${title}</div>
             <div class="receipt-meta-sub">${label} • ${timeNow}</div>
           </div>
