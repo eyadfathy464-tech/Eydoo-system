@@ -322,14 +322,12 @@
       }
     }
 
-    const initialTables = [
-      { id: 1, name: "ترابيزة 1", zone: "صالة" },
-      { id: 2, name: "ترابيزة 2", zone: "صالة" },
-      { id: 3, name: "ترابيزة 3", zone: "صالة" },
-      { id: 4, name: "ترابيزة 4", zone: "صالة" },
-      { id: 5, name: "ترابيزة 5", zone: "جاردن" },
-      { id: 6, name: "ترابيزة 6", zone: "جاردن" }
-    ];
+    const initialTables = Array.from({ length: 20 }, (_, i) => ({
+  id: i + 1,
+  name: `tawla ${i + 1}`,
+  zone: i < 12 ? "صالة" : "جاردن"
+}));
+
 
     const initialMenu = [
       { id: 101, name: "إسبريسو", price: 35, category: "قهوة ساخنة" },
