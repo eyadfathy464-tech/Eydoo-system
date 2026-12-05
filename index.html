@@ -8,820 +8,6 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <style>
-    :root {
-      --bg-modern: #f1f5f9;
-      --surface-modern: #ffffff;
-      --surface-soft: #f8fafc;
-      --ink-modern: #0f172a;
-      --muted-modern: #64748b;
-      --primary-modern: #2563eb;
-      --primary-hover: #1d4ed8;
-      --accent-teal: #0d9488;
-      --danger-modern: #e11d48;
-      --warning-modern: #f59e0b;
-      --border-modern: #e2e8f0;
-      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
-      --shadow-md: 0 10px 25px rgba(15, 23, 42, 0.08);
-    }
-
-    body {
-      background: linear-gradient(145deg, #f8fafc 0%, #eef2f6 100%);
-      color: var(--ink-modern);
-    }
-
-    .topbar {
-      background: rgba(15, 23, 42, 0.96);
-      backdrop-filter: blur(10px);
-      box-shadow: var(--shadow-md);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .screen-nav {
-      background: var(--surface-modern);
-      border-bottom: 1px solid var(--border-modern);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .screen-tab-btn {
-      border-radius: 10px;
-      font-weight: 700;
-      transition: all 0.2s ease;
-    }
-
-    .screen-tab-btn.active {
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
-    }
-
-    .nav-search-check-btn {
-      border-radius: 10px;
-      font-weight: 700;
-      padding: 8px 12px;
-      font-size: 0.86rem;
-    }
-
-    .panel {
-      background: var(--surface-modern);
-      border: 1px solid var(--border-modern);
-      border-radius: 18px;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .report-tabs {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
-      gap: 8px;
-      background: var(--surface-soft);
-      padding: 10px;
-      border-radius: 14px;
-      border: 1px solid var(--border-modern);
-      margin-bottom: 12px;
-    }
-
-    .report-tab-btn {
-      text-align: center;
-      border-radius: 10px;
-      font-weight: 800;
-      padding: 8px 10px;
-      transition: all 0.16s ease;
-    }
-
-    .backup-hub-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 12px;
-      margin-top: 8px;
-    }
-
-    .backup-action-card {
-      background: var(--surface-soft);
-      border: 1.5px solid var(--border-modern);
-      border-radius: 14px;
-      padding: 16px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .backup-action-card .backup-icon {
-      font-size: 1.6rem;
-    }
-
-    .table-card {
-      position: relative;
-      border-radius: 16px;
-      transition: transform 0.18s ease, box-shadow 0.18s ease;
-    }
-    .table-card:hover {
-      transform: translateY(-3px);
-      box-shadow: var(--shadow-md);
-    }
-    .rename-table-btn {
-      position: absolute;
-      top: 8px;
-      left: 8px;
-      background: rgba(15, 23, 42, 0.28);
-      color: #ffffff;
-      border: none;
-      border-radius: 8px;
-      padding: 3px 7px;
-      font-size: 0.75rem;
-      cursor: pointer;
-      z-index: 2;
-    }
-    .rename-table-btn:hover {
-      background: rgba(15, 23, 42, 0.5);
-    }
-    .table-card.check-requested {
-      background: linear-gradient(135deg, #fde047, #facc15) !important;
-      border-color: #eab308 !important;
-      color: #0f172a !important;
-    }
-    .table-card.check-requested h3,
-    .table-card.check-requested span,
-    .table-card.check-requested .card-icon {
-      color: #0f172a !important;
-    }
-    .table-card.check-requested .card-icon {
-      filter: drop-shadow(0 0 4px rgba(202, 138, 4, 0.65));
-    }
-
-    .cancelled-stamp {
-      display: inline-block;
-      border: 2px solid #dc2626;
-      color: #dc2626;
-      font-weight: 900;
-      padding: 2px 10px;
-      border-radius: 6px;
-      margin-top: 4px;
-      font-size: 0.95rem;
-    }
-    .deleted-tag {
-      display: inline-block;
-      background: #fee2e2;
-      color: #b91c1c;
-      font-weight: 800;
-      padding: 1px 7px;
-      border-radius: 5px;
-      font-size: 0.75rem;
-      margin-right: 4px;
-    }
-
-    .mode-orders-card {
-      background: var(--surface-soft);
-      border: 1.5px solid var(--border-modern);
-      border-radius: 16px;
-      padding: 16px;
-      margin-top: 8px;
-    }
-    .mode-order-summary-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      background: var(--surface-modern);
-      border: 1.5px solid var(--border-modern);
-      border-radius: 12px;
-      padding: 12px;
-      margin-top: 10px;
-      cursor: pointer;
-      transition: all 0.16s ease;
-    }
-    .mode-order-summary-row:hover {
-      border-color: #2563eb;
-      box-shadow: var(--shadow-sm);
-    }
-    .mode-order-summary-row.active-order {
-      border-color: #2563eb;
-      background: #eff6ff;
-    }
-
-    .quick-notes-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-    .quick-note-chip {
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
-      border-radius: 999px;
-      padding: 4px 11px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .quick-note-chip:hover {
-      background: #2563eb;
-      color: #ffffff;
-      border-color: #2563eb;
-    }
-
-    .partial-payment-banner {
-      background: linear-gradient(135deg, #f0fdfa, #ccfbf1);
-      border: 1px solid #5eead4;
-      color: #0f766e;
-      border-radius: 12px;
-      padding: 8px 12px;
-      margin-bottom: 8px;
-      font-size: 0.84rem;
-      font-weight: 800;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .payment-method {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 8px 0;
-    }
-    .payment-method label {
-      flex: 1 1 auto;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      background: var(--surface-soft);
-      border: 1.5px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 7px 9px;
-      font-size: 0.82rem;
-      font-weight: 800;
-      cursor: pointer;
-    }
-
-    .expense-form-grid {
-      display: grid;
-      grid-template-columns: 1.4fr 0.8fr 1fr auto;
-      gap: 8px;
-      background: var(--surface-soft);
-      border: 1px solid var(--border-modern);
-      padding: 12px;
-      border-radius: 12px;
-      margin-bottom: 12px;
-    }
-    @media (max-width: 760px) {
-      .expense-form-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-    .expense-form-grid input,
-    .expense-form-grid select {
-      padding: 9px 11px;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      font-family: inherit;
-      font-size: 0.88rem;
-      background: #ffffff;
-      color: #0f172a;
-    }
-
-    .year-month-card {
-      background: var(--surface-soft);
-      border: 1.5px solid var(--border-modern);
-      border-radius: 14px;
-      padding: 12px;
-      margin-bottom: 10px;
-    }
-    .year-month-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      padding-bottom: 8px;
-      margin-bottom: 8px;
-      border-bottom: 1px dashed #cbd5e1;
-    }
-    .year-month-stats {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      gap: 8px;
-      font-size: 0.85rem;
-    }
-    .year-month-stat-box {
-      background: var(--surface-modern);
-      border: 1px solid var(--border-modern);
-      border-radius: 10px;
-      padding: 8px 10px;
-    }
-    .month-status-badge {
-      font-size: 0.74rem;
-      font-weight: 800;
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-    .month-status-closed {
-      background: #fee2e2;
-      color: #b91c1c;
-    }
-    .month-status-open {
-      background: #dcfce7;
-      color: #15803d;
-    }
-
-    .menu-item {
-      border: 1.5px solid #0f172a !important;
-      border-radius: 14px !important;
-      transition: transform 0.15s ease, box-shadow 0.15s ease !important;
-    }
-    .menu-item:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .brand-logo-img {
-      width: 86px;
-      height: 86px;
-      object-fit: cover;
-      border-radius: 50%;
-      border: 2px solid #0f172a;
-      margin: 0 auto 8px auto;
-      display: block;
-    }
-
-    .receipt-logo-img {
-      width: 54px;
-      height: 54px;
-      object-fit: cover;
-      border-radius: 50%;
-      border: 2px solid #000000;
-      margin: 0 auto 5px auto;
-      display: block;
-    }
-
-    .shift-start-box {
-      max-width: 400px;
-      text-align: center;
-    }
-
-    .transfer-item-choice {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      background: var(--surface-soft);
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 8px 10px;
-      margin-bottom: 8px;
-    }
-
-    .split-prep-divider {
-      border-top: 3px dashed #000000;
-      margin: 12px 0;
-    }
-
-    .local-search-bar {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--surface-soft);
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      padding: 7px 12px;
-      margin-bottom: 10px;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-    .local-search-bar:focus-within {
-      border-color: #2563eb;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-      background: #ffffff;
-    }
-    .local-search-bar input {
-      flex: 1;
-      border: none;
-      background: transparent;
-      outline: none;
-      font-size: 0.9rem;
-      color: #0f172a;
-      font-family: inherit;
-    }
-    .local-search-clear {
-      background: #e2e8f0;
-      color: #475569;
-      border: none;
-      border-radius: 7px;
-      padding: 3px 8px;
-      font-size: 0.78rem;
-      cursor: pointer;
-    }
-    .local-search-clear:hover {
-      background: #cbd5e1;
-    }
-
-    .search-filter-pills {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-    .search-filter-pill {
-      border: 1px solid #cbd5e1;
-      background: var(--surface-soft);
-      color: #334155;
-      border-radius: 999px;
-      padding: 4px 12px;
-      font-size: 0.8rem;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .search-filter-pill.active {
-      background: #2563eb;
-      color: #ffffff;
-      border-color: #2563eb;
-    }
-
-    .customers-layout {
-      display: grid;
-      grid-template-columns: 1fr 1.25fr;
-      gap: 16px;
-    }
-    @media (max-width: 820px) {
-      .customers-layout {
-        grid-template-columns: 1fr;
-      }
-    }
-    .customer-form-card,
-    .customers-list-card {
-      background: var(--surface-soft);
-      border: 1px solid var(--border-modern);
-      border-radius: 16px;
-      padding: 16px;
-    }
-    .customer-form-card h3,
-    .customers-list-card h3 {
-      margin: 0 0 12px 0;
-      color: #0f172a;
-      font-size: 1.05rem;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .customer-field {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      margin-bottom: 12px;
-      position: relative;
-    }
-    .customer-field label {
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: #334155;
-    }
-    .customer-field input,
-    .customer-field textarea {
-      padding: 10px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      font-size: 0.92rem;
-      font-family: inherit;
-      background: #ffffff;
-      color: #0f172a;
-      outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
-    }
-    .customer-field input:focus,
-    .customer-field textarea:focus {
-      border-color: #2563eb;
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-    }
-    .autocomplete-hint {
-      font-size: 0.78rem;
-      color: #15803d;
-      font-weight: 700;
-      margin-top: 2px;
-    }
-    .customer-cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-      gap: 10px;
-      max-height: 420px;
-      overflow-y: auto;
-      padding-left: 2px;
-    }
-    .customer-select-card {
-      background: #ffffff;
-      border: 1.5px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 12px;
-      cursor: pointer;
-      transition: all 0.18s ease;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .customer-select-card:hover {
-      border-color: #3b82f6;
-      transform: translateY(-2px);
-      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06);
-    }
-    .customer-select-card.selected {
-      border-color: #16a34a;
-      background: #f0fdf4;
-      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
-    }
-    .customer-card-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 6px;
-    }
-    .customer-card-name {
-      font-weight: 700;
-      color: #0f172a;
-      font-size: 0.96rem;
-    }
-    .customer-card-badge {
-      background: #dcfce7;
-      color: #15803d;
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-    .customer-card-meta {
-      font-size: 0.83rem;
-      color: #475569;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-    .customer-card-actions {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 4px;
-      padding-top: 6px;
-      border-top: 1px dashed #e2e8f0;
-    }
-    .active-customer-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      color: #1d4ed8;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      margin-bottom: 8px;
-    }
-    .closed-bill-search-card {
-      background: var(--surface-soft);
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .customer-mode-modal-box {
-      max-width: 420px;
-      text-align: center;
-    }
-    .customer-mode-info {
-      background: var(--surface-soft);
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 12px;
-      margin: 12px 0 16px 0;
-      font-size: 0.88rem;
-      color: #334155;
-      line-height: 1.6;
-    }
-    .customer-mode-choices {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
-    .customer-mode-choice-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 14px 8px;
-      border-radius: 12px;
-      border: 1.5px solid #cbd5e1;
-      background: #ffffff;
-      color: #0f172a;
-      font-weight: 700;
-      font-size: 0.92rem;
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
-    .customer-mode-choice-btn:hover {
-      border-color: #2563eb;
-      background: #eff6ff;
-      color: #1d4ed8;
-      transform: translateY(-2px);
-    }
-    .customer-mode-choice-btn span:first-child {
-      font-size: 1.4rem;
-    }
-
-    /* تصميم نسخة عريض وسميك جداً لوضوح الطباعة */
-    .receipt-box {
-      max-width: 360px;
-    }
-    .receipt {
-      background: #ffffff;
-      color: #000000;
-      border: 2px dashed #000000;
-      border-radius: 12px;
-      padding: 14px 12px;
-      font-family: inherit;
-      font-weight: 900;
-      line-height: 1.55;
-    }
-    .receipt *,
-    .receipt span,
-    .receipt strong,
-    .receipt div {
-      font-weight: 900 !important;
-      color: #000000 !important;
-    }
-    .receipt-center {
-      text-align: center;
-    }
-    .receipt-brand-title {
-      font-size: 1.1rem;
-      letter-spacing: 0.2px;
-    }
-    .receipt-badge {
-      display: inline-block;
-      margin-top: 4px;
-      padding: 2px 10px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      background: #f1f5f9;
-      border: 1.5px solid #000000;
-    }
-    .receipt-meta-sub {
-      font-size: 0.82rem;
-      margin-top: 4px;
-    }
-    .receipt-line {
-      border-top: 2px dashed #000000;
-      margin: 8px 0;
-    }
-    .receipt-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.92rem;
-    }
-    .receipt-item-block {
-      padding: 4px 0;
-      border-bottom: 1.5px dotted #000000;
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
-    .receipt-item-block:last-child {
-      border-bottom: none;
-    }
-    .receipt-note {
-      font-size: 0.82rem;
-      background: #f8fafc;
-      border-right: 3px solid #000000;
-      padding: 3px 7px;
-      margin-top: 3px;
-      border-radius: 4px;
-    }
-    .receipt-total-box {
-      background: #f8fafc;
-      border: 2px solid #000000;
-      border-radius: 8px;
-      padding: 7px 9px;
-      margin-top: 6px;
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }
-    .receipt-footer-note {
-      text-align: center;
-      font-size: 0.8rem;
-      margin-top: 6px;
-    }
-
-    @page {
-      size: 80mm auto;
-      margin: 2mm;
-    }
-
-    @media print {
-      html, body {
-        width: 80mm !important;
-        max-width: 80mm !important;
-        height: auto !important;
-        min-height: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: #ffffff !important;
-        overflow: visible !important;
-      }
-
-      body > *:not(#receipt-modal) {
-        display: none !important;
-      }
-
-      #receipt-modal {
-        position: static !important;
-        display: block !important;
-        width: 80mm !important;
-        max-width: 80mm !important;
-        height: auto !important;
-        min-height: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: #ffffff !important;
-        box-shadow: none !important;
-        overflow: visible !important;
-      }
-
-      #receipt-modal .modal-content,
-      #receipt-modal .receipt-box {
-        position: static !important;
-        width: 80mm !important;
-        max-width: 80mm !important;
-        height: auto !important;
-        min-height: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        border: none !important;
-        box-shadow: none !important;
-        background: #ffffff !important;
-        overflow: visible !important;
-      }
-
-      #receipt-modal .order-actions,
-      #receipt-modal .panel-header,
-      #receipt-modal button {
-        display: none !important;
-      }
-
-      #receipt-print-area {
-        display: block !important;
-        width: 76mm !important;
-        max-width: 76mm !important;
-        height: auto !important;
-        min-height: 0 !important;
-        margin: 0 auto !important;
-        padding: 0 !important;
-        background: #ffffff !important;
-      }
-
-      #receipt-print-area .receipt {
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 4px 2px !important;
-        border: none !important;
-        border-radius: 0 !important;
-        box-shadow: none !important;
-        background: #ffffff !important;
-        color: #000000 !important;
-        font-weight: 900 !important;
-      }
-
-      #receipt-print-area .receipt *,
-      #receipt-print-area .receipt span,
-      #receipt-print-area .receipt strong,
-      #receipt-print-area .receipt div {
-        color: #000000 !important;
-        font-weight: 900 !important;
-      }
-
-      #receipt-print-area .receipt-note {
-        background: #ffffff !important;
-        color: #000000 !important;
-        border-right: 3px solid #000000 !important;
-      }
-
-      #receipt-print-area .receipt-total-box {
-        background: #ffffff !important;
-        border: 2px solid #000000 !important;
-      }
-    }
-  </style>
 </head>
 <body>
 
@@ -1006,36 +192,37 @@
         <div id="selected-customer-banner" class="hidden"></div>
         <div id="partial-payment-banner" class="partial-payment-banner hidden"></div>
 
-        <div id="delivery-details-box" class="delivery-details-box hidden">
+        <!-- بيانات العميل في أي شيك (صالة / تيك أواي / ديليفري) -->
+        <div id="order-customer-box" class="delivery-details-box hidden">
           <input
             type="text"
-            id="delivery-customer-name"
+            id="order-customer-name"
             class="delivery-input"
-            placeholder="اسم العميل (اضغط Enter للتعبئة)"
-            onkeydown="handleDeliveryEnterFill(event, 'name')"
-            oninput="updateDeliveryMeta()"
+            placeholder="اسم العميل (Enter أو مسطرة للتعبئة)"
+            onkeydown="handleOrderCustomerKeyDown(event, 'name')"
+            oninput="updateOrderCustomerMeta()"
           />
           <input
             type="text"
-            id="delivery-customer-phone"
+            id="order-customer-phone"
             class="delivery-input"
-            placeholder="الموبايل (اضغط Enter للتعبئة)"
-            onkeydown="handleDeliveryEnterFill(event, 'phone')"
-            oninput="updateDeliveryMeta()"
+            placeholder="رقم التليفون (Enter أو مسطرة للتعبئة)"
+            onkeydown="handleOrderCustomerKeyDown(event, 'phone')"
+            oninput="updateOrderCustomerMeta()"
           />
           <input
             type="text"
             id="delivery-driver-name"
-            class="delivery-input"
+            class="delivery-input delivery-only-field hidden"
             placeholder="🛵 الدليفري (الطيار المسؤول عن الأوردر)"
-            oninput="updateDeliveryMeta()"
+            oninput="updateOrderCustomerMeta()"
           />
           <input
             type="text"
             id="delivery-customer-address"
-            class="delivery-input full-span"
+            class="delivery-input delivery-only-field hidden"
             placeholder="العنوان"
-            oninput="updateDeliveryMeta()"
+            oninput="updateOrderCustomerMeta()"
           />
         </div>
 
@@ -1079,7 +266,7 @@
 
           <div id="delivery-fee-row" class="calc-row hidden">
             <span>مصاريف التوصيل (ج.م):</span>
-            <input type="number" id="delivery-fee-input" value="0" min="0" class="discount-input" oninput="updateDeliveryMeta()" />
+            <input type="number" id="delivery-fee-input" value="0" min="0" class="discount-input" oninput="updateOrderCustomerMeta()" />
           </div>
 
           <div class="summary-row">
@@ -1118,7 +305,7 @@
               <input
                 type="text"
                 id="customer-name-input"
-                placeholder="اكتب الاسم ثم اضغط Enter للتعبئة..."
+                placeholder="اكتب الاسم ثم اضغط Enter أو مسطرة..."
                 required
               />
             </div>
@@ -1127,7 +314,7 @@
               <input
                 type="tel"
                 id="customer-phone-input"
-                placeholder="مثال: 01012345678 ثم اضغط Enter"
+                placeholder="مثال: 01012345678 ثم Enter أو مسطرة"
                 required
               />
             </div>
@@ -1342,8 +529,7 @@
       if (parts.length === 1) {
         return parts[0].slice(0, 2);
       }
-      const firstLetters = parts.slice(0, 3).map((p) => p[0]).join(" ");
-      return firstLetters;
+      return parts.slice(0, 3).map((p) => p[0]).join(" ");
     }
 
     function isCashPayment(method) {
@@ -1424,6 +610,8 @@
           activeReportTab = "daily";
         }
       }
+      renderCategories();
+      renderMenu();
       renderTables();
     }
 
@@ -1592,7 +780,9 @@
       openOrders[legacyKey] = openOrders["order_takeaway"];
       multiOrderMetaMap[legacyKey] = {
         mode: "takeaway",
-        label: "تيك أواي #1"
+        label: "تيك أواي #1",
+        customerName: "",
+        customerPhone: ""
       };
       delete openOrders["order_takeaway"];
       takeawayCounter = Math.max(takeawayCounter, 2);
@@ -1613,34 +803,48 @@
       return typeof key === "string" && key.startsWith("takeaway_");
     }
 
-    function ensureOrderMeta(key, mode) {
+    function ensureOrderMeta(key, mode = null) {
       if (!key) return null;
+      const inferredMode = mode || (isDeliveryKey(key) ? "delivery" : isTakeawayKey(key) ? "takeaway" : "hall");
       if (!multiOrderMetaMap[key]) {
         const numMatch = String(key).match(/_(\d+)$/);
         const num = numMatch ? numMatch[1] : "1";
-        multiOrderMetaMap[key] = mode === "delivery"
-          ? {
-              mode: "delivery",
-              label: `ديليفري #${num}`,
-              customerName: "",
-              customerPhone: "",
-              customerAddress: "",
-              driverName: "",
-              deliveryFee: 0
-            }
-          : {
-              mode: "takeaway",
-              label: `تيك أواي #${num}`
-            };
+        if (inferredMode === "delivery") {
+          multiOrderMetaMap[key] = {
+            mode: "delivery",
+            label: `ديليفري #${num}`,
+            customerName: "",
+            customerPhone: "",
+            customerAddress: "",
+            driverName: "",
+            deliveryFee: 0
+          };
+        } else if (inferredMode === "takeaway") {
+          multiOrderMetaMap[key] = {
+            mode: "takeaway",
+            label: `تيك أواي #${num}`,
+            customerName: "",
+            customerPhone: ""
+          };
+        } else {
+          multiOrderMetaMap[key] = {
+            mode: "hall",
+            customerName: "",
+            customerPhone: ""
+          };
+        }
+      } else {
+        if (multiOrderMetaMap[key].customerName === undefined) multiOrderMetaMap[key].customerName = "";
+        if (multiOrderMetaMap[key].customerPhone === undefined) multiOrderMetaMap[key].customerPhone = "";
       }
       return multiOrderMetaMap[key];
     }
 
     function createNewMultiOrder(mode) {
+      const cust = getSelectedCustomer();
       if (mode === "delivery") {
         const idNum = deliveryCounter++;
         const key = `delivery_${idNum}`;
-        const cust = getSelectedCustomer();
         multiOrderMetaMap[key] = {
           mode: "delivery",
           label: `ديليفري #${idNum}`,
@@ -1657,7 +861,9 @@
         const key = `takeaway_${idNum}`;
         multiOrderMetaMap[key] = {
           mode: "takeaway",
-          label: `تيك أواي #${idNum}`
+          label: `تيك أواي #${idNum}`,
+          customerName: cust?.name || "",
+          customerPhone: cust?.phone || ""
         };
         openOrders[key] = [];
         return key;
@@ -1775,6 +981,7 @@
     };
 
     function refreshPOSViews() {
+      syncOrderCustomerBoxVisibilityAndInputs();
       renderTables();
       renderModeOpenOrdersSummary();
       renderOrder();
@@ -1819,6 +1026,46 @@
       return null;
     }
 
+    function upsertCustomerFromOrderFields(rawName, rawPhone, rawAddress = "") {
+      const cleanName = String(rawName || "").trim();
+      const cleanPhone = String(rawPhone || "").trim();
+      const cleanAddress = String(rawAddress || "").trim();
+      if (!cleanName && !cleanPhone) return null;
+
+      const nName = normalizeArabic(cleanName);
+      const nPhone = normalizePhone(cleanPhone);
+
+      let existing = null;
+      if (nPhone && nPhone.length >= 4) {
+        existing = customers.find((c) => normalizePhone(c.phone) === nPhone);
+      }
+      if (!existing && nName && nName.length >= 2) {
+        existing = customers.find((c) => normalizeArabic(c.name) === nName);
+      }
+
+      if (existing) {
+        if (cleanName) existing.name = cleanName;
+        if (cleanPhone) existing.phone = cleanPhone;
+        if (cleanAddress) existing.address = cleanAddress;
+        selectedCustomerId = String(existing.id);
+        return existing;
+      }
+
+      if (cleanName && nPhone && nPhone.length >= 4) {
+        const newCust = {
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          name: cleanName,
+          phone: cleanPhone,
+          address: cleanAddress
+        };
+        customers.unshift(newCust);
+        selectedCustomerId = String(newCust.id);
+        return newCust;
+      }
+
+      return null;
+    }
+
     function getOrderDisplayNameForHistory() {
       const cust = getSelectedCustomer();
       if (isDeliveryKey(selectedTableId)) {
@@ -1833,12 +1080,15 @@
       }
       if (isTakeawayKey(selectedTableId)) {
         const meta = ensureOrderMeta(selectedTableId, "takeaway");
+        const name = (meta.customerName || cust?.name || "").trim();
         const base = meta.label || "تيك أواي";
-        return cust ? `${base} - ${cust.name}` : base;
+        return name ? `${base} - ${name}` : base;
       }
       const table = tables.find((t) => t.id === selectedTableId);
+      const hallMeta = typeof selectedTableId === "number" ? ensureOrderMeta(selectedTableId, "hall") : null;
+      const hallCustName = (hallMeta?.customerName || cust?.name || "").trim();
       const baseName = table ? table.name : "صالة";
-      return cust ? `${baseName} - ${cust.name}` : baseName;
+      return hallCustName ? `${baseName} - ${hallCustName}` : baseName;
     }
 
     function recordDeletedItemLog(item, removedQty, reasonLabel = "محذوف") {
@@ -2163,10 +1413,10 @@
     const deliveryView = document.getElementById("delivery-view");
     const takeawayView = document.getElementById("takeaway-view");
 
-    const deliveryDetailsBox = document.getElementById("delivery-details-box");
+    const orderCustomerBox = document.getElementById("order-customer-box");
     const deliveryFeeRow = document.getElementById("delivery-fee-row");
-    const deliveryCustomerNameInput = document.getElementById("delivery-customer-name");
-    const deliveryCustomerPhoneInput = document.getElementById("delivery-customer-phone");
+    const orderCustomerNameInput = document.getElementById("order-customer-name");
+    const orderCustomerPhoneInput = document.getElementById("order-customer-phone");
     const deliveryDriverNameInput = document.getElementById("delivery-driver-name");
     const deliveryCustomerAddressInput = document.getElementById("delivery-customer-address");
     const deliveryFeeInput = document.getElementById("delivery-fee-input");
@@ -2276,17 +1526,10 @@
       deliveryView.classList.toggle("hidden", currentMode !== "delivery");
       takeawayView.classList.toggle("hidden", currentMode !== "takeaway");
 
-      deliveryDetailsBox.classList.toggle("hidden", currentMode !== "delivery");
-      deliveryFeeRow.classList.toggle("hidden", currentMode !== "delivery");
-
       const meta = multiOrderMetaMap[key];
       selectedTableLabel.textContent = currentMode === "delivery"
         ? `🛵 ${meta?.label || "ديليفري"}${meta?.driverName ? ` • ${meta.driverName}` : ""}`
         : `🛍️ ${meta?.label || "تيك أواي"}`;
-
-      if (currentMode === "delivery") {
-        syncDeliveryInputs();
-      }
 
       saveData();
       refreshPOSViews();
@@ -2322,15 +1565,18 @@
             const remaining = Math.max(0, subtotal + (Number(meta.deliveryFee) || 0) - paid);
             const qty = items.reduce((s, i) => s + i.qty, 0);
             const isActive = selectedTableId === key;
+            const displayCustName = (meta.customerName || "").trim() || cust?.name || DEFAULT_CUSTOMER_NAME;
+            const displayCustPhone = (meta.customerPhone || "").trim() || cust?.phone || "-";
+            const displayCustAddr = (meta.customerAddress || "").trim() || cust?.address || "-";
             return `
               <div class="mode-order-summary-row ${isActive ? "active-order" : ""}" onclick="selectMultiOrderKey('${key}', true)">
                 <div>
                   <div>
                     <strong>${meta.label}</strong>
-                    • العميل: <strong>${(meta.customerName || cust?.name || DEFAULT_CUSTOMER_NAME)}</strong>
-                    ${meta.driverName ? `<span style="background:#dbeafe; color:#1d4ed8; padding:2px 8px; border-radius:999px; font-size:0.78rem; margin-right:6px;">🛵 الطيار: ${meta.driverName}</span>` : `<span style="background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:999px; font-size:0.78rem; margin-right:6px;">⚠️ لم يُحدد طيار</span>`}
+                    • العميل: <strong>${displayCustName}</strong>
+                    ${meta.driverName ? `<span class="driver-pill">🛵 الطيار: ${meta.driverName}</span>` : `<span class="driver-warning-pill">⚠️ لم يُحدد طيار</span>`}
                   </div>
-                  <div style="font-size:0.82rem; color:#475569;">📞 ${meta.customerPhone || cust?.phone || "-"} • 📍 ${meta.customerAddress || cust?.address || "-"}</div>
+                  <div style="font-size:0.82rem; color:#475569;">📞 ${displayCustPhone} • 📍 ${displayCustAddr}</div>
                   <div style="font-size:0.82rem; color:#334155; margin-top:2px;">الأصناف: ${qty} • ${items.map((i) => `${i.name} ×${i.qty}`).join("، ")}</div>
                 </div>
                 <div style="text-align:left;">
@@ -2360,10 +1606,12 @@
             const remaining = Math.max(0, subtotal - paid);
             const qty = items.reduce((s, i) => s + i.qty, 0);
             const isActive = selectedTableId === key;
+            const displayCustName = (meta.customerName || "").trim() || cust?.name || DEFAULT_CUSTOMER_NAME;
+            const displayCustPhone = (meta.customerPhone || "").trim() || cust?.phone || "";
             return `
               <div class="mode-order-summary-row ${isActive ? "active-order" : ""}" onclick="selectMultiOrderKey('${key}', true)">
                 <div>
-                  <div><strong>${meta.label}</strong> • العميل: ${cust?.name || DEFAULT_CUSTOMER_NAME}</div>
+                  <div><strong>${meta.label}</strong> • العميل: <strong>${displayCustName}</strong>${displayCustPhone ? ` • 📞 ${displayCustPhone}` : ""}</div>
                   <div style="font-size:0.82rem; color:#334155; margin-top:2px;">الأصناف: ${qty} • ${items.map((i) => `${i.name} ×${i.qty}`).join("، ")}</div>
                 </div>
                 <div style="text-align:left;">
@@ -2399,59 +1647,164 @@
       renderOrder();
     };
 
-    function fillAddCustomerFormOnEnter() {
-      const match = findCustomerByNameOrPhone(customerNameInput.value, customerPhoneInput.value);
-      if (!match) {
-        customerAutofillStatus.textContent = "لم يتم العثور على عميل مطابق بهذا الاسم أو الرقم";
-        customerAutofillStatus.classList.remove("hidden");
-        return;
-      }
+    function fillCustomerFormFromMatch(match) {
+      if (!match) return false;
       customerNameInput.value = match.name;
       customerPhoneInput.value = match.phone;
       customerAddressInput.value = match.address || "";
       selectedCustomerId = String(match.id);
+      syncSelectedCustomerToActiveOrder(match);
       saveData();
       updateSelectedCustomerUI();
       renderCustomers();
+      renderModeOpenOrdersSummary();
       customerAutofillStatus.textContent = `✓ تم تحميل بيانات العميل: ${match.name} (${match.phone})`;
       customerAutofillStatus.classList.remove("hidden");
+      return true;
     }
 
     customerNameInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        fillAddCustomerFormOnEnter();
+      const isTriggerKey = e.key === "Enter" || e.key === " " || e.code === "Space";
+      if (isTriggerKey) {
+        const match = findCustomerByNameOrPhone(customerNameInput.value, customerPhoneInput.value);
+        if (match) {
+          e.preventDefault();
+          fillCustomerFormFromMatch(match);
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          customerAutofillStatus.textContent = "لم يتم العثور على عميل مطابق بهذا الاسم أو الرقم";
+          customerAutofillStatus.classList.remove("hidden");
+        }
       }
     });
 
     customerPhoneInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        fillAddCustomerFormOnEnter();
+      const isTriggerKey = e.key === "Enter" || e.key === " " || e.code === "Space";
+      if (isTriggerKey) {
+        const match = findCustomerByNameOrPhone(customerNameInput.value, customerPhoneInput.value);
+        if (match) {
+          e.preventDefault();
+          fillCustomerFormFromMatch(match);
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          customerAutofillStatus.textContent = "لم يتم العثور على عميل مطابق بهذا الاسم أو الرقم";
+          customerAutofillStatus.classList.remove("hidden");
+        }
       }
     });
 
-    window.handleDeliveryEnterFill = function(event, sourceField) {
-      if (event.key !== "Enter" || !isDeliveryKey(selectedTableId)) return;
-      event.preventDefault();
-      const meta = ensureOrderMeta(selectedTableId, "delivery");
-      const match = findCustomerByNameOrPhone(
-        sourceField === "name" ? deliveryCustomerNameInput.value : deliveryCustomerNameInput.value,
-        sourceField === "phone" ? deliveryCustomerPhoneInput.value : deliveryCustomerPhoneInput.value
-      );
-      if (match) {
-        selectedCustomerId = String(match.id);
-        deliveryCustomerNameInput.value = match.name;
-        deliveryCustomerPhoneInput.value = match.phone;
+    function fillOrderCustomerFromMatch(match) {
+      if (!match || !selectedTableId) return false;
+      const meta = ensureOrderMeta(selectedTableId);
+      selectedCustomerId = String(match.id);
+      orderCustomerNameInput.value = match.name;
+      orderCustomerPhoneInput.value = match.phone;
+      meta.customerName = match.name;
+      meta.customerPhone = match.phone;
+
+      if (isDeliveryKey(selectedTableId)) {
         deliveryCustomerAddressInput.value = match.address || "";
-        meta.customerName = match.name;
-        meta.customerPhone = match.phone;
         meta.customerAddress = match.address || "";
-        updateSelectedCustomerUI();
-        renderCustomers();
-        saveData();
-        renderModeOpenOrdersSummary();
       }
+
+      updateSelectedCustomerUI();
+      renderCustomers();
+      saveData();
+      renderModeOpenOrdersSummary();
+      return true;
+    }
+
+    window.handleOrderCustomerKeyDown = function(event, sourceField) {
+      const isTriggerKey = event.key === "Enter" || event.key === " " || event.code === "Space";
+      if (!isTriggerKey || !selectedTableId) return;
+
+      const match = findCustomerByNameOrPhone(
+        orderCustomerNameInput.value,
+        orderCustomerPhoneInput.value
+      );
+
+      if (match) {
+        event.preventDefault();
+        fillOrderCustomerFromMatch(match);
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        const saved = upsertCustomerFromOrderFields(
+          orderCustomerNameInput.value,
+          orderCustomerPhoneInput.value,
+          isDeliveryKey(selectedTableId) ? deliveryCustomerAddressInput.value : ""
+        );
+        if (saved) {
+          saveData();
+          updateSelectedCustomerUI();
+          renderCustomers();
+          renderModeOpenOrdersSummary();
+        }
+      }
+    };
+
+    function syncSelectedCustomerToActiveOrder(cust) {
+      if (!cust || !selectedTableId) return;
+      const meta = ensureOrderMeta(selectedTableId);
+      meta.customerName = cust.name || "";
+      meta.customerPhone = cust.phone || "";
+      if (isDeliveryKey(selectedTableId)) {
+        meta.customerAddress = cust.address || "";
+      }
+      syncOrderCustomerBoxVisibilityAndInputs();
+    }
+
+    function syncOrderCustomerBoxVisibilityAndInputs() {
+      if (!selectedTableId) {
+        orderCustomerBox.classList.add("hidden");
+        deliveryFeeRow.classList.add("hidden");
+        return;
+      }
+
+      const isDeliv = isDeliveryKey(selectedTableId);
+      orderCustomerBox.classList.remove("hidden");
+      deliveryFeeRow.classList.toggle("hidden", !isDeliv);
+
+      document.querySelectorAll(".delivery-only-field").forEach((el) => {
+        el.classList.toggle("hidden", !isDeliv);
+      });
+
+      const meta = ensureOrderMeta(selectedTableId);
+      const cust = getSelectedCustomer();
+      orderCustomerNameInput.value = (meta?.customerName ?? cust?.name ?? "");
+      orderCustomerPhoneInput.value = (meta?.customerPhone ?? cust?.phone ?? "");
+
+      if (isDeliv) {
+        deliveryDriverNameInput.value = meta?.driverName || "";
+        deliveryCustomerAddressInput.value = (meta?.customerAddress ?? cust?.address ?? "");
+        deliveryFeeInput.value = meta?.deliveryFee || 0;
+      }
+    }
+
+    window.updateOrderCustomerMeta = function() {
+      if (!selectedTableId) return;
+      const isDeliv = isDeliveryKey(selectedTableId);
+      const meta = ensureOrderMeta(selectedTableId);
+
+      const rawName = orderCustomerNameInput.value;
+      const rawPhone = orderCustomerPhoneInput.value;
+      const rawAddr = isDeliv ? deliveryCustomerAddressInput.value : "";
+
+      meta.customerName = rawName;
+      meta.customerPhone = rawPhone;
+
+      if (isDeliv) {
+        meta.driverName = deliveryDriverNameInput.value;
+        meta.customerAddress = rawAddr;
+        meta.deliveryFee = Math.max(0, Number(deliveryFeeInput.value) || 0);
+        selectedTableLabel.textContent = `🛵 ${meta.label || "ديليفري"}${meta.driverName ? ` • ${meta.driverName}` : ""}`;
+      }
+
+      upsertCustomerFromOrderFields(rawName, rawPhone, rawAddr);
+      saveData();
+      updateSelectedCustomerUI();
+      renderCustomers();
+      renderModeOpenOrdersSummary();
+      renderOrderTotalsOnly();
     };
 
     const customerModeModal = document.getElementById("customer-mode-modal");
@@ -2500,6 +1853,10 @@
 
       if (chosenMode === "takeaway") {
         const newKey = createNewMultiOrder("takeaway");
+        if (cust) {
+          multiOrderMetaMap[newKey].customerName = cust.name;
+          multiOrderMetaMap[newKey].customerPhone = cust.phone;
+        }
         saveData();
         selectMultiOrderKey(newKey, true);
         return;
@@ -2548,13 +1905,13 @@
     function renderReceiptCustomerBlock(customerObj, driverName = "") {
       const name = (customerObj?.name || "").trim() || DEFAULT_CUSTOMER_NAME;
       const phone = (customerObj?.phone || "").trim() || "-";
-      const address = (customerObj?.address || "").trim() || "-";
+      const address = (customerObj?.address || "").trim() || "";
       return `
         <div class="receipt-line"></div>
         <div style="font-size:0.84rem;">
           <div>العميل: <strong>${name}</strong></div>
-          <div>الموبايل: ${phone}</div>
-          <div>العنوان: ${address}</div>
+          ${phone !== "-" ? `<div>الموبايل: ${phone}</div>` : ""}
+          ${address ? `<div>العنوان: ${address}</div>` : ""}
           ${driverName ? `<div>🛵 الدليفري: <strong>${driverName}</strong></div>` : ""}
         </div>
       `;
@@ -2562,24 +1919,26 @@
 
     function getActiveReceiptCustomerObject() {
       const cust = getSelectedCustomer();
-      if (isDeliveryKey(selectedTableId)) {
-        const meta = ensureOrderMeta(selectedTableId, "delivery");
-        const name = (meta.customerName || cust?.name || "").trim() || DEFAULT_CUSTOMER_NAME;
-        const phone = (meta.customerPhone || cust?.phone || "").trim() || "-";
-        const address = (meta.customerAddress || cust?.address || "").trim() || "-";
+      if (selectedTableId) {
+        const meta = ensureOrderMeta(selectedTableId);
+        const name = (meta?.customerName || cust?.name || "").trim() || DEFAULT_CUSTOMER_NAME;
+        const phone = (meta?.customerPhone || cust?.phone || "").trim() || "-";
+        const address = isDeliveryKey(selectedTableId)
+          ? ((meta?.customerAddress || cust?.address || "").trim() || "-")
+          : ((cust?.address || "").trim() || "");
         return { name, phone, address };
       }
       if (cust) {
         return {
           name: (cust.name || "").trim() || DEFAULT_CUSTOMER_NAME,
           phone: (cust.phone || "").trim() || "-",
-          address: (cust.address || "").trim() || "-"
+          address: (cust.address || "").trim() || ""
         };
       }
       return {
         name: DEFAULT_CUSTOMER_NAME,
         phone: "-",
-        address: "-"
+        address: ""
       };
     }
 
@@ -2830,7 +2189,7 @@
       selectedCustomerBanner.innerHTML = `
         <div class="active-customer-pill">
           <span>👤 العميل: <strong>${cust.name}</strong> • 📞 ${cust.phone}</span>
-          <button type="button" onclick="clearSelectedCustomer()" style="background:none; border:none; color:#1d4ed8; font-weight:700; cursor:pointer;">✕</button>
+          <button type="button" onclick="clearSelectedCustomer()" class="pill-clear-btn">✕</button>
         </div>
       `;
     }
@@ -2841,6 +2200,7 @@
       saveData();
       updateSelectedCustomerUI();
       renderCustomers();
+      renderModeOpenOrdersSummary();
     };
 
     window.deleteCustomer = function(event, customerId) {
@@ -2855,6 +2215,7 @@
         saveData();
         updateSelectedCustomerUI();
         renderCustomers();
+        renderModeOpenOrdersSummary();
       }
     };
 
@@ -2931,7 +2292,7 @@
                 </div>
               </div>
               <div class="customer-card-actions">
-                <span style="font-size:0.78rem; color:#2563eb; font-weight:600;">اختر: صالة / ديليفري / تيك أواي</span>
+                <span class="customer-mode-hint">اختر: صالة / ديليفري / تيك أواي</span>
                 <button type="button" class="btn-danger" style="padding:3px 8px; font-size:0.75rem;" onclick="deleteCustomer(event, ${c.id})">حذف</button>
               </div>
             </div>
@@ -2939,30 +2300,6 @@
         })
         .join("");
     }
-
-    function syncDeliveryInputs() {
-      if (!isDeliveryKey(selectedTableId)) return;
-      const meta = ensureOrderMeta(selectedTableId, "delivery");
-      deliveryCustomerNameInput.value = meta.customerName || "";
-      deliveryCustomerPhoneInput.value = meta.customerPhone || "";
-      deliveryDriverNameInput.value = meta.driverName || "";
-      deliveryCustomerAddressInput.value = meta.customerAddress || "";
-      deliveryFeeInput.value = meta.deliveryFee || 0;
-    }
-
-    window.updateDeliveryMeta = function() {
-      if (!isDeliveryKey(selectedTableId)) return;
-      const meta = ensureOrderMeta(selectedTableId, "delivery");
-      meta.customerName = deliveryCustomerNameInput.value;
-      meta.customerPhone = deliveryCustomerPhoneInput.value;
-      meta.driverName = deliveryDriverNameInput.value;
-      meta.customerAddress = deliveryCustomerAddressInput.value;
-      meta.deliveryFee = Math.max(0, Number(deliveryFeeInput.value) || 0);
-      selectedTableLabel.textContent = `🛵 ${meta.label || "ديليفري"}${meta.driverName ? ` • ${meta.driverName}` : ""}`;
-      saveData();
-      renderModeOpenOrdersSummary();
-      renderOrderTotalsOnly();
-    };
 
     function setMode(mode) {
       currentMode = mode;
@@ -2976,9 +2313,6 @@
       hallView.classList.toggle("hidden", mode !== "hall");
       deliveryView.classList.toggle("hidden", mode !== "delivery");
       takeawayView.classList.toggle("hidden", mode !== "takeaway");
-
-      deliveryDetailsBox.classList.toggle("hidden", mode !== "delivery");
-      deliveryFeeRow.classList.toggle("hidden", mode !== "delivery");
 
       if (mode === "hall") {
         if (typeof selectedTableId === "string") {
@@ -2994,7 +2328,6 @@
         selectedTableId = activeKey;
         const meta = ensureOrderMeta(activeKey, "delivery");
         selectedTableLabel.textContent = `🛵 ${meta.label || "ديليفري"}${meta.driverName ? ` • ${meta.driverName}` : ""}`;
-        syncDeliveryInputs();
       } else if (mode === "takeaway") {
         const existingKeys = getKeysForMode("takeaway");
         const activeKey = isTakeawayKey(selectedTableId)
@@ -3164,6 +2497,15 @@
         openOrders[targetId].push({ ...item });
       });
 
+      if (multiOrderMetaMap[selectedTableId]) {
+        multiOrderMetaMap[targetId] = {
+          ...(multiOrderMetaMap[targetId] || {}),
+          ...multiOrderMetaMap[selectedTableId],
+          mode: "hall"
+        };
+        delete multiOrderMetaMap[selectedTableId];
+      }
+
       if (partialPaymentsMap[selectedTableId]) {
         const existingPaid = getOrderPaidAmount(targetId);
         partialPaymentsMap[targetId] = {
@@ -3226,6 +2568,7 @@
         delete openOrders[selectedTableId];
         delete checkRequestedOrders[selectedTableId];
         delete partialPaymentsMap[selectedTableId];
+        delete multiOrderMetaMap[selectedTableId];
         const sourceTable = tables.find((t) => t.id === selectedTableId);
         if (sourceTable) sourceTable.status = "free";
       } else if (!isOrderCheckRequested(selectedTableId)) {
@@ -3256,10 +2599,9 @@
       hallView.classList.remove("hidden");
       deliveryView.classList.add("hidden");
       takeawayView.classList.add("hidden");
-      deliveryDetailsBox.classList.add("hidden");
-      deliveryFeeRow.classList.add("hidden");
 
       selectedTableId = tableId;
+      ensureOrderMeta(tableId, "hall");
       activeOrderItemIndex = null;
       discountInput.value = 0;
       lastConfirmedDiscountPercent = 0;
@@ -3303,6 +2645,53 @@
       renderMenu();
     };
 
+    window.renameCategory = function(event, oldCat) {
+      event.stopPropagation();
+      if (!requireAdmin()) return;
+      const nextName = prompt("تعديل اسم القسم:", oldCat);
+      if (!nextName || !nextName.trim()) return;
+      const cleanNext = nextName.trim();
+      if (normalizeArabic(cleanNext) === normalizeArabic(oldCat)) return;
+
+      customCategories = customCategories.map((c) => (c === oldCat ? cleanNext : c));
+      if (!customCategories.some((c) => normalizeArabic(c) === normalizeArabic(cleanNext))) {
+        customCategories.push(cleanNext);
+      }
+      menuItems.forEach((item) => {
+        if (item.category === oldCat) item.category = cleanNext;
+      });
+      if (activeCategory === oldCat) activeCategory = cleanNext;
+
+      saveData();
+      syncCategorySuggestions();
+      renderCategories();
+      renderMenu();
+    };
+
+    window.deleteCategory = function(event, catName) {
+      event.stopPropagation();
+      if (!requireAdmin()) return;
+      const affectedItems = menuItems.filter((item) => item.category === catName);
+      const confirmMsg = affectedItems.length > 0
+        ? `حذف القسم "${catName}" ونقل ${affectedItems.length} صنف إلى قسم "عام"؟`
+        : `حذف القسم "${catName}"؟`;
+      if (!confirm(confirmMsg)) return;
+
+      if (affectedItems.length > 0) {
+        if (!customCategories.includes("عام")) customCategories.push("عام");
+        menuItems.forEach((item) => {
+          if (item.category === catName) item.category = "عام";
+        });
+      }
+      customCategories = customCategories.filter((c) => c !== catName);
+      if (activeCategory === catName) activeCategory = "الكل";
+
+      saveData();
+      syncCategorySuggestions();
+      renderCategories();
+      renderMenu();
+    };
+
     function renderCategories() {
       const categories = getAllCategoriesList();
       if (!categories.includes(activeCategory)) {
@@ -3310,7 +2699,11 @@
       }
       categoriesBar.innerHTML = "";
       categories.forEach((cat) => {
+        const wrap = document.createElement("div");
+        wrap.className = "cat-chip-wrap";
+
         const btn = document.createElement("button");
+        btn.type = "button";
         btn.className = `cat-btn ${activeCategory === cat ? "active" : ""}`;
         btn.textContent = cat;
         btn.onclick = () => {
@@ -3318,7 +2711,29 @@
           renderCategories();
           renderMenu();
         };
-        categoriesBar.appendChild(btn);
+        wrap.appendChild(btn);
+
+        if (cat !== "الكل" && isAdmin() && isEditMode) {
+          const safeCat = String(cat).replace(/'/g, "\\'");
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "cat-action-btn";
+          editBtn.title = "تعديل القسم";
+          editBtn.textContent = "✏️";
+          editBtn.onclick = (e) => window.renameCategory(e, safeCat);
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "cat-action-btn del";
+          delBtn.title = "حذف القسم";
+          delBtn.textContent = "✕";
+          delBtn.onclick = (e) => window.deleteCategory(e, safeCat);
+
+          wrap.appendChild(editBtn);
+          wrap.appendChild(delBtn);
+        }
+
+        categoriesBar.appendChild(wrap);
       });
     }
 
@@ -3328,6 +2743,7 @@
       isEditMode = !isEditMode;
       editModeBtn.textContent = isEditMode ? "✅ إنهاء" : "✏️ تعديل الأسعار";
       editModeBtn.className = isEditMode ? "btn-success admin-only-item" : "btn-secondary admin-only-item";
+      renderCategories();
       renderMenu();
     };
 
@@ -3576,10 +2992,7 @@
         const isSelectedForNote = activeOrderItemIndex === index;
 
         const row = document.createElement("div");
-        row.className = `order-row ${isItemPrepared ? "prepared-item" : ""}`;
-        if (isSelectedForNote) {
-          row.style.borderColor = "#2563eb";
-        }
+        row.className = `order-row ${isItemPrepared ? "prepared-item" : ""} ${isSelectedForNote ? "selected-note-row" : ""}`;
         row.onclick = () => {
           activeOrderItemIndex = index;
         };
@@ -3920,13 +3333,12 @@
       delete openOrders[closedKey];
       delete partialPaymentsMap[closedKey];
       delete checkRequestedOrders[closedKey];
+      delete multiOrderMetaMap[closedKey];
 
       if (typeof closedKey === "string") {
-        delete multiOrderMetaMap[closedKey];
         if (isDeliveryKey(closedKey)) {
           const remainingDeliv = getKeysForMode("delivery");
           selectedTableId = remainingDeliv[0] || createNewMultiOrder("delivery");
-          syncDeliveryInputs();
         } else if (isTakeawayKey(closedKey)) {
           const remainingTake = getKeysForMode("takeaway");
           selectedTableId = remainingTake[0] || createNewMultiOrder("takeaway");
@@ -4084,6 +3496,14 @@
       if (isAdmin()) return shiftHistory;
       const cashierName = currentUser?.name || "";
       return shiftHistory.filter((s) => s.startedBy === cashierName || s.closedBy === cashierName);
+    }
+
+    function getTodayScopedExpenses() {
+      const todayKey = getTodayKey();
+      const todayAll = expensesList.filter((ex) => ex.dateKey === todayKey);
+      if (isAdmin()) return todayAll;
+      const cashierName = currentUser?.name || "";
+      return todayAll.filter((ex) => ex.createdBy === cashierName);
     }
 
     function getScopedExpenses() {
@@ -4477,10 +3897,14 @@
       const isMonthly = periodType === "monthly";
       if (isMonthly && !requireAdmin()) return "";
       const bills = isMonthly ? getMonthBills() : getScopedDailyBills();
+      const todayExpenses = !isMonthly ? getTodayScopedExpenses() : [];
+      const expensesTotal = todayExpenses.reduce((s, ex) => s + (Number(ex.amount) || 0), 0);
+
       const cashTotal = bills.filter((b) => isCashPayment(b.payMethod)).reduce((s, b) => s + b.total, 0);
       const walletTotal = bills.filter((b) => normalizePaymentMethodLabel(b.payMethod) === PAYMENT_METHODS.WALLET).reduce((s, b) => s + b.total, 0);
       const visaTotal = bills.filter((b) => normalizePaymentMethodLabel(b.payMethod) === PAYMENT_METHODS.VISA).reduce((s, b) => s + b.total, 0);
       const grandTotal = cashTotal + walletTotal + visaTotal;
+      const netDayTotal = grandTotal - expensesTotal;
       const totalDiscounts = bills.reduce((s, b) => s + (b.discount || 0), 0);
       const totalDeliveryFees = bills.reduce((s, b) => s + (b.deliveryFee || 0), 0);
       const timeNow = getTimeNowAr();
@@ -4502,8 +3926,15 @@
           <div class="receipt-row"><span>💵 نقدي:</span><strong>${formatMoney(cashTotal)} ج.م</strong></div>
           <div class="receipt-row"><span>📱 محفظة CASH / إنستاباي:</span><strong>${formatMoney(walletTotal)} ج.م</strong></div>
           <div class="receipt-row"><span>💳 فيزا:</span><strong>${formatMoney(visaTotal)} ج.م</strong></div>
+          <div class="receipt-row"><span>إجمالي المبيعات:</span><strong>${formatMoney(grandTotal)} ج.م</strong></div>
+          ${!isMonthly ? `
+            <div class="receipt-row"><span>💸 المصروفات:</span><strong>-${formatMoney(expensesTotal)} ج.م</strong></div>
+            ${todayExpenses.map((ex) => `
+              <div class="receipt-note">• ${ex.title}: ${formatMoney(ex.amount)} ج.م (${normalizePaymentMethodLabel(ex.payMethod)})</div>
+            `).join("")}
+          ` : ""}
           <div class="receipt-total-box">
-            <div class="receipt-row" style="font-size:1rem;"><strong>الإجمالي:</strong><strong>${formatMoney(grandTotal)} ج.م</strong></div>
+            <div class="receipt-row" style="font-size:1rem;"><strong>${!isMonthly ? "الصافي بعد المصروفات:" : "الإجمالي:"}</strong><strong>${formatMoney(!isMonthly ? netDayTotal : grandTotal)} ج.م</strong></div>
           </div>
         </div>
       `;
@@ -4562,13 +3993,12 @@
         delete openOrders[closedKey];
         delete partialPaymentsMap[closedKey];
         delete checkRequestedOrders[closedKey];
+        delete multiOrderMetaMap[closedKey];
 
         if (typeof closedKey === "string") {
-          delete multiOrderMetaMap[closedKey];
           if (isDeliveryKey(closedKey)) {
             const remainingDeliv = getKeysForMode("delivery");
             selectedTableId = remainingDeliv[0] || createNewMultiOrder("delivery");
-            syncDeliveryInputs();
           } else if (isTakeawayKey(closedKey)) {
             const remainingTake = getKeysForMode("takeaway");
             selectedTableId = remainingTake[0] || createNewMultiOrder("takeaway");
@@ -4771,7 +4201,7 @@
               const myExp = getScopedExpenses().filter((e) => isCashPayment(e.payMethod)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
               const expected = Math.max(0, (Number(activeShiftInfo.openingCash) || 0) + myCash - myExp);
               return `
-                <div class="history-item" style="border-color:#2563eb; background:#eff6ff;">
+                <div class="history-item open-shift-card">
                   <div>
                     <strong>${activeShiftInfo.dateKey || getTodayKey()}</strong> (${activeShiftInfo.startedAt || "-"} → جاري الآن) • <span class="month-status-badge month-status-open">🟢 شيفت مفتوح</span>
                     <div style="font-size:0.8rem; color:#334155; margin-top:3px;">
@@ -4939,6 +4369,8 @@
 
       const currentMonthKey = getCurrentMonthKey();
       const bills = isMonthly ? getMonthBills(currentMonthKey) : getScopedDailyBills();
+      const todayExpenses = !isMonthly ? getTodayScopedExpenses() : [];
+      const expensesTotal = todayExpenses.reduce((s, x) => s + (Number(x.amount) || 0), 0);
 
       reportModalTitle.textContent = isMonthly
         ? `🗓️ ${formatMonthArabicTitle(currentMonthKey)}`
@@ -4949,16 +4381,27 @@
       const cashTotal = bills.filter((b) => isCashPayment(b.payMethod)).reduce((s, b) => s + b.total, 0);
       const walletTotal = bills.filter((b) => normalizePaymentMethodLabel(b.payMethod) === PAYMENT_METHODS.WALLET).reduce((s, b) => s + b.total, 0);
       const visaTotal = bills.filter((b) => normalizePaymentMethodLabel(b.payMethod) === PAYMENT_METHODS.VISA).reduce((s, b) => s + b.total, 0);
+      const salesSum = cashTotal + walletTotal + visaTotal;
+      const netDaySum = salesSum - expensesTotal;
 
-      document.getElementById("shift-summary").innerHTML = `
-        <div><small>الإجمالي</small><br/><strong>${formatMoney(cashTotal + walletTotal + visaTotal)} ج.م</strong></div>
-        <div><small>💵 نقدي</small><br/><strong>${formatMoney(cashTotal)} ج.م</strong></div>
-        <div><small>📱 محفظة CASH / إنستاباي</small><br/><strong>${formatMoney(walletTotal)} ج.م</strong></div>
-        <div><small>💳 فيزا</small><br/><strong>${formatMoney(visaTotal)} ج.م</strong></div>
-      `;
+      document.getElementById("shift-summary").innerHTML = !isMonthly
+        ? `
+          <div><small>إجمالي المبيعات</small><br/><strong>${formatMoney(salesSum)} ج.م</strong></div>
+          <div><small>💸 المصروفات</small><br/><strong style="color:#dc2626;">-${formatMoney(expensesTotal)} ج.م</strong></div>
+          <div><small>الصافي بعد المصروفات</small><br/><strong style="color:#15803d;">${formatMoney(netDaySum)} ج.م</strong></div>
+          <div><small>💵 نقدي</small><br/><strong>${formatMoney(cashTotal)} ج.م</strong></div>
+          <div><small>📱 محفظة CASH / إنستاباي</small><br/><strong>${formatMoney(walletTotal)} ج.م</strong></div>
+          <div><small>💳 فيزا</small><br/><strong>${formatMoney(visaTotal)} ج.م</strong></div>
+        `
+        : `
+          <div><small>الإجمالي</small><br/><strong>${formatMoney(salesSum)} ج.م</strong></div>
+          <div><small>💵 نقدي</small><br/><strong>${formatMoney(cashTotal)} ج.م</strong></div>
+          <div><small>📱 محفظة CASH / إنستاباي</small><br/><strong>${formatMoney(walletTotal)} ج.م</strong></div>
+          <div><small>💳 فيزا</small><br/><strong>${formatMoney(visaTotal)} ج.م</strong></div>
+        `;
 
       const list = document.getElementById("history-list");
-      list.innerHTML = bills.length === 0
+      const billsHtml = bills.length === 0
         ? `<p class="empty-msg">لا توجد فواتير</p>`
         : bills.map((b) => `
             <div class="history-item">
@@ -4974,6 +4417,32 @@
               </div>
             </div>
           `).join("");
+
+      const dailyExpensesSectionHtml = !isMonthly
+        ? `
+          <div style="margin-top:12px; padding-top:10px; border-top:1.5px dashed #cbd5e1;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong>💸 مصروفات اليوم (${todayExpenses.length})</strong>
+              <strong style="color:#dc2626;">-${formatMoney(expensesTotal)} ج.م</strong>
+            </div>
+            ${todayExpenses.length === 0
+              ? `<p class="empty-msg" style="padding:8px;">لا توجد مصروفات مسجلة اليوم</p>`
+              : todayExpenses.map((ex) => `
+                  <div class="history-item">
+                    <div>
+                      <strong>${ex.title}</strong> • <small>${normalizePaymentMethodLabel(ex.payMethod)} (${ex.createdAt || ""})</small>
+                      <div style="font-size:0.78rem; color:#64748b;">بواسطة: ${getUserInitials(ex.createdBy || "-")}</div>
+                    </div>
+                    <div style="text-align:left;">
+                      <strong style="color:#dc2626;">-${formatMoney(ex.amount || 0)} ج.م</strong>
+                    </div>
+                  </div>
+                `).join("")}
+          </div>
+        `
+        : "";
+
+      list.innerHTML = `${billsHtml}${dailyExpensesSectionHtml}`;
     }
 
     document.getElementById("open-history-btn").onclick = () => {
