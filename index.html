@@ -198,7 +198,7 @@
 
       <div class="customer-field" style="text-align:right;">
         <label for="shift-opening-cash-input">رصيد بداية الشيفت (ج.م)</label>
-        <input type="number" id="shift-opening-cash-input" value="0" min="0" step="any" />
+        <input type="number" id="shift-opening-cash-input" inputmode="decimal" value="0" min="0" step="any" />
       </div>
 
       <button type="button" id="confirm-start-shift-btn" class="btn-success" style="width:100%; padding:10px; font-size:0.95rem;">
@@ -217,7 +217,7 @@
       <div id="close-shift-summary-grid" class="shift-close-grid"></div>
       <div class="customer-field" style="text-align:right;">
         <label for="shift-counted-cash-input">الرصيد الفعلي الموجود في الدرج الآن (ج.م)</label>
-        <input type="number" id="shift-counted-cash-input" value="0" min="0" step="any" />
+        <input type="number" id="shift-counted-cash-input" inputmode="decimal" value="0" min="0" step="any" />
       </div>
       <div id="shift-cash-diff-display" class="shift-diff-banner">الفرق: 0 ج.م (مطابق)</div>
       <button type="button" id="confirm-close-shift-btn" class="btn-danger" style="width:100%; padding:10px; font-size:0.95rem;">
@@ -2462,7 +2462,6 @@
       closedBillSearchInput.value = "";
       renderClosedBillsSearch();
       closedBillsSearchModal.classList.remove("hidden");
-      closedBillSearchInput.focus();
     };
 
     document.getElementById("close-closed-bills-search-btn").onclick = () => {
@@ -4979,7 +4978,6 @@
       shiftCountedCashInput.value = expectedCash;
       updateShiftCloseDiffUI();
       closeShiftModal.classList.remove("hidden");
-      shiftCountedCashInput.focus();
     };
 
     window.addEventListener("beforeunload", (e) => {
