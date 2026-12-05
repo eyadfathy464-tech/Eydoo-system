@@ -74,49 +74,20 @@
       font-weight: 700;
       color: #0f172a;
     }
-    .shift-close-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .shift-status-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 12px;
-    }
-    .shift-close-stat {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
+      padding: 8px 12px;
+      margin-bottom: 10px;
       border-radius: 10px;
-      padding: 8px 10px;
-    }
-    .shift-close-stat small {
-      color: #64748b;
-      font-size: 0.76rem;
-    }
-    .shift-close-stat strong {
-      display: block;
-      font-size: 0.96rem;
-      color: #0f172a;
-      margin-top: 2px;
-    }
-    .shift-diff-banner {
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-weight: 800;
-      font-size: 0.9rem;
-      margin: 10px 0;
-      text-align: center;
-      background: #f1f5f9;
-      color: #0f172a;
-    }
-    .shift-diff-banner.match {
-      background: #dcfce7;
-      color: #166534;
-    }
-    .shift-diff-banner.over {
-      background: #dbeafe;
-      color: #1e40af;
-    }
-    .shift-diff-banner.short {
-      background: #fee2e2;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
       color: #991b1b;
+      font-size: 0.85rem;
+      font-weight: 700;
     }
     @media print {
       @page {
@@ -189,9 +160,12 @@
     </div>
   </div>
 
-  <!-- واجهة بدء الشيفت بعد تسجيل الدخول -->
+  <!-- واجهة بدء الشيفت عند الطلب -->
   <div id="start-shift-modal" class="modal hidden">
     <div class="modal-content shift-start-box">
+      <div style="display:flex; justify-content:flex-end;">
+        <button type="button" id="close-start-shift-btn" class="btn-secondary" style="padding:4px 10px;">✕</button>
+      </div>
       <img src="icon-192.png" alt="POS- E Y A D Logo" class="brand-logo-img" onerror="this.src='icon-512.png'" />
       <h2 style="margin-bottom:6px;">⏱️ بدء شيفت</h2>
       <p id="shift-user-welcome" style="font-size:0.88rem; color:#475569; margin-bottom:12px;"></p>
@@ -203,25 +177,6 @@
 
       <button type="button" id="confirm-start-shift-btn" class="btn-success" style="width:100%; padding:10px; font-size:0.95rem;">
         🚀 بدء الشيفت الآن
-      </button>
-    </div>
-  </div>
-
-  <!-- نافذة ملخص وإغلاق الشيفت -->
-  <div id="close-shift-modal" class="modal hidden">
-    <div class="modal-content shift-start-box" style="max-width:440px;">
-      <div class="panel-header">
-        <h2 style="margin:0;">🔒 إغلاق الشيفت وتسوية الدرج</h2>
-        <button type="button" id="cancel-close-shift-btn" class="btn-danger">✕</button>
-      </div>
-      <div id="close-shift-summary-grid" class="shift-close-grid"></div>
-      <div class="customer-field" style="text-align:right;">
-        <label for="shift-counted-cash-input">الرصيد الفعلي الموجود في الدرج الآن (ج.م)</label>
-        <input type="number" id="shift-counted-cash-input" inputmode="decimal" value="0" min="0" step="any" />
-      </div>
-      <div id="shift-cash-diff-display" class="shift-diff-banner">الفرق: 0 ج.م (مطابق)</div>
-      <button type="button" id="confirm-close-shift-btn" class="btn-danger" style="width:100%; padding:10px; font-size:0.95rem;">
-        ✅ تأكيد إغلاق الشيفت
       </button>
     </div>
   </div>
@@ -274,7 +229,15 @@
     <section id="screen-tables" class="panel tables-full-panel">
       <div class="panel-header">
         <h2>الترابيزات</h2>
-        <button id="add-table-btn" class="btn-small admin-only-item">+ ترابيزة</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="open-start-shift-tables-btn" class="btn-success hidden">🚀 بدء شيفت جديد</button>
+          <button id="add-table-btn" class="btn-small admin-only-item">+ ترابيزة</button>
+        </div>
+      </div>
+
+      <div id="no-active-shift-banner" class="shift-status-banner hidden">
+        <span>⚠️ لا يوجد شيفت مفتوح حالياً — يمكنك مراجعة التقارير أو بدء شيفت جديد في أي وقت.</span>
+        <button type="button" id="banner-start-shift-btn" class="btn-success" style="padding:5px 12px; font-size:0.82rem;">🚀 بدء شيفت جديد</button>
       </div>
 
       <div class="mode-switcher">
@@ -683,7 +646,8 @@
       </form>
 
       <div id="history-list" class="history-list"></div>
-      <div id="end-shift-footer" style="margin-top:14px; text-align:left;">
+      <div id="end-shift-footer" style="margin-top:14px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <button type="button" id="open-start-shift-report-btn" class="btn-success hidden">🚀 بدء شيفت جديد</button>
         <button id="reset-day-btn" class="btn-danger">إنهاء شيفت</button>
       </div>
     </div>
@@ -838,6 +802,19 @@
       return Boolean(activeShiftInfo && activeShiftInfo.isOpen === true);
     }
 
+    function updateShiftControlsVisibility() {
+      const isOpen = hasOpenShift();
+      const banner = document.getElementById("no-active-shift-banner");
+      const tablesStartBtn = document.getElementById("open-start-shift-tables-btn");
+      const reportStartBtn = document.getElementById("open-start-shift-report-btn");
+      const resetShiftBtn = document.getElementById("reset-day-btn");
+
+      if (banner) banner.classList.toggle("hidden", isOpen || !currentUser);
+      if (tablesStartBtn) tablesStartBtn.classList.toggle("hidden", isOpen || !currentUser);
+      if (reportStartBtn) reportStartBtn.classList.toggle("hidden", isOpen || !currentUser);
+      if (resetShiftBtn) resetShiftBtn.classList.toggle("hidden", !isOpen);
+    }
+
     function isAdmin() {
       return currentUser?.role === "admin";
     }
@@ -864,6 +841,7 @@
           activeReportTab = "daily";
         }
       }
+      updateShiftControlsVisibility();
       renderCategories();
       renderMenu();
       renderTables();
@@ -1049,7 +1027,6 @@
     let activeReportTab = "daily";
     let activeTopScreen = "tables";
     let isPrintingNow = false;
-    let pendingShiftCloseCalc = null;
 
     function isDeliveryKey(key) {
       return typeof key === "string" && key.startsWith("delivery_");
@@ -1164,6 +1141,8 @@
       localStorage.setItem("pos_prep_batch_no", String(prepBatchCounter));
       if (activeShiftInfo && activeShiftInfo.isOpen === true) {
         localStorage.setItem("pos_active_shift", JSON.stringify(activeShiftInfo));
+      } else {
+        localStorage.removeItem("pos_active_shift");
       }
     }
 
@@ -1230,6 +1209,7 @@
       if (data.pos_prep_batch_no !== undefined) prepBatchCounter = Number(data.pos_prep_batch_no) || 0;
 
       saveData();
+      updateShiftControlsVisibility();
       syncCategorySuggestions();
       renderCategories();
       renderMenu();
@@ -1499,19 +1479,14 @@
     const manualLoginBtn = document.getElementById("manual-login-btn");
 
     const startShiftModal = document.getElementById("start-shift-modal");
+    const closeStartShiftBtn = document.getElementById("close-start-shift-btn");
     const shiftUserWelcome = document.getElementById("shift-user-welcome");
     const shiftOpeningCashInput = document.getElementById("shift-opening-cash-input");
     const confirmStartShiftBtn = document.getElementById("confirm-start-shift-btn");
 
-    const closeShiftModal = document.getElementById("close-shift-modal");
-    const closeShiftSummaryGrid = document.getElementById("close-shift-summary-grid");
-    const shiftCountedCashInput = document.getElementById("shift-counted-cash-input");
-    const shiftCashDiffDisplay = document.getElementById("shift-cash-diff-display");
-    const confirmCloseShiftBtn = document.getElementById("confirm-close-shift-btn");
-    const cancelCloseShiftBtn = document.getElementById("cancel-close-shift-btn");
-
     function enterActiveWorkspaceAfterLogin() {
       startShiftModal.classList.add("hidden");
+      updateShiftControlsVisibility();
       setTopScreen("tables");
       renderTables();
       renderModeOpenOrdersSummary();
@@ -1519,18 +1494,27 @@
       renderCustomers();
     }
 
-    function openStartShiftScreen() {
+    function openStartShiftModal() {
+      if (!currentUser) return;
       if (hasOpenShift()) {
-        if (currentUser && activeShiftInfo.startedBy && activeShiftInfo.startedBy !== currentUser.name) {
-          alert(`تنبيه: يوجد شيفت مفتوح حالياً باسم "${activeShiftInfo.startedBy}" منذ الساعة ${activeShiftInfo.startedAt || "-"}.`);
-        }
-        enterActiveWorkspaceAfterLogin();
+        alert(`يوجد شيفت مفتوح حالياً باسم "${activeShiftInfo.startedBy || "-"}" منذ الساعة ${activeShiftInfo.startedAt || "-"}.`);
         return;
       }
-      shiftUserWelcome.textContent = `أهلاً ${currentUser ? getUserInitials(currentUser.name) : ""} • ${getArabicDayAndDateLabel()}`;
+      shiftUserWelcome.textContent = `أهلاً ${getUserInitials(currentUser.name)} • ${getArabicDayAndDateLabel()}`;
       shiftOpeningCashInput.value = 0;
       startShiftModal.classList.remove("hidden");
+      shiftOpeningCashInput.focus();
     }
+
+    closeStartShiftBtn.onclick = () => {
+      startShiftModal.classList.add("hidden");
+    };
+
+    document.getElementById("open-start-shift-tables-btn").onclick = openStartShiftModal;
+    document.getElementById("banner-start-shift-btn").onclick = openStartShiftModal;
+    document.getElementById("open-start-shift-report-btn").onclick = () => {
+      openStartShiftModal();
+    };
 
     confirmStartShiftBtn.onclick = () => {
       const openingCash = Math.max(0, Number(shiftOpeningCashInput.value) || 0);
@@ -1542,7 +1526,11 @@
         dateKey: getTodayKey()
       };
       localStorage.setItem("pos_active_shift", JSON.stringify(activeShiftInfo));
+      updateShiftControlsVisibility();
       enterActiveWorkspaceAfterLogin();
+      if (!historyModal.classList.contains("hidden")) {
+        renderReportsModal();
+      }
     };
 
     function doLogin() {
@@ -1567,7 +1555,7 @@
       currentUserBadge.textContent = getUserInitials(currentUser.name);
       currentUserBadge.title = currentUser.name;
       applyRolePermissions();
-      openStartShiftScreen();
+      enterActiveWorkspaceAfterLogin();
     }
 
     manualLoginBtn.addEventListener("click", doLogin);
@@ -1576,16 +1564,13 @@
     });
 
     document.getElementById("lock-screen-btn").onclick = () => {
-      if (hasOpenShift() && currentUser && activeShiftInfo.startedBy && activeShiftInfo.startedBy !== currentUser.name) {
-        alert(`تنبيه: الشيفت الحالي مفتوح باسم "${activeShiftInfo.startedBy}". سيتم تسجيل خروجك مع بقاء حالة الشيفت.`);
-      }
       currentUser = null;
       currentUserBadge.textContent = "-";
       currentUserBadge.title = "";
       applyRolePermissions();
       settingsBar.classList.add("hidden");
       startShiftModal.classList.add("hidden");
-      closeShiftModal.classList.add("hidden");
+      historyModal.classList.add("hidden");
       const editBtn = document.getElementById("toggle-edit-mode-btn");
       editBtn.textContent = "✏️ تعديل الأسعار";
       editBtn.className = "btn-secondary admin-only-item";
@@ -1725,7 +1710,6 @@
     const printDailyReportBtn = document.getElementById("print-daily-report-btn");
     const closeMonthReportBtn = document.getElementById("close-month-report-btn");
     const modalExportCsvBtn = document.getElementById("modal-export-csv-btn");
-    const endShiftFooter = document.getElementById("end-shift-footer");
 
     const tablesSearchInput = document.getElementById("tables-search-input");
     const clearTablesSearchBtn = document.getElementById("clear-tables-search-btn");
@@ -4044,7 +4028,7 @@
 
       if (activeReportTab === "shifts") {
         const rows = [
-          ["التاريخ", "البداية", "النهاية", "رصيد البداية", "نقدي", "محفظة / فيزا", "مصروفات نقدي", "الإجمالي", "المتوقع بالدرج", "الفعلي بالدرج", "الفرق", "الكاشير"],
+          ["التاريخ", "البداية", "النهاية", "رصيد البداية", "نقدي", "محفظة / فيزا", "مصروفات نقدي", "الإجمالي", "الكاشير"],
           ...getScopedShiftHistory().map((s) => [
             s.dateKey || "",
             s.startedAt || "",
@@ -4054,9 +4038,6 @@
             s.visaTotal || 0,
             s.cashExpenses || 0,
             s.grandTotal || 0,
-            s.expectedCash ?? ((s.openingCash || 0) + (s.cashTotal || 0) - (s.cashExpenses || 0)),
-            s.countedCash ?? "",
-            s.cashDiff ?? 0,
             s.closedBy || ""
           ])
         ];
@@ -4173,7 +4154,7 @@
                   <strong>${s.dateKey || ""} (${s.startedAt || ""} - ${s.endedAt || ""})</strong>
                   <strong>${formatMoney(s.grandTotal || 0)} ج.م</strong>
                 </div>
-                <div class="receipt-meta-sub">بداية: ${formatMoney(s.openingCash || 0)} • نقدي: ${formatMoney(s.cashTotal || 0)} • مصروفات نقدي: ${formatMoney(s.cashExpenses || 0)} • فرق الدرج: ${formatMoney(s.cashDiff || 0)}</div>
+                <div class="receipt-meta-sub">بداية: ${formatMoney(s.openingCash || 0)} • نقدي: ${formatMoney(s.cashTotal || 0)} • مصروفات نقدي: ${formatMoney(s.cashExpenses || 0)}</div>
               </div>
             `).join("")}
           </div>
@@ -4527,6 +4508,7 @@
     function renderReportsModal() {
       if (!currentUser) return;
       populateReportCashierFilter();
+      updateShiftControlsVisibility();
 
       if (!isAdmin() && ["monthly", "yearly", "cancelled", "deleted"].includes(activeReportTab)) {
         activeReportTab = "daily";
@@ -4540,7 +4522,6 @@
       tabCancelledBtn.classList.toggle("active", activeReportTab === "cancelled");
       tabDeletedBtn.classList.toggle("active", activeReportTab === "deleted");
 
-      endShiftFooter.classList.toggle("hidden", activeReportTab !== "daily");
       closeMonthReportBtn.classList.toggle("hidden", !(isAdmin() && activeReportTab === "monthly"));
       addExpenseForm.classList.toggle("hidden", activeReportTab !== "expenses");
       document.getElementById("report-filters-bar").classList.toggle(
@@ -4583,7 +4564,7 @@
 
       if (activeReportTab === "shifts") {
         reportModalTitle.textContent = isAdmin()
-          ? "⏱️ سجل الشيفتات وتسوية الدرج"
+          ? "⏱️ سجل الشيفتات"
           : `⏱️ شيفتي (${getUserInitials(currentUser.name)})`;
 
         const closedScopedShifts = getScopedShiftHistory();
@@ -4593,13 +4574,12 @@
               const myCash = myBills.filter((b) => isCashPayment(b.payMethod)).reduce((s, b) => s + b.total, 0);
               const myVisa = myBills.filter((b) => !isCashPayment(b.payMethod)).reduce((s, b) => s + b.total, 0);
               const myExp = expensesList.filter((e) => e.dateKey === getTodayKey() && e.createdBy === currentUser.name && isCashPayment(e.payMethod)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
-              const expected = Math.max(0, (Number(activeShiftInfo.openingCash) || 0) + myCash - myExp);
               return `
                 <div class="history-item open-shift-card">
                   <div>
                     <strong>${activeShiftInfo.dateKey || getTodayKey()}</strong> (${activeShiftInfo.startedAt || "-"} → جاري الآن) • <span class="month-status-badge month-status-open">🟢 شيفت مفتوح</span>
                     <div style="font-size:0.8rem; color:#334155; margin-top:3px;">
-                      بداية: ${formatMoney(activeShiftInfo.openingCash || 0)} • نقدي: ${formatMoney(myCash)} • مصروفات نقدي: ${formatMoney(myExp)} • المتوقع بالدرج: ${formatMoney(expected)}
+                      بداية: ${formatMoney(activeShiftInfo.openingCash || 0)} • نقدي: ${formatMoney(myCash)} • مصروفات نقدي: ${formatMoney(myExp)}
                     </div>
                   </div>
                   <div style="text-align:left;">
@@ -4611,11 +4591,9 @@
             })()
           : "";
 
-        const totalDiff = closedScopedShifts.reduce((s, x) => s + (Number(x.cashDiff) || 0), 0);
         document.getElementById("shift-summary").innerHTML = isAdmin()
           ? `
             <div><small>عدد الشيفتات</small><br/><strong>${closedScopedShifts.length}</strong></div>
-            <div><small>إجمالي فروق الدرج</small><br/><strong>${formatMoney(totalDiff)} ج.م</strong></div>
           `
           : `
             <div><small>حالة الشيفت</small><br/><strong>${hasOpenShift() && activeShiftInfo.startedBy === currentUser.name ? "مفتوح الآن" : "مغلق"}</strong></div>
@@ -4624,20 +4602,16 @@
 
         const list = document.getElementById("history-list");
         const closedCardsHtml = closedScopedShifts.map((s) => {
-          const diff = Number(s.cashDiff) || 0;
-          const diffText = diff === 0 ? "مطابق" : diff > 0 ? `زيادة +${formatMoney(diff)} ج.م` : `عجز ${formatMoney(diff)} ج.م`;
-          const expectedVal = s.expectedCash ?? ((s.openingCash || 0) + (s.cashTotal || 0) - (s.cashExpenses || 0));
           return `
             <div class="history-item">
               <div>
                 <strong>${s.dateKey || ""}</strong> (${s.startedAt || "-"} → ${s.endedAt || "-"}) • <small>${getUserInitials(s.closedBy || "-")}</small>
                 <div style="font-size:0.8rem; color:#475569; margin-top:3px;">
-                  بداية: ${formatMoney(s.openingCash || 0)} • نقدي: ${formatMoney(s.cashTotal || 0)} • مصروفات نقدي: ${formatMoney(s.cashExpenses || 0)} • المتوقع: ${formatMoney(expectedVal)} • الفعلي: ${formatMoney(s.countedCash ?? 0)}
+                  بداية: ${formatMoney(s.openingCash || 0)} • نقدي: ${formatMoney(s.cashTotal || 0)} • مصروفات نقدي: ${formatMoney(s.cashExpenses || 0)}
                 </div>
               </div>
               <div style="text-align:left;">
-                <strong>${formatMoney(s.grandTotal || 0)} ج.م</strong><br/>
-                <small style="color:${diff < 0 ? "#dc2626" : diff > 0 ? "#15803d" : "#334155"}; font-weight:700;">${diffText}</small>
+                <strong>${formatMoney(s.grandTotal || 0)} ج.م</strong>
               </div>
             </div>
           `;
@@ -4867,77 +4841,19 @@
 
     document.getElementById("close-history-btn").onclick = () => historyModal.classList.add("hidden");
 
-    function updateShiftCloseDiffUI() {
-      if (!pendingShiftCloseCalc) return;
-      const counted = Math.max(0, Number(shiftCountedCashInput.value) || 0);
-      const diff = counted - pendingShiftCloseCalc.expectedCash;
-      shiftCashDiffDisplay.classList.remove("match", "over", "short");
-
-      if (Math.abs(diff) < 0.005) {
-        shiftCashDiffDisplay.classList.add("match");
-        shiftCashDiffDisplay.textContent = "الفرق: 0 ج.م (الدرج مطابق تماماً ✓)";
-      } else if (diff > 0) {
-        shiftCashDiffDisplay.classList.add("over");
-        shiftCashDiffDisplay.textContent = `زيادة في الدرج: +${formatMoney(diff)} ج.م`;
-      } else {
-        shiftCashDiffDisplay.classList.add("short");
-        shiftCashDiffDisplay.textContent = `عجز في الدرج: ${formatMoney(diff)} ج.م`;
-      }
-    }
-
-    shiftCountedCashInput.addEventListener("input", updateShiftCloseDiffUI);
-    cancelCloseShiftBtn.onclick = () => {
-      pendingShiftCloseCalc = null;
-      closeShiftModal.classList.add("hidden");
-    };
-
-    confirmCloseShiftBtn.onclick = () => {
-      if (!currentUser || !pendingShiftCloseCalc) return;
-      const calc = pendingShiftCloseCalc;
-      const countedCash = Math.max(0, Number(shiftCountedCashInput.value) || 0);
-      const cashDiff = countedCash - calc.expectedCash;
-
-      shiftHistory.unshift({
-        id: Date.now(),
-        dateKey: getTodayKey(),
-        monthKey: getCurrentMonthKey(),
-        startedBy: activeShiftInfo?.startedBy || currentUser.name,
-        startedAt: activeShiftInfo?.startedAt || "-",
-        endedAt: getTimeNowAr(),
-        openingCash: calc.openingCash,
-        cashTotal: calc.cashTotal,
-        walletTotal: calc.walletTotal,
-        visaTotal: calc.visaTotal,
-        cashExpenses: calc.cashExpenses,
-        grandTotal: calc.cashTotal + calc.walletTotal + calc.visaTotal,
-        expectedCash: calc.expectedCash,
-        countedCash,
-        cashDiff,
-        billsCount: calc.relevantBills.length,
-        closedBy: currentUser ? currentUser.name : "-"
-      });
-
-      if (isAdmin()) {
-        closedBills = [];
-      } else {
-        closedBills = closedBills.filter((b) => b.cashier !== currentUser.name);
-      }
-
-      activeShiftInfo = null;
-      pendingShiftCloseCalc = null;
-      localStorage.removeItem("pos_active_shift");
-      saveData();
-      closeShiftModal.classList.add("hidden");
-      renderOrder();
-      renderReportsModal();
-      historyModal.classList.add("hidden");
-      openStartShiftScreen();
-    };
-
     document.getElementById("reset-day-btn").onclick = () => {
       if (!currentUser) return;
-      if (hasOpenShift() && activeShiftInfo.startedBy && activeShiftInfo.startedBy !== currentUser.name && !isAdmin()) {
+      if (!hasOpenShift()) {
+        alert("لا يوجد شيفت مفتوح حالياً");
+        updateShiftControlsVisibility();
+        return;
+      }
+      if (activeShiftInfo.startedBy && activeShiftInfo.startedBy !== currentUser.name && !isAdmin()) {
         alert(`هذا الشيفت مفتوح باسم "${activeShiftInfo.startedBy}" منذ ${activeShiftInfo.startedAt || "-"}. لا يمكنك إنهاؤه.`);
+        return;
+      }
+
+      if (!confirm("تأكيد إنهاء الشيفت الحالي؟")) {
         return;
       }
 
@@ -4952,41 +4868,40 @@
       const visaTotal = relevantBills.filter((b) => normalizePaymentMethodLabel(b.payMethod) === PAYMENT_METHODS.VISA).reduce((s, b) => s + b.total, 0);
       const shiftExpenses = getCurrentShiftExpenses(cashierFilterName);
       const cashExpenses = shiftExpenses.filter((e) => isCashPayment(e.payMethod)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
-      const expectedCash = Math.max(0, openingCash + cashTotal - cashExpenses);
 
-      pendingShiftCloseCalc = {
-        relevantBills,
+      shiftHistory.unshift({
+        id: Date.now(),
+        dateKey: getTodayKey(),
+        monthKey: getCurrentMonthKey(),
+        startedBy: activeShiftInfo?.startedBy || currentUser.name,
+        startedAt: activeShiftInfo?.startedAt || "-",
+        endedAt: getTimeNowAr(),
         openingCash,
         cashTotal,
         walletTotal,
         visaTotal,
         cashExpenses,
-        expectedCash
-      };
+        grandTotal: cashTotal + walletTotal + visaTotal,
+        billsCount: relevantBills.length,
+        closedBy: currentUser ? currentUser.name : "-"
+      });
 
-      closeShiftSummaryGrid.innerHTML = `
-        <div class="shift-close-stat"><small>رصيد البداية</small><strong>${formatMoney(openingCash)} ج.م</strong></div>
-        <div class="shift-close-stat"><small>💵 نقدي</small><strong>${formatMoney(cashTotal)} ج.م</strong></div>
-        <div class="shift-close-stat"><small>📱 محفظة / فيزا</small><strong>${formatMoney(walletTotal + visaTotal)} ج.م</strong></div>
-        <div class="shift-close-stat"><small>💸 مصروفات نقدي</small><strong>-${formatMoney(cashExpenses)} ج.م</strong></div>
-        <div class="shift-close-stat" style="grid-column: 1 / -1; background:#eff6ff; border-color:#93c5fd;">
-          <small>المتوقع وجوده في الدرج</small>
-          <strong style="color:#1d4ed8; font-size:1.08rem;">${formatMoney(expectedCash)} ج.م</strong>
-        </div>
-      `;
+      if (isAdmin()) {
+        closedBills = [];
+      } else {
+        closedBills = closedBills.filter((b) => b.cashier !== currentUser.name);
+      }
 
-      shiftCountedCashInput.value = expectedCash;
-      updateShiftCloseDiffUI();
-      closeShiftModal.classList.remove("hidden");
+      activeShiftInfo = null;
+      localStorage.removeItem("pos_active_shift");
+      saveData();
+      updateShiftControlsVisibility();
+      renderOrder();
+      renderReportsModal();
     };
 
-    window.addEventListener("beforeunload", (e) => {
+    window.addEventListener("beforeunload", () => {
       saveData();
-      const hasAnyOpenOrder = Object.values(openOrders).some((arr) => Array.isArray(arr) && arr.length > 0);
-      if (hasAnyOpenOrder) {
-        e.preventDefault();
-        e.returnValue = "";
-      }
     });
 
     syncCategorySuggestions();
