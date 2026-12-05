@@ -8,6 +8,161 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    .table-timers-box {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      margin-top: 6px;
+      font-size: 0.75rem;
+      font-weight: 800;
+    }
+    .table-timer-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08);
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+    }
+    .check-timer-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+      font-variant-numeric: tabular-nums;
+    }
+    .check-timer-pill.urgent {
+      background: #fee2e2;
+      color: #991b1b;
+      border-color: #ef4444;
+    }
+    .fast-qty-btn {
+      padding: 2px 6px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .fast-qty-btn:hover {
+      background: #e2e8f0;
+    }
+    .report-filters-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0;
+      align-items: center;
+    }
+    .report-filters-bar select {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .shift-close-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .shift-close-stat {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .shift-close-stat small {
+      color: #64748b;
+      font-size: 0.76rem;
+    }
+    .shift-close-stat strong {
+      display: block;
+      font-size: 0.96rem;
+      color: #0f172a;
+      margin-top: 2px;
+    }
+    .shift-diff-banner {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      margin: 10px 0;
+      text-align: center;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .shift-diff-banner.match {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .shift-diff-banner.over {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    .shift-diff-banner.short {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    @media print {
+      @page {
+        margin: 0;
+        size: auto;
+      }
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+      }
+      .page-watermark,
+      header,
+      nav,
+      main,
+      .modal:not(#receipt-modal) {
+        display: none !important;
+      }
+      #receipt-modal {
+        display: block !important;
+        position: static !important;
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #receipt-modal .modal-content,
+      #receipt-modal .order-actions {
+        display: none !important;
+      }
+      #receipt-print-area {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 2mm !important;
+      }
+      .receipt {
+        page-break-after: avoid !important;
+        break-after: avoid !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        margin-bottom: 0 !important;
+      }
+    }
+  </style>
 </head>
 <body>
 
@@ -48,6 +203,25 @@
 
       <button type="button" id="confirm-start-shift-btn" class="btn-success" style="width:100%; padding:10px; font-size:0.95rem;">
         🚀 بدء الشيفت الآن
+      </button>
+    </div>
+  </div>
+
+  <!-- نافذة ملخص وإغلاق الشيفت -->
+  <div id="close-shift-modal" class="modal hidden">
+    <div class="modal-content shift-start-box" style="max-width:440px;">
+      <div class="panel-header">
+        <h2 style="margin:0;">🔒 إغلاق الشيفت وتسوية الدرج</h2>
+        <button type="button" id="cancel-close-shift-btn" class="btn-danger">✕</button>
+      </div>
+      <div id="close-shift-summary-grid" class="shift-close-grid"></div>
+      <div class="customer-field" style="text-align:right;">
+        <label for="shift-counted-cash-input">الرصيد الفعلي الموجود في الدرج الآن (ج.م)</label>
+        <input type="number" id="shift-counted-cash-input" value="0" min="0" step="any" />
+      </div>
+      <div id="shift-cash-diff-display" class="shift-diff-banner">الفرق: 0 ج.م (مطابق)</div>
+      <button type="button" id="confirm-close-shift-btn" class="btn-danger" style="width:100%; padding:10px; font-size:0.95rem;">
+        ✅ تأكيد إغلاق الشيفت
       </button>
     </div>
   </div>
@@ -184,7 +358,7 @@
           <div class="order-top-controls">
             <button type="button" id="add-packaging-btn" class="btn-packaging" disabled>+ إمبلاج</button>
             <select id="transfer-select" class="transfer-select" disabled>
-              <option value="">⇄ نقل إلى...</option>
+              <option value="">⇄ نقل / دمج...</option>
             </select>
           </div>
         </div>
@@ -371,16 +545,19 @@
     </div>
   </div>
 
-  <!-- نافذة نقل الترابيزة بالكامل أو نقل صنف واحد -->
+  <!-- نافذة نقل الترابيزة أو دمجها أو نقل صنف واحد -->
   <div id="transfer-options-modal" class="modal hidden">
     <div class="modal-content" style="max-width:440px;">
       <div class="panel-header">
-        <h2 id="transfer-modal-title">⇄ خيارات النقل</h2>
+        <h2 id="transfer-modal-title">⇄ خيارات النقل والدمج</h2>
         <button type="button" id="close-transfer-modal-btn" class="btn-danger">✕</button>
       </div>
       <div id="transfer-target-info" style="font-size:0.88rem; color:#334155; margin-bottom:10px;"></div>
-      <button type="button" id="transfer-whole-table-btn" class="btn-primary" style="width:100%; padding:10px; margin-bottom:12px;">
+      <button type="button" id="transfer-whole-table-btn" class="btn-primary" style="width:100%; padding:10px; margin-bottom:8px;">
         🍽️ نقل الترابيزة بالكامل
+      </button>
+      <button type="button" id="merge-tables-btn" class="btn-success" style="width:100%; padding:10px; margin-bottom:12px;">
+        🔗 دمج الترابيزتين في شيك واحد
       </button>
       <div style="font-size:0.86rem; font-weight:800; color:#0f172a; margin-bottom:6px;">أو اختر صنف واحد لنقله:</div>
       <div id="transfer-single-items-list" style="max-height:260px; overflow-y:auto;"></div>
@@ -480,6 +657,18 @@
         <button type="button" id="tab-deleted-btn" class="report-tab-btn admin-only-item">🗑️ سجل الحذف</button>
       </div>
 
+      <div id="report-filters-bar" class="report-filters-bar">
+        <select id="report-cashier-filter" class="admin-only-item">
+          <option value="ALL">👤 كل الكاشيرية</option>
+        </select>
+        <select id="report-payment-filter">
+          <option value="ALL">💳 كل طرق الدفع</option>
+          <option value="نقدي">💵 نقدي</option>
+          <option value="محفظة CASH / إنستاباي">📱 محفظة CASH / إنستاباي</option>
+          <option value="فيزا">💳 فيزا</option>
+        </select>
+      </div>
+
       <div id="shift-summary" class="shift-summary"></div>
 
       <form id="add-expense-form" class="expense-form-grid hidden">
@@ -575,10 +764,75 @@
     let closedMonthlyReports = safeJsonParse("pos_closed_monthly_reports", []);
     let expensesList = safeJsonParse("pos_expenses", []);
     let partialPaymentsMap = safeJsonParse("pos_partial_payments", {});
+    let tableTimersMap = safeJsonParse("pos_table_timers", {});
     let pendingTransferTargetId = null;
     let activeOrderItemIndex = null;
     let lastConfirmedDiscountPercent = 0;
     let closedSearchScope = "today";
+
+    function formatElapsedClock(startedAtMs) {
+      if (!startedAtMs) return "00:00";
+      const diffSec = Math.max(0, Math.floor((Date.now() - Number(startedAtMs)) / 1000));
+      const hours = Math.floor(diffSec / 3600);
+      const mins = Math.floor((diffSec % 3600) / 60);
+      const secs = diffSec % 60;
+      const mm = String(mins).padStart(2, "0");
+      const ss = String(secs).padStart(2, "0");
+      if (hours > 0) {
+        return `${String(hours).padStart(2, "0")}:${mm}:${ss}`;
+      }
+      return `${mm}:${ss}`;
+    }
+
+    function ensureTableSeatedTimer(tableId) {
+      if (typeof tableId !== "number") return null;
+      const key = String(tableId);
+      if (!tableTimersMap[key]) {
+        tableTimersMap[key] = { seatedAt: Date.now(), checkRequestedAt: null };
+      } else if (!tableTimersMap[key].seatedAt) {
+        tableTimersMap[key].seatedAt = Date.now();
+      }
+      return tableTimersMap[key];
+    }
+
+    function setTableCheckRequestedTimer(tableId, requested = true) {
+      if (typeof tableId !== "number") return;
+      const key = String(tableId);
+      const entry = ensureTableSeatedTimer(tableId);
+      if (requested) {
+        if (!entry.checkRequestedAt) {
+          entry.checkRequestedAt = Date.now();
+        }
+      } else {
+        entry.checkRequestedAt = null;
+      }
+      tableTimersMap[key] = entry;
+    }
+
+    function clearTableTimer(tableId) {
+      if (typeof tableId !== "number") return;
+      delete tableTimersMap[String(tableId)];
+    }
+
+    function updateLiveTableTimersUI() {
+      const now = Date.now();
+      document.querySelectorAll("[data-seated-at]").forEach((el) => {
+        const ts = Number(el.getAttribute("data-seated-at"));
+        if (ts > 0) {
+          el.textContent = `⏱️ ${formatElapsedClock(ts)}`;
+        }
+      });
+      document.querySelectorAll("[data-check-at]").forEach((el) => {
+        const ts = Number(el.getAttribute("data-check-at"));
+        if (ts > 0) {
+          const elapsedMin = Math.floor((now - ts) / 60000);
+          el.textContent = `🧾 ${formatElapsedClock(ts)}`;
+          el.classList.toggle("urgent", elapsedMin >= 5);
+        }
+      });
+    }
+
+    setInterval(updateLiveTableTimersUI, 1000);
 
     function hasOpenShift() {
       return Boolean(activeShiftInfo && activeShiftInfo.isOpen === true);
@@ -795,6 +1049,7 @@
     let activeReportTab = "daily";
     let activeTopScreen = "tables";
     let isPrintingNow = false;
+    let pendingShiftCloseCalc = null;
 
     function isDeliveryKey(key) {
       return typeof key === "string" && key.startsWith("delivery_");
@@ -904,6 +1159,7 @@
       localStorage.setItem("pos_closed_monthly_reports", JSON.stringify(closedMonthlyReports));
       localStorage.setItem("pos_expenses", JSON.stringify(expensesList));
       localStorage.setItem("pos_partial_payments", JSON.stringify(partialPaymentsMap));
+      localStorage.setItem("pos_table_timers", JSON.stringify(tableTimersMap));
       localStorage.setItem("pos_branch_check_no", String(branchCheckCounter));
       localStorage.setItem("pos_prep_batch_no", String(prepBatchCounter));
       if (activeShiftInfo && activeShiftInfo.isOpen === true) {
@@ -932,6 +1188,7 @@
         pos_closed_monthly_reports: closedMonthlyReports,
         pos_expenses: expensesList,
         pos_partial_payments: partialPaymentsMap,
+        pos_table_timers: tableTimersMap,
         pos_active_shift: activeShiftInfo,
         pos_branch_check_no: branchCheckCounter,
         pos_prep_batch_no: prepBatchCounter
@@ -964,6 +1221,9 @@
       if (Array.isArray(data.pos_expenses)) expensesList = data.pos_expenses;
       if (data.pos_partial_payments && typeof data.pos_partial_payments === "object") {
         partialPaymentsMap = data.pos_partial_payments;
+      }
+      if (data.pos_table_timers && typeof data.pos_table_timers === "object") {
+        tableTimersMap = data.pos_table_timers;
       }
       if (data.pos_active_shift !== undefined) activeShiftInfo = data.pos_active_shift;
       if (data.pos_branch_check_no !== undefined) branchCheckCounter = Number(data.pos_branch_check_no) || 0;
@@ -1152,6 +1412,7 @@
         if (table) {
           table.status = value ? "check_requested" : "busy";
         }
+        setTableCheckRequestedTimer(orderKey, value);
       }
     }
 
@@ -1162,8 +1423,12 @@
       table.status = nextStatus;
       if (nextStatus === "check_requested") {
         checkRequestedOrders[tableId] = true;
+        setTableCheckRequestedTimer(tableId, true);
+      } else if (nextStatus === "busy") {
+        ensureTableSeatedTimer(tableId);
       } else if (nextStatus === "free") {
         delete checkRequestedOrders[tableId];
+        clearTableTimer(tableId);
       }
     }
 
@@ -1173,10 +1438,13 @@
         table.status = "free";
         delete checkRequestedOrders[table.id];
         delete partialPaymentsMap[table.id];
+        clearTableTimer(table.id);
         return "free";
       }
+      ensureTableSeatedTimer(table.id);
       if (table.status === "check_requested" || checkRequestedOrders[table.id]) {
         table.status = "check_requested";
+        setTableCheckRequestedTimer(table.id, true);
         return "check_requested";
       }
       table.status = "busy";
@@ -1234,6 +1502,13 @@
     const shiftUserWelcome = document.getElementById("shift-user-welcome");
     const shiftOpeningCashInput = document.getElementById("shift-opening-cash-input");
     const confirmStartShiftBtn = document.getElementById("confirm-start-shift-btn");
+
+    const closeShiftModal = document.getElementById("close-shift-modal");
+    const closeShiftSummaryGrid = document.getElementById("close-shift-summary-grid");
+    const shiftCountedCashInput = document.getElementById("shift-counted-cash-input");
+    const shiftCashDiffDisplay = document.getElementById("shift-cash-diff-display");
+    const confirmCloseShiftBtn = document.getElementById("confirm-close-shift-btn");
+    const cancelCloseShiftBtn = document.getElementById("cancel-close-shift-btn");
 
     function enterActiveWorkspaceAfterLogin() {
       startShiftModal.classList.add("hidden");
@@ -1310,6 +1585,7 @@
       applyRolePermissions();
       settingsBar.classList.add("hidden");
       startShiftModal.classList.add("hidden");
+      closeShiftModal.classList.add("hidden");
       const editBtn = document.getElementById("toggle-edit-mode-btn");
       editBtn.textContent = "✏️ تعديل الأسعار";
       editBtn.className = "btn-secondary admin-only-item";
@@ -1459,6 +1735,33 @@
     const clearOrderItemsSearchBtn = document.getElementById("clear-order-items-search-btn");
     const customersSearchInput = document.getElementById("customers-search-input");
     const clearCustomersSearchBtn = document.getElementById("clear-customers-search-btn");
+
+    const reportCashierFilter = document.getElementById("report-cashier-filter");
+    const reportPaymentFilter = document.getElementById("report-payment-filter");
+
+    reportCashierFilter.addEventListener("change", () => renderReportsModal());
+    reportPaymentFilter.addEventListener("change", () => renderReportsModal());
+
+    function populateReportCashierFilter() {
+      const currentVal = reportCashierFilter.value || "ALL";
+      const names = new Set(users.map((u) => u.name).filter(Boolean));
+      closedBills.forEach((b) => b.cashier && names.add(b.cashier));
+      monthlyBills.forEach((b) => b.cashier && names.add(b.cashier));
+      expensesList.forEach((e) => e.createdBy && names.add(e.createdBy));
+      shiftHistory.forEach((s) => {
+        if (s.startedBy) names.add(s.startedBy);
+        if (s.closedBy) names.add(s.closedBy);
+      });
+
+      reportCashierFilter.innerHTML = `<option value="ALL">👤 كل الكاشيرية</option>` +
+        Array.from(names).map((n) => `<option value="${n}">${n} (${getUserInitials(n)})</option>`).join("");
+
+      if (Array.from(reportCashierFilter.options).some((o) => o.value === currentVal)) {
+        reportCashierFilter.value = currentVal;
+      } else {
+        reportCashierFilter.value = "ALL";
+      }
+    }
 
     tablesSearchInput.addEventListener("input", renderTables);
     clearTablesSearchBtn.onclick = () => {
@@ -2402,6 +2705,19 @@
               ? "مشغولة"
               : "متاحة";
 
+        const timerEntry = effectiveStatus !== "free" ? tableTimersMap[String(table.id)] : null;
+        const seatedAtMs = timerEntry?.seatedAt || null;
+        const checkAtMs = effectiveStatus === "check_requested" ? timerEntry?.checkRequestedAt : null;
+
+        const timersHtml = effectiveStatus !== "free"
+          ? `
+            <div class="table-timers-box" onclick="event.stopPropagation()">
+              ${seatedAtMs ? `<span class="table-timer-pill" data-seated-at="${seatedAtMs}" title="مدة قعدة الترابيزة">⏱️ ${formatElapsedClock(seatedAtMs)}</span>` : ""}
+              ${checkAtMs ? `<span class="check-timer-pill ${Math.floor((Date.now() - checkAtMs) / 60000) >= 5 ? "urgent" : ""}" data-check-at="${checkAtMs}" title="مدة خروج الشيك">🧾 ${formatElapsedClock(checkAtMs)}</span>` : ""}
+            </div>
+          `
+          : "";
+
         const card = document.createElement("div");
         card.className = `table-card ${statusClass} ${selectedTableId === table.id ? "active" : ""}`;
         card.innerHTML = `
@@ -2409,6 +2725,7 @@
           <div class="card-icon">🍽️</div>
           <h3>${table.name}</h3>
           <span>${table.zone} • ${statusLabel}</span>
+          ${timersHtml}
         `;
         card.onclick = () => selectTable(table.id);
         tablesGrid.appendChild(card);
@@ -2429,9 +2746,10 @@
     const transferOptionsModal = document.getElementById("transfer-options-modal");
     const transferTargetInfo = document.getElementById("transfer-target-info");
     const transferSingleItemsList = document.getElementById("transfer-single-items-list");
+    const mergeTablesBtn = document.getElementById("merge-tables-btn");
 
     function updateTransferDropdown() {
-      transferSelect.innerHTML = `<option value="">⇄ نقل إلى...</option>`;
+      transferSelect.innerHTML = `<option value="">⇄ نقل / دمج...</option>`;
       const isHallTableOrder = typeof selectedTableId === "number" && openOrders[selectedTableId] && openOrders[selectedTableId].length > 0;
       transferSelect.disabled = !isHallTableOrder;
       if (!isHallTableOrder) return;
@@ -2441,7 +2759,7 @@
           const hasItems = Array.isArray(openOrders[t.id]) && openOrders[t.id].length > 0;
           const opt = document.createElement("option");
           opt.value = t.id;
-          opt.textContent = hasItems ? `${t.name} (مشغولة)` : t.name;
+          opt.textContent = hasItems ? `${t.name} (مشغولة - يمكن الدمج)` : t.name;
           transferSelect.appendChild(opt);
         }
       });
@@ -2455,6 +2773,8 @@
 
       pendingTransferTargetId = targetId;
       transferTargetInfo.innerHTML = `من <strong>${sourceTable ? sourceTable.name : ""}</strong> إلى <strong>${targetTable.name}</strong>`;
+      const targetHasItems = Array.isArray(openOrders[targetId]) && openOrders[targetId].length > 0;
+      mergeTablesBtn.style.display = targetHasItems ? "block" : "none";
 
       transferSingleItemsList.innerHTML = sourceItems.map((item, idx) => `
         <div class="transfer-item-choice">
@@ -2482,7 +2802,7 @@
 
     document.getElementById("close-transfer-modal-btn").onclick = closeTransferModal;
 
-    document.getElementById("transfer-whole-table-btn").onclick = () => {
+    function executeMoveOrMergeTable(isMergeMode) {
       const targetId = pendingTransferTargetId;
       if (!targetId || typeof selectedTableId !== "number") return;
       const targetTable = tables.find((t) => t.id === targetId);
@@ -2493,8 +2813,27 @@
       if (!openOrders[targetId]) {
         openOrders[targetId] = [];
       }
+
       sourceItems.forEach((item) => {
-        openOrders[targetId].push({ ...item });
+        const existingMatch = isMergeMode
+          ? openOrders[targetId].find(
+              (tItem) =>
+                Boolean(tItem.isPackaging) === Boolean(item.isPackaging) &&
+                Boolean(tItem.prepared) === Boolean(item.prepared) &&
+                (tItem.note || "") === (item.note || "") &&
+                (String(tItem.id) === String(item.id) ||
+                  normalizeArabic(tItem.name) === normalizeArabic(item.name))
+            )
+          : null;
+
+        if (existingMatch) {
+          existingMatch.qty = (Number(existingMatch.qty) || 1) + (Number(item.qty) || 1);
+        } else {
+          openOrders[targetId].push({
+            ...item,
+            lineId: "line-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6)
+          });
+        }
       });
 
       if (multiOrderMetaMap[selectedTableId]) {
@@ -2518,16 +2857,25 @@
         delete partialPaymentsMap[selectedTableId];
       }
 
-      const wasCheckRequested = isOrderCheckRequested(selectedTableId);
+      const sourceTimer = tableTimersMap[String(selectedTableId)];
+      if (sourceTimer && !tableTimersMap[String(targetId)]) {
+        tableTimersMap[String(targetId)] = { ...sourceTimer };
+      }
+
+      const wasCheckRequested = isOrderCheckRequested(selectedTableId) || isOrderCheckRequested(targetId);
       delete openOrders[selectedTableId];
       delete checkRequestedOrders[selectedTableId];
+      clearTableTimer(selectedTableId);
       if (sourceTable) sourceTable.status = "free";
       setTableStatus(targetId, wasCheckRequested ? "check_requested" : "busy");
 
       closeTransferModal();
       saveData();
       selectTable(targetId);
-    };
+    }
+
+    document.getElementById("transfer-whole-table-btn").onclick = () => executeMoveOrMergeTable(false);
+    mergeTablesBtn.onclick = () => executeMoveOrMergeTable(true);
 
     window.transferSingleItem = function(itemIndex, moveQty) {
       const targetId = pendingTransferTargetId;
@@ -2569,6 +2917,7 @@
         delete checkRequestedOrders[selectedTableId];
         delete partialPaymentsMap[selectedTableId];
         delete multiOrderMetaMap[selectedTableId];
+        clearTableTimer(selectedTableId);
         const sourceTable = tables.find((t) => t.id === selectedTableId);
         if (sourceTable) sourceTable.status = "free";
       } else if (!isOrderCheckRequested(selectedTableId)) {
@@ -2862,6 +3211,8 @@
 
       if (!isOrderCheckRequested(selectedTableId)) {
         setTableStatus(selectedTableId, "busy");
+      } else if (typeof selectedTableId === "number") {
+        ensureTableSeatedTimer(selectedTableId);
       }
       saveData();
       refreshPOSViews();
@@ -3007,6 +3358,8 @@
               <button class="qty-btn" onclick="event.stopPropagation(); changeQty(${index}, -1)">-</button>
               <span>${item.qty}</span>
               <button class="qty-btn" onclick="event.stopPropagation(); changeQty(${index}, 1)">+</button>
+              <button type="button" class="fast-qty-btn" onclick="event.stopPropagation(); changeQty(${index}, 2)">+2</button>
+              <button type="button" class="fast-qty-btn" onclick="event.stopPropagation(); changeQty(${index}, 5)">+5</button>
               <button type="button" class="remove-item-btn" onclick="event.stopPropagation(); removeOrderItem(${index})">✕</button>
             </div>
           </div>
@@ -3072,7 +3425,7 @@
       const shouldLogDeletion = delta < 0 && (targetItem.prepared || isOrderCheckRequested(selectedTableId));
       targetItem.qty += delta;
       if (shouldLogDeletion) {
-        recordDeletedItemLog(targetItem, 1, targetItem.qty <= 0 ? "حذف صنف" : "تقليل كمية");
+        recordDeletedItemLog(targetItem, Math.min(Math.abs(delta), targetItem.qty + Math.abs(delta)), targetItem.qty <= 0 ? "حذف صنف" : "تقليل كمية");
       }
 
       if (targetItem.qty <= 0) {
@@ -3482,34 +3835,61 @@
     printCustomerBtn.onclick = () => openPrintModal("customer");
     printBranchBtn.onclick = () => openPrintModal("branch");
 
+    function getSelectedReportCashier() {
+      if (!isAdmin()) return currentUser?.name || "";
+      return reportCashierFilter.value || "ALL";
+    }
+
+    function getSelectedReportPayment() {
+      return reportPaymentFilter.value || "ALL";
+    }
+
+    function matchesPaymentFilter(method, filterVal) {
+      if (!filterVal || filterVal === "ALL") return true;
+      return normalizePaymentMethodLabel(method) === normalizePaymentMethodLabel(filterVal);
+    }
+
     function getMonthBills(monthKey = getCurrentMonthKey()) {
-      return monthlyBills.filter((b) => b.monthKey === monthKey);
+      const cashierFilter = getSelectedReportCashier();
+      return monthlyBills.filter((b) => {
+        if (b.monthKey !== monthKey) return false;
+        if (cashierFilter !== "ALL" && b.cashier !== cashierFilter) return false;
+        return true;
+      });
     }
 
     function getScopedDailyBills() {
-      if (isAdmin()) return closedBills;
-      const cashierName = currentUser?.name || "";
-      return closedBills.filter((b) => b.cashier === cashierName);
+      const cashierFilter = getSelectedReportCashier();
+      if (cashierFilter === "ALL") return closedBills;
+      return closedBills.filter((b) => b.cashier === cashierFilter);
     }
 
     function getScopedShiftHistory() {
-      if (isAdmin()) return shiftHistory;
-      const cashierName = currentUser?.name || "";
-      return shiftHistory.filter((s) => s.startedBy === cashierName || s.closedBy === cashierName);
+      const cashierFilter = getSelectedReportCashier();
+      if (cashierFilter === "ALL") return shiftHistory;
+      return shiftHistory.filter((s) => s.startedBy === cashierFilter || s.closedBy === cashierFilter);
     }
 
     function getTodayScopedExpenses() {
       const todayKey = getTodayKey();
-      const todayAll = expensesList.filter((ex) => ex.dateKey === todayKey);
-      if (isAdmin()) return todayAll;
-      const cashierName = currentUser?.name || "";
-      return todayAll.filter((ex) => ex.createdBy === cashierName);
+      const cashierFilter = getSelectedReportCashier();
+      const payFilter = getSelectedReportPayment();
+      return expensesList.filter((ex) => {
+        if (ex.dateKey !== todayKey) return false;
+        if (cashierFilter !== "ALL" && ex.createdBy !== cashierFilter) return false;
+        if (!matchesPaymentFilter(ex.payMethod, payFilter)) return false;
+        return true;
+      });
     }
 
     function getScopedExpenses() {
-      if (isAdmin()) return expensesList;
-      const cashierName = currentUser?.name || "";
-      return expensesList.filter((ex) => ex.createdBy === cashierName);
+      const cashierFilter = getSelectedReportCashier();
+      const payFilter = getSelectedReportPayment();
+      return expensesList.filter((ex) => {
+        if (cashierFilter !== "ALL" && ex.createdBy !== cashierFilter) return false;
+        if (!matchesPaymentFilter(ex.payMethod, payFilter)) return false;
+        return true;
+      });
     }
 
     function getCurrentShiftExpenses(forCashierName = null) {
@@ -3630,7 +4010,7 @@
       if (activeReportTab === "expenses") {
         const rows = [
           ["التاريخ", "الوقت", "البيان", "طريقة الصرف", "المبلغ", "بواسطة"],
-          ...expensesList.map((ex) => [
+          ...getScopedExpenses().map((ex) => [
             ex.dateKey || "",
             ex.createdAt || "",
             ex.title || "",
@@ -3666,7 +4046,7 @@
       if (activeReportTab === "shifts") {
         const rows = [
           ["التاريخ", "البداية", "النهاية", "رصيد البداية", "نقدي", "محفظة / فيزا", "مصروفات نقدي", "الإجمالي", "المتوقع بالدرج", "الفعلي بالدرج", "الفرق", "الكاشير"],
-          ...shiftHistory.map((s) => [
+          ...getScopedShiftHistory().map((s) => [
             s.dateKey || "",
             s.startedAt || "",
             s.endedAt || "",
@@ -3721,7 +4101,10 @@
       }
 
       const isMonthly = activeReportTab === "monthly";
-      const bills = isMonthly ? getMonthBills(getCurrentMonthKey()) : closedBills;
+      const payFilter = getSelectedReportPayment();
+      const bills = (isMonthly ? getMonthBills(getCurrentMonthKey()) : getScopedDailyBills())
+        .filter((b) => matchesPaymentFilter(b.payMethod, payFilter));
+
       const rows = [
         ["رقم النسخة", "التاريخ", "الوقت", "الطلب", "العميل", "طريقة الدفع", "الإجمالي", "الكاشير"],
         ...bills.map((b) => [
@@ -3742,6 +4125,8 @@
 
     function buildReportHTML(periodType) {
       const dayDateText = getArabicDayAndDateLabel();
+      const cashierLabel = getSelectedReportCashier() === "ALL" ? "الكل" : getSelectedReportCashier();
+      const payLabel = getSelectedReportPayment() === "ALL" ? "الكل" : getSelectedReportPayment();
 
       if (periodType === "expenses") {
         const scopedExp = getScopedExpenses();
@@ -3752,7 +4137,7 @@
               ${LOGO_IMG_TAG}
               <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
               <div class="receipt-badge">${isAdmin() ? "💸 تقرير المصروفات" : `💸 مصروفاتي (${getUserInitials(currentUser?.name || "")})`}</div>
-              <div class="receipt-meta-sub">${dayDateText}</div>
+              <div class="receipt-meta-sub">${dayDateText} • كاشير: ${cashierLabel} • دفع: ${payLabel}</div>
             </div>
             <div class="receipt-line"></div>
             <div class="receipt-total-box">
@@ -3896,7 +4281,9 @@
 
       const isMonthly = periodType === "monthly";
       if (isMonthly && !requireAdmin()) return "";
-      const bills = isMonthly ? getMonthBills() : getScopedDailyBills();
+      const payFilter = getSelectedReportPayment();
+      const bills = (isMonthly ? getMonthBills() : getScopedDailyBills())
+        .filter((b) => matchesPaymentFilter(b.payMethod, payFilter));
       const todayExpenses = !isMonthly ? getTodayScopedExpenses() : [];
       const expensesTotal = todayExpenses.reduce((s, ex) => s + (Number(ex.amount) || 0), 0);
 
@@ -3918,6 +4305,7 @@
             <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
             <div class="receipt-badge">${title}</div>
             <div class="receipt-meta-sub">${label} • ${timeNow}</div>
+            <div class="receipt-meta-sub">كاشير: ${cashierLabel} • دفع: ${payLabel}</div>
           </div>
           <div class="receipt-line"></div>
           <div class="receipt-row"><span>الفواتير:</span><strong>${bills.length}</strong></div>
@@ -4139,6 +4527,8 @@
 
     function renderReportsModal() {
       if (!currentUser) return;
+      populateReportCashierFilter();
+
       if (!isAdmin() && ["monthly", "yearly", "cancelled", "deleted"].includes(activeReportTab)) {
         activeReportTab = "daily";
       }
@@ -4154,6 +4544,11 @@
       endShiftFooter.classList.toggle("hidden", activeReportTab !== "daily");
       closeMonthReportBtn.classList.toggle("hidden", !(isAdmin() && activeReportTab === "monthly"));
       addExpenseForm.classList.toggle("hidden", activeReportTab !== "expenses");
+      document.getElementById("report-filters-bar").classList.toggle(
+        "hidden",
+        !["daily", "monthly", "expenses"].includes(activeReportTab)
+      );
+      reportPaymentFilter.classList.toggle("hidden", activeReportTab === "monthly");
 
       if (activeReportTab === "expenses") {
         reportModalTitle.textContent = isAdmin()
@@ -4195,10 +4590,10 @@
         const closedScopedShifts = getScopedShiftHistory();
         const currentOpenShiftCard = (!isAdmin() && hasOpenShift() && activeShiftInfo.startedBy === currentUser.name)
           ? (() => {
-              const myBills = getScopedDailyBills();
+              const myBills = closedBills.filter((b) => b.cashier === currentUser.name);
               const myCash = myBills.filter((b) => isCashPayment(b.payMethod)).reduce((s, b) => s + b.total, 0);
               const myVisa = myBills.filter((b) => !isCashPayment(b.payMethod)).reduce((s, b) => s + b.total, 0);
-              const myExp = getScopedExpenses().filter((e) => isCashPayment(e.payMethod)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+              const myExp = expensesList.filter((e) => e.dateKey === getTodayKey() && e.createdBy === currentUser.name && isCashPayment(e.payMethod)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
               const expected = Math.max(0, (Number(activeShiftInfo.openingCash) || 0) + myCash - myExp);
               return `
                 <div class="history-item open-shift-card">
@@ -4367,8 +4762,10 @@
       const isMonthly = activeReportTab === "monthly";
       if (isMonthly && !requireAdmin()) return;
 
+      const payFilter = getSelectedReportPayment();
       const currentMonthKey = getCurrentMonthKey();
-      const bills = isMonthly ? getMonthBills(currentMonthKey) : getScopedDailyBills();
+      const bills = (isMonthly ? getMonthBills(currentMonthKey) : getScopedDailyBills())
+        .filter((b) => matchesPaymentFilter(b.payMethod, payFilter));
       const todayExpenses = !isMonthly ? getTodayScopedExpenses() : [];
       const expensesTotal = todayExpenses.reduce((s, x) => s + (Number(x.amount) || 0), 0);
 
@@ -4471,6 +4868,73 @@
 
     document.getElementById("close-history-btn").onclick = () => historyModal.classList.add("hidden");
 
+    function updateShiftCloseDiffUI() {
+      if (!pendingShiftCloseCalc) return;
+      const counted = Math.max(0, Number(shiftCountedCashInput.value) || 0);
+      const diff = counted - pendingShiftCloseCalc.expectedCash;
+      shiftCashDiffDisplay.classList.remove("match", "over", "short");
+
+      if (Math.abs(diff) < 0.005) {
+        shiftCashDiffDisplay.classList.add("match");
+        shiftCashDiffDisplay.textContent = "الفرق: 0 ج.م (الدرج مطابق تماماً ✓)";
+      } else if (diff > 0) {
+        shiftCashDiffDisplay.classList.add("over");
+        shiftCashDiffDisplay.textContent = `زيادة في الدرج: +${formatMoney(diff)} ج.م`;
+      } else {
+        shiftCashDiffDisplay.classList.add("short");
+        shiftCashDiffDisplay.textContent = `عجز في الدرج: ${formatMoney(diff)} ج.م`;
+      }
+    }
+
+    shiftCountedCashInput.addEventListener("input", updateShiftCloseDiffUI);
+    cancelCloseShiftBtn.onclick = () => {
+      pendingShiftCloseCalc = null;
+      closeShiftModal.classList.add("hidden");
+    };
+
+    confirmCloseShiftBtn.onclick = () => {
+      if (!currentUser || !pendingShiftCloseCalc) return;
+      const calc = pendingShiftCloseCalc;
+      const countedCash = Math.max(0, Number(shiftCountedCashInput.value) || 0);
+      const cashDiff = countedCash - calc.expectedCash;
+
+      shiftHistory.unshift({
+        id: Date.now(),
+        dateKey: getTodayKey(),
+        monthKey: getCurrentMonthKey(),
+        startedBy: activeShiftInfo?.startedBy || currentUser.name,
+        startedAt: activeShiftInfo?.startedAt || "-",
+        endedAt: getTimeNowAr(),
+        openingCash: calc.openingCash,
+        cashTotal: calc.cashTotal,
+        walletTotal: calc.walletTotal,
+        visaTotal: calc.visaTotal,
+        cashExpenses: calc.cashExpenses,
+        grandTotal: calc.cashTotal + calc.walletTotal + calc.visaTotal,
+        expectedCash: calc.expectedCash,
+        countedCash,
+        cashDiff,
+        billsCount: calc.relevantBills.length,
+        closedBy: currentUser ? currentUser.name : "-"
+      });
+
+      if (isAdmin()) {
+        closedBills = [];
+      } else {
+        closedBills = closedBills.filter((b) => b.cashier !== currentUser.name);
+      }
+
+      activeShiftInfo = null;
+      pendingShiftCloseCalc = null;
+      localStorage.removeItem("pos_active_shift");
+      saveData();
+      closeShiftModal.classList.add("hidden");
+      renderOrder();
+      renderReportsModal();
+      historyModal.classList.add("hidden");
+      openStartShiftScreen();
+    };
+
     document.getElementById("reset-day-btn").onclick = () => {
       if (!currentUser) return;
       if (hasOpenShift() && activeShiftInfo.startedBy && activeShiftInfo.startedBy !== currentUser.name && !isAdmin()) {
@@ -4485,57 +4949,37 @@
 
       const openingCash = Number(activeShiftInfo?.openingCash || 0);
       const cashTotal = relevantBills.filter((b) => isCashPayment(b.payMethod)).reduce((s, b) => s + b.total, 0);
-      const visaTotal = relevantBills.filter((b) => !isCashPayment(b.payMethod)).reduce((s, b) => s + b.total, 0);
+      const walletTotal = relevantBills.filter((b) => normalizePaymentMethodLabel(b.payMethod) === PAYMENT_METHODS.WALLET).reduce((s, b) => s + b.total, 0);
+      const visaTotal = relevantBills.filter((b) => normalizePaymentMethodLabel(b.payMethod) === PAYMENT_METHODS.VISA).reduce((s, b) => s + b.total, 0);
       const shiftExpenses = getCurrentShiftExpenses(cashierFilterName);
       const cashExpenses = shiftExpenses.filter((e) => isCashPayment(e.payMethod)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
       const expectedCash = Math.max(0, openingCash + cashTotal - cashExpenses);
 
-      const countedInput = prompt(
-        `تسوية الدرج وإنهاء الشيفت (${isAdmin() ? "كل المبيعات" : getUserInitials(currentUser.name)}):\n` +
-        `رصيد البداية: ${formatMoney(openingCash)} ج.م\n` +
-        `النقدي المحصل: ${formatMoney(cashTotal)} ج.م\n` +
-        `مصروفات نقدي بالشيفت: -${formatMoney(cashExpenses)} ج.م\n` +
-        `المتوقع في الدرج: ${formatMoney(expectedCash)} ج.م\n\n` +
-        `أدخل الرصيد الفعلي الموجود في الدرج الآن:`,
-        String(expectedCash)
-      );
-
-      if (countedInput === null) return;
-      const countedCash = Math.max(0, Number(countedInput) || 0);
-      const cashDiff = countedCash - expectedCash;
-
-      shiftHistory.unshift({
-        id: Date.now(),
-        dateKey: getTodayKey(),
-        monthKey: getCurrentMonthKey(),
-        startedBy: activeShiftInfo?.startedBy || currentUser.name,
-        startedAt: activeShiftInfo?.startedAt || "-",
-        endedAt: getTimeNowAr(),
+      pendingShiftCloseCalc = {
+        relevantBills,
         openingCash,
         cashTotal,
+        walletTotal,
         visaTotal,
         cashExpenses,
-        grandTotal: cashTotal + visaTotal,
-        expectedCash,
-        countedCash,
-        cashDiff,
-        billsCount: relevantBills.length,
-        closedBy: currentUser ? currentUser.name : "-"
-      });
+        expectedCash
+      };
 
-      if (isAdmin()) {
-        closedBills = [];
-      } else {
-        closedBills = closedBills.filter((b) => b.cashier !== currentUser.name);
-      }
+      closeShiftSummaryGrid.innerHTML = `
+        <div class="shift-close-stat"><small>رصيد البداية</small><strong>${formatMoney(openingCash)} ج.م</strong></div>
+        <div class="shift-close-stat"><small>💵 نقدي</small><strong>${formatMoney(cashTotal)} ج.م</strong></div>
+        <div class="shift-close-stat"><small>📱 محفظة / فيزا</small><strong>${formatMoney(walletTotal + visaTotal)} ج.م</strong></div>
+        <div class="shift-close-stat"><small>💸 مصروفات نقدي</small><strong>-${formatMoney(cashExpenses)} ج.م</strong></div>
+        <div class="shift-close-stat" style="grid-column: 1 / -1; background:#eff6ff; border-color:#93c5fd;">
+          <small>المتوقع وجوده في الدرج</small>
+          <strong style="color:#1d4ed8; font-size:1.08rem;">${formatMoney(expectedCash)} ج.م</strong>
+        </div>
+      `;
 
-      activeShiftInfo = null;
-      localStorage.removeItem("pos_active_shift");
-      saveData();
-      renderOrder();
-      renderReportsModal();
-      historyModal.classList.add("hidden");
-      openStartShiftScreen();
+      shiftCountedCashInput.value = expectedCash;
+      updateShiftCloseDiffUI();
+      closeShiftModal.classList.remove("hidden");
+      shiftCountedCashInput.focus();
     };
 
     window.addEventListener("beforeunload", (e) => {
@@ -4558,6 +5002,6 @@
     renderOrder();
     renderCustomers();
   </script>
-  <script src="drive-sync.js?v=3"></script>
+  <script src="drive-sync.js?v=4"></script>
 </body>
 </html>
