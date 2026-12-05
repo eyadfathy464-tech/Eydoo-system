@@ -2,7 +2,7 @@
   const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
   const BACKUP_FILE_NAME = "pos_eyad_backup.json";
   const CLIENT_ID_STORAGE_KEY = "pos_eyad_google_client_id";
-  const DEFAULT_CLIENT_ID = ""; // يمكنك وضع Client ID هنا أو إدخاله عند أول حفظ
+  const DEFAULT_CLIENT_ID = "994825293878-uaufn76prg7fpf43nn967nae8ca87o27.apps.googleusercontent.com";
 
   let tokenClient = null;
   let accessToken = null;
@@ -11,7 +11,10 @@
   function getClientId() {
     const saved = (localStorage.getItem(CLIENT_ID_STORAGE_KEY) || "").trim();
     if (saved) return saved;
-    if (DEFAULT_CLIENT_ID && DEFAULT_CLIENT_ID.trim()) return DEFAULT_CLIENT_ID.trim();
+    if (DEFAULT_CLIENT_ID && DEFAULT_CLIENT_ID.trim()) {
+      localStorage.setItem(CLIENT_ID_STORAGE_KEY, DEFAULT_CLIENT_ID.trim());
+      return DEFAULT_CLIENT_ID.trim();
+    }
     const entered = prompt("أدخل Google OAuth Client ID الخاص بنظام POS- E Y A D لحفظ واستعادة النسخ على Google Drive:");
     if (entered && entered.trim()) {
       localStorage.setItem(CLIENT_ID_STORAGE_KEY, entered.trim());
