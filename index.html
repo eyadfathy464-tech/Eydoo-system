@@ -3151,4 +3151,1944 @@
 
     document.getElementById("transfer-whole-table-btn").onclick = () => {
       const targetId = pendingTransferTargetId;
-      if (!targetId || typeof
+      if (!targetId || typeof selectedTableId !== "number") return;
+      const targetTable = tables.find((t) => t.id === targetId);
+      const sourceTable = tables.find((t) => t.id === selectedTableId);
+      const sourceItems = openOrders[selectedTableId] || [];
+      if (!targetTable || sourceItems.length === 0) return;
+
+      if (!openOrders[targetId]) {
+        openOrders[targetId] = [];
+      }
+      sourceItems.forEach((item) => {
+        openOrders[targetId].push({ ...item });
+      });
+
+      if (partialPaymentsMap[selectedTableId]) {
+        const existingPaid = getOrderPaidAmount(targetId);
+        partialPaymentsMap[targetId] = {
+          paidAmount: existingPaid + getOrderPaidAmount(selectedTableId),
+          payments: [
+            ...(partialPaymentsMap[targetId]?.payments || []),
+            ...(partialPaymentsMap[selectedTableId]?.payments || [])
+          ]
+        };
+        delete partialPaymentsMap[selectedTableId];
+      }
+
+      const wasCheckRequested = isOrderCheckRequested(selectedTableId);
+      delete openOrders[selectedTableId];
+      delete checkRequestedOrders[selectedTableId];
+      if (sourceTable) sourceTable.status = "free";
+      setTableStatus(targetId, wasCheckRequested ? "check_requested" : "busy");
+
+      closeTransferModal();
+      saveData();
+      selectTable(targetId);
+    };
+
+    window.transferSingleItem = function(itemIndex, moveQty) {
+      const targetId = pendingTransferTargetId;
+      if (!targetId || typeof selectedTableId !== "number") return;
+      const sourceItems = openOrders[selectedTableId] || [];
+      const item = sourceItems[itemIndex];
+      if (!item) return;
+
+      const qtyToMove = Math.min(Math.max(1, Number(moveQty) || 1), item.qty);
+      if (!openOrders[targetId]) {
+        openOrders[targetId] = [];
+      }
+
+      const matchingTargetItem = openOrders[targetId].find(
+        (tItem) =>
+          Boolean(tItem.isPackaging) === Boolean(item.isPackaging) &&
+          !tItem.prepared &&
+          (String(tItem.id) === String(item.id) ||
+            normalizeArabic(tItem.name) === normalizeArabic(item.name))
+      );
+
+      if (matchingTargetItem) {
+        matchingTargetItem.qty += qtyToMove;
+      } else {
+        openOrders[targetId].push({
+          ...item,
+          lineId: "line-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+          qty: qtyToMove
+        });
+      }
+
+      item.qty -= qtyToMove;
+      if (item.qty <= 0) {
+        sourceItems.splice(itemIndex, 1);
+      }
+
+      if (sourceItems.length === 0) {
+        delete openOrders[selectedTableId];
+        delete checkRequestedOrders[selectedTableId];
+        delete partialPaymentsMap[selectedTableId];
+        const sourceTable = tables.find((t) => t.id === selectedTableId);
+        if (sourceTable) sourceTable.status = "free";
+      } else if (!isOrderCheckRequested(selectedTableId)) {
+        setTableStatus(selectedTableId, "busy");
+      }
+
+      if (!isOrderCheckRequested(targetId)) {
+        setTableStatus(targetId, "busy");
+      }
+
+      const movedToTableId = sourceItems.length === 0 ? targetId : selectedTableId;
+      closeTransferModal();
+      saveData();
+      selectTable(movedToTableId);
+    };
+
+    transferSelect.onchange = () => {
+      const targetId = Number(transferSelect.value);
+      if (!targetId || typeof selectedTableId !== "number") return;
+      openTransferModal(targetId);
+    };
+
+    function selectTable(tableId) {
+      currentMode = "hall";
+      modeHallBtn.classList.add("active");
+      modeDeliveryBtn.classList.remove("active");
+      modeTakeawayBtn.classList.remove("active");
+      hallView.classList.remove("hidden");
+      deliveryView.classList.add("hidden");
+      takeawayView.classList.add("hidden");
+      deliveryDetailsBox.classList.add("hidden");
+      deliveryFeeRow.classList.add("hidden");
+
+      selectedTableId = tableId;
+      activeOrderItemIndex = null;
+      discountInput.value = 0;
+      lastConfirmedDiscountPercent = 0;
+      const table = tables.find((t) => t.id === tableId);
+      selectedTableLabel.textContent = table ? `🍽️ ${table.name}` : "-";
+      refreshPOSViews();
+      setTopScreen("cashier");
+    }
+
+    function getAllCategoriesList() {
+      const set = new Set([
+        ...customCategories,
+        ...menuItems.map((item) => item.category).filter(Boolean)
+      ]);
+      return ["الكل", ...Array.from(set)];
+    }
+
+    function syncCategorySuggestions() {
+      const datalistEl = document.getElementById("cat-suggestions");
+      if (!datalistEl) return;
+      const allCats = getAllCategoriesList().filter((c) => c !== "الكل");
+      datalistEl.innerHTML = allCats.map((c) => `<option value="${c}">`).join("");
+    }
+
+    document.getElementById("add-category-btn").onclick = () => {
+      if (!requireAdmin()) return;
+      const catName = prompt("اسم القسم الجديد:");
+      if (!catName || !catName.trim()) return;
+      const cleanCat = catName.trim();
+      const exists = getAllCategoriesList().some(
+        (c) => normalizeArabic(c) === normalizeArabic(cleanCat)
+      );
+      if (!exists) {
+        customCategories.push(cleanCat);
+      }
+      activeCategory = cleanCat;
+      document.getElementById("new-item-category").value = cleanCat;
+      saveData();
+      syncCategorySuggestions();
+      renderCategories();
+      renderMenu();
+    };
+
+    function renderCategories() {
+      const categories = getAllCategoriesList();
+      if (!categories.includes(activeCategory)) {
+        activeCategory = "الكل";
+      }
+      categoriesBar.innerHTML = "";
+      categories.forEach((cat) => {
+        const btn = document.createElement("button");
+        btn.className = `cat-btn ${activeCategory === cat ? "active" : ""}`;
+        btn.textContent = cat;
+        btn.onclick = () => {
+          activeCategory = cat;
+          renderCategories();
+          renderMenu();
+        };
+        categoriesBar.appendChild(btn);
+      });
+    }
+
+    const editModeBtn = document.getElementById("toggle-edit-mode-btn");
+    editModeBtn.onclick = () => {
+      if (!requireAdmin()) return;
+      isEditMode = !isEditMode;
+      editModeBtn.textContent = isEditMode ? "✅ إنهاء" : "✏️ تعديل الأسعار";
+      editModeBtn.className = isEditMode ? "btn-success admin-only-item" : "btn-secondary admin-only-item";
+      renderMenu();
+    };
+
+    function renderMenu() {
+      menuGrid.innerHTML = "";
+      const term = normalizeArabic(menuSearchInput.value || "");
+
+      const byCategory = activeCategory === "الكل"
+        ? menuItems
+        : menuItems.filter((item) => item.category === activeCategory);
+
+      const filtered = term
+        ? byCategory.filter(
+            (item) =>
+              normalizeArabic(item.name).includes(term) ||
+              normalizeArabic(item.category).includes(term) ||
+              String(item.price).includes(term)
+          )
+        : byCategory;
+
+      if (filtered.length === 0) {
+        menuGrid.innerHTML = `<p class="empty-msg" style="grid-column: 1 / -1;">لا يوجد صنف مطابق في المنيو</p>`;
+        return;
+      }
+
+      filtered.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "menu-item";
+        card.innerHTML = `
+          <div>
+            <strong>${item.name}</strong>
+            <div style="font-size:0.75rem; color:#64748b;">${item.category}</div>
+          </div>
+          <div class="price">${item.price} ج.م</div>
+          ${isEditMode && isAdmin() ? `
+            <div class="edit-controls">
+              <button class="btn-small" onclick="editItemPrice(event, ${item.id})">سعر</button>
+              <button class="btn-danger" style="padding:4px 8px;" onclick="deleteMenuItem(event, ${item.id})">حذف</button>
+            </div>
+          ` : ""}
+        `;
+        card.onclick = () => {
+          if (!isEditMode) addItemToOrder(item);
+        };
+        menuGrid.appendChild(card);
+      });
+    }
+
+    window.editItemPrice = function(e, id) {
+      e.stopPropagation();
+      if (!requireAdmin()) return;
+      const item = menuItems.find((i) => i.id === id);
+      if (!item) return;
+      const newPrice = prompt(`سعر ${item.name}:`, item.price);
+      if (newPrice !== null && !isNaN(newPrice) && Number(newPrice) > 0) {
+        item.price = Number(newPrice);
+        saveData();
+        renderMenu();
+      }
+    };
+
+    window.deleteMenuItem = function(e, id) {
+      e.stopPropagation();
+      if (!requireAdmin()) return;
+      const item = menuItems.find((i) => i.id === id);
+      if (!item) return;
+      if (confirm(`حذف ${item.name}؟`)) {
+        menuItems = menuItems.filter((i) => i.id !== id);
+        saveData();
+        renderCategories();
+        renderMenu();
+      }
+    };
+
+    function createOrderLine(item, isPackaging = false) {
+      return {
+        lineId: "line-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        id: item.id,
+        name: item.name,
+        price: item.price,
+        category: item.category,
+        isPackaging,
+        qty: 1,
+        note: "",
+        prepared: false,
+        prepBatchNo: null
+      };
+    }
+
+    function addItemToOrder(item) {
+      if (!selectedTableId) {
+        alert("اختر ترابيزة أو ديليفري أو تيك أواي");
+        setTopScreen("tables");
+        return;
+      }
+      if (!openOrders[selectedTableId]) {
+        openOrders[selectedTableId] = [];
+      }
+
+      const existingLine = openOrders[selectedTableId].find(
+        (line) =>
+          !line.isPackaging &&
+          !line.prepared &&
+          (String(line.id) === String(item.id) ||
+            normalizeArabic(line.name) === normalizeArabic(item.name))
+      );
+
+      if (existingLine) {
+        existingLine.qty = (Number(existingLine.qty) || 1) + 1;
+        existingLine.price = item.price;
+        activeOrderItemIndex = openOrders[selectedTableId].indexOf(existingLine);
+      } else {
+        openOrders[selectedTableId].push(createOrderLine(item, false));
+        activeOrderItemIndex = openOrders[selectedTableId].length - 1;
+      }
+
+      if (!isOrderCheckRequested(selectedTableId)) {
+        setTableStatus(selectedTableId, "busy");
+      }
+      saveData();
+      refreshPOSViews();
+    }
+
+    addPackagingBtn.onclick = () => {
+      if (!selectedTableId) return;
+      if (!openOrders[selectedTableId]) {
+        openOrders[selectedTableId] = [];
+      }
+      openOrders[selectedTableId].push(createOrderLine({
+        id: "packaging-" + Date.now(),
+        name: "إمبلاج",
+        price: 10,
+        category: "تغليف"
+      }, true));
+      activeOrderItemIndex = openOrders[selectedTableId].length - 1;
+      if (!isOrderCheckRequested(selectedTableId)) {
+        setTableStatus(selectedTableId, "busy");
+      }
+      saveData();
+      refreshPOSViews();
+    };
+
+    window.updatePackagingPrice = function(index, priceValue) {
+      if (!selectedTableId || !openOrders[selectedTableId][index]) return;
+      const item = openOrders[selectedTableId][index];
+      if (!item.isPackaging) return;
+
+      const parsedPrice = Math.max(0, Number(priceValue) || 0);
+      item.price = parsedPrice;
+      saveData();
+
+      const infoEl = document.getElementById(`item-calc-${index}`);
+      if (infoEl) infoEl.textContent = `${parsedPrice} × ${item.qty} = ${parsedPrice * item.qty} ج.م`;
+      renderOrderTotalsOnly();
+    };
+
+    window.updateItemNote = function(index, noteValue) {
+      if (!selectedTableId || !openOrders[selectedTableId][index]) return;
+      activeOrderItemIndex = index;
+      openOrders[selectedTableId][index].note = noteValue;
+      saveData();
+    };
+
+    function getCurrentOrderTotals() {
+      const items = selectedTableId ? (openOrders[selectedTableId] || []) : [];
+      const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const rawPercent = Math.max(0, Number(discountInput.value) || 0);
+      const discountPercent = Math.min(rawPercent, 100);
+      const discount = (subtotal * discountPercent) / 100;
+      const itemsAfterDiscount = Math.max(0, subtotal - discount);
+      const deliveryFee = isDeliveryKey(selectedTableId)
+        ? Math.max(0, Number(deliveryFeeInput.value) || 0)
+        : 0;
+      const grossTotal = itemsAfterDiscount + deliveryFee;
+      const paidAmount = Math.min(grossTotal, getOrderPaidAmount(selectedTableId));
+      const finalTotal = Math.max(0, grossTotal - paidAmount);
+      const totalQty = items.reduce((sum, item) => sum + item.qty, 0);
+      return { subtotal, deliveryFee, discountPercent, discount, itemsAfterDiscount, grossTotal, paidAmount, finalTotal, totalQty };
+    }
+
+    function renderOrderTotalsOnly() {
+      const { subtotal, discount, paidAmount, finalTotal, totalQty } = getCurrentOrderTotals();
+      orderSubtotalEl.textContent = `${formatMoney(subtotal)} ج.م`;
+      discountAmountLabel.textContent = `-${formatMoney(discount)} ج.م`;
+      orderTotalEl.textContent = `${formatMoney(finalTotal)} ج.م`;
+      quickOrderTotalEl.textContent = `${formatMoney(finalTotal)} ج.م`;
+      navItemsCountEl.textContent = totalQty;
+
+      if (paidAmount > 0 && selectedTableId) {
+        partialPaymentBanner.classList.remove("hidden");
+        partialPaymentBanner.innerHTML = `
+          <span>💳 مدفوع جزئياً: <strong>${formatMoney(paidAmount)} ج.م</strong></span>
+          <span>المتبقي: <strong>${formatMoney(finalTotal)} ج.م</strong></span>
+        `;
+      } else {
+        partialPaymentBanner.classList.add("hidden");
+        partialPaymentBanner.innerHTML = "";
+      }
+    }
+
+    function renderOrder() {
+      const totalSales = closedBills.reduce((sum, b) => sum + b.total, 0);
+      dailySalesEl.textContent = `${formatMoney(totalSales)} ج.م`;
+
+      updateSelectedCustomerUI();
+      addPackagingBtn.disabled = !selectedTableId;
+
+      const items = selectedTableId ? (openOrders[selectedTableId] || []) : [];
+      const hasItems = selectedTableId && items.length > 0;
+
+      printPrepBtn.disabled = !hasItems;
+      printCustomerBtn.disabled = !hasItems;
+      partialPayBtn.disabled = !hasItems;
+      printBranchBtn.disabled = !hasItems;
+      clearOrderBtn.disabled = !hasItems;
+      discountInput.disabled = !hasItems;
+
+      if (!selectedTableId) {
+        orderItemsContainer.innerHTML = `<p class="empty-msg">لا يوجد طلب محدد</p>`;
+        renderOrderTotalsOnly();
+        return;
+      }
+
+      if (!hasItems) {
+        orderItemsContainer.innerHTML = `<p class="empty-msg">لا توجد أصناف</p>`;
+        renderOrderTotalsOnly();
+        return;
+      }
+
+      const orderTerm = normalizeArabic(orderItemsSearchInput.value || "");
+      orderItemsContainer.innerHTML = "";
+
+      let shownCount = 0;
+      items.forEach((item, index) => {
+        if (
+          orderTerm &&
+          !normalizeArabic(item.name).includes(orderTerm) &&
+          !normalizeArabic(item.note || "").includes(orderTerm)
+        ) {
+          return;
+        }
+        shownCount += 1;
+
+        const lineTotal = item.price * item.qty;
+        const isItemPrepared = Boolean(item.prepared);
+        const isSelectedForNote = activeOrderItemIndex === index;
+
+        const row = document.createElement("div");
+        row.className = `order-row ${isItemPrepared ? "prepared-item" : ""}`;
+        if (isSelectedForNote) {
+          row.style.borderColor = "#2563eb";
+        }
+        row.onclick = () => {
+          activeOrderItemIndex = index;
+        };
+        row.innerHTML = `
+          <div class="order-row-top">
+            <div>
+              <strong>${item.name}</strong>
+              ${isItemPrepared ? `<span class="prep-badge">${item.prepBatchNo || ""}</span>` : ""}
+              <div style="font-size:0.8rem; color:#64748b;" id="item-calc-${index}">${item.price} × ${item.qty} = ${lineTotal} ج.م</div>
+            </div>
+            <div class="qty-controls">
+              <button class="qty-btn" onclick="event.stopPropagation(); changeQty(${index}, -1)">-</button>
+              <span>${item.qty}</span>
+              <button class="qty-btn" onclick="event.stopPropagation(); changeQty(${index}, 1)">+</button>
+              <button type="button" class="remove-item-btn" onclick="event.stopPropagation(); removeOrderItem(${index})">✕</button>
+            </div>
+          </div>
+          <div class="item-meta-controls">
+            ${item.isPackaging ? `
+              <div class="packaging-price-box">
+                <span>إمبلاج:</span>
+                <input
+                  type="number"
+                  min="0"
+                  class="packaging-price-input"
+                  value="${item.price}"
+                  onchange="updatePackagingPrice(${index}, this.value)"
+                  oninput="updatePackagingPrice(${index}, this.value)"
+                />
+              </div>
+            ` : ""}
+            <input
+              type="text"
+              class="note-input"
+              placeholder="ملاحظة..."
+              value="${item.note || ""}"
+              onfocus="activeOrderItemIndex = ${index}"
+              oninput="updateItemNote(${index}, this.value)"
+            />
+          </div>
+        `;
+        orderItemsContainer.appendChild(row);
+      });
+
+      if (shownCount === 0) {
+        orderItemsContainer.innerHTML = `<p class="empty-msg">لا يوجد صنف مطابق في النسخة</p>`;
+      }
+
+      renderOrderTotalsOnly();
+    }
+
+    discountInput.oninput = () => {
+      const val = Math.max(0, Math.min(100, Number(discountInput.value) || 0));
+      if (val > 15 && val !== lastConfirmedDiscountPercent) {
+        const ok = confirm(`تنبيه: نسبة الخصم (${formatMoney(val)}%) أعلى من 15%. هل تريد تأكيد هذا الخصم؟`);
+        if (!ok) {
+          discountInput.value = lastConfirmedDiscountPercent;
+          renderOrderTotalsOnly();
+          return;
+        }
+      }
+      lastConfirmedDiscountPercent = val;
+      renderOrderTotalsOnly();
+    };
+
+    window.changeQty = function(index, delta) {
+      const items = openOrders[selectedTableId];
+      if (!items || !items[index]) return;
+
+      const targetItem = items[index];
+      const isLockedForCashier = (targetItem.prepared || isOrderCheckRequested(selectedTableId)) && !isAdmin();
+      if (delta < 0 && isLockedForCashier) {
+        alert("للمدير فقط بعد طباعة التحضير أو نسخة العميل");
+        return;
+      }
+
+      const shouldLogDeletion = delta < 0 && (targetItem.prepared || isOrderCheckRequested(selectedTableId));
+      targetItem.qty += delta;
+      if (shouldLogDeletion) {
+        recordDeletedItemLog(targetItem, 1, targetItem.qty <= 0 ? "حذف صنف" : "تقليل كمية");
+      }
+
+      if (targetItem.qty <= 0) {
+        items.splice(index, 1);
+      }
+
+      if (items.length === 0) {
+        delete partialPaymentsMap[selectedTableId];
+        if (typeof selectedTableId === "string") {
+          delete openOrders[selectedTableId];
+          delete multiOrderMetaMap[selectedTableId];
+        } else {
+          setTableStatus(selectedTableId, "free");
+        }
+      }
+
+      saveData();
+      refreshPOSViews();
+    };
+
+    window.removeOrderItem = function(index) {
+      const items = openOrders[selectedTableId];
+      if (!items || !items[index]) return;
+
+      const targetItem = items[index];
+      const isLockedForCashier = (targetItem.prepared || isOrderCheckRequested(selectedTableId)) && !isAdmin();
+      if (isLockedForCashier) {
+        alert("للمدير فقط بعد طباعة التحضير أو نسخة العميل");
+        return;
+      }
+
+      if (targetItem.prepared || isOrderCheckRequested(selectedTableId)) {
+        recordDeletedItemLog(targetItem, targetItem.qty, "حذف صنف");
+      }
+
+      items.splice(index, 1);
+
+      if (items.length === 0) {
+        delete partialPaymentsMap[selectedTableId];
+        if (typeof selectedTableId === "string") {
+          delete openOrders[selectedTableId];
+          delete multiOrderMetaMap[selectedTableId];
+        } else {
+          setTableStatus(selectedTableId, "free");
+        }
+      }
+
+      saveData();
+      refreshPOSViews();
+    };
+
+    partialPayBtn.onclick = () => {
+      const items = openOrders[selectedTableId] || [];
+      if (!selectedTableId || items.length === 0) return;
+
+      const { finalTotal } = getCurrentOrderTotals();
+      if (finalTotal <= 0) {
+        alert("لا يوجد مبلغ متبقي على هذا الطلب");
+        return;
+      }
+
+      const rawAmount = prompt(
+        `المتبقي الحالي: ${formatMoney(finalTotal)} ج.م\nأدخل قيمة الدفعة الجزئية الآن:`,
+        String(Math.min(finalTotal, Math.round(finalTotal / 2)))
+      );
+      if (rawAmount === null) return;
+
+      const partAmount = Number(rawAmount);
+      if (!partAmount || partAmount <= 0) {
+        alert("أدخل مبلغاً صحيحاً أكبر من صفر");
+        return;
+      }
+
+      const payMethod = document.querySelector('input[name="pay-method"]:checked').value;
+      const acceptedAmount = Math.min(partAmount, finalTotal);
+      const remainingAfter = Math.max(0, finalTotal - acceptedAmount);
+
+      addOrderPartialPayment(selectedTableId, acceptedAmount, payMethod);
+
+      const partialBillRecord = {
+        billNo: `جزئي-${branchCheckCounter + 1}`,
+        tableName: `${getOrderDisplayNameForHistory()} (دفعة جزئية)`,
+        customer: getActiveReceiptCustomerObject(),
+        items: [{
+          name: `دفعة جزئية (${getOrderDisplayNameForHistory()})`,
+          qty: 1,
+          price: acceptedAmount,
+          note: `متبقي الطلب: ${formatMoney(remainingAfter)} ج.م`
+        }],
+        subtotal: acceptedAmount,
+        deliveryFee: 0,
+        discountPercent: 0,
+        discount: 0,
+        total: acceptedAmount,
+        payMethod,
+        cashier: currentUser ? currentUser.name : "-",
+        dateKey: getTodayKey(),
+        monthKey: getCurrentMonthKey(),
+        yearKey: getCurrentYearKey(),
+        time: getTimeNowAr(),
+        isPartial: true
+      };
+
+      closedBills.unshift(partialBillRecord);
+      monthlyBills.unshift(partialBillRecord);
+
+      if (remainingAfter === 0) {
+        branchCheckCounter += 1;
+        delete partialPaymentsMap[selectedTableId];
+        finalizeOrderAndCloseTable(branchCheckCounter);
+      } else {
+        if (!isOrderCheckRequested(selectedTableId)) {
+          setTableStatus(selectedTableId, "busy");
+        }
+        saveData();
+        refreshPOSViews();
+      }
+
+      const partialReceiptHTML = `
+        <div class="receipt">
+          <div class="receipt-center">
+            ${LOGO_IMG_TAG}
+            <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
+            <div class="receipt-badge">💳 إيصال دفعة جزئية</div>
+            <div class="receipt-meta-sub">${getArabicDayAndDateLabel()} • ${getTimeNowAr()}</div>
+            <div class="receipt-meta-sub">${getOrderContextLabel()}</div>
+          </div>
+          ${renderReceiptCustomerBlock(getActiveReceiptCustomerObject(), getActiveDriverName())}
+          <div class="receipt-line"></div>
+          <div class="receipt-row"><span>المدفوع الآن:</span><strong>${formatMoney(acceptedAmount)} ج.م</strong></div>
+          <div class="receipt-row"><span>طريقة الدفع:</span><span>${payMethod}</span></div>
+          <div class="receipt-total-box">
+            <div class="receipt-row" style="font-size:1rem;"><strong>المتبقي:</strong><strong>${formatMoney(remainingAfter)} ج.م</strong></div>
+          </div>
+          <div class="receipt-footer-note">الكاشير: ${currentUser ? getUserInitials(currentUser.name) : "-"}</div>
+        </div>
+      `;
+
+      document.getElementById("receipt-print-area").innerHTML = partialReceiptHTML;
+      document.getElementById("receipt-modal").classList.remove("hidden");
+    };
+
+    function getActiveDriverName() {
+      if (!isDeliveryKey(selectedTableId)) return "";
+      const meta = ensureOrderMeta(selectedTableId, "delivery");
+      return (meta?.driverName || "").trim();
+    }
+
+    function getOrderContextLabel() {
+      if (isDeliveryKey(selectedTableId)) {
+        const meta = ensureOrderMeta(selectedTableId, "delivery");
+        const driverText = meta.driverName ? ` • الطيار: ${meta.driverName}` : "";
+        return `🛵 ${meta.label || "ديليفري"}${driverText}`;
+      }
+      if (isTakeawayKey(selectedTableId)) {
+        const meta = ensureOrderMeta(selectedTableId, "takeaway");
+        return `🛍️ ${meta.label || "تيك أواي"}`;
+      }
+      const table = tables.find((t) => t.id === selectedTableId);
+      return table ? `🍽️ ${table.name} (${table.zone})` : "🍽️ صالة";
+    }
+
+    function renderSinglePrepTicketCard(stationTitle, batchNo, itemsList, dayDateText, timeNow, contextLabel) {
+      return `
+        <div class="receipt">
+          <div class="receipt-center">
+            <div class="receipt-brand-title">${stationTitle} • تحضير #${batchNo}</div>
+            <div class="receipt-meta-sub">${dayDateText} • ${timeNow}</div>
+            <div class="receipt-meta-sub">${contextLabel}</div>
+          </div>
+          <div class="receipt-line"></div>
+          ${itemsList.map((i) => `
+            <div class="receipt-item-block">
+              <div class="receipt-row" style="font-size:1.02rem;">
+                <strong>${i.name}</strong>
+                <strong>× ${i.qty}</strong>
+              </div>
+              ${i.note ? `<div class="receipt-note">ملاحظة: ${i.note}</div>` : ""}
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function buildPrepTicketForCurrentSelection() {
+      const allItems = openOrders[selectedTableId] || [];
+      const unpreparedItems = allItems.filter((i) => !i.prepared);
+      const itemsToPrepare = unpreparedItems.length > 0 ? unpreparedItems : allItems;
+
+      prepBatchCounter += 1;
+      const batchNo = prepBatchCounter;
+
+      itemsToPrepare.forEach((i) => {
+        i.prepared = true;
+        i.prepBatchNo = batchNo;
+      });
+
+      if (!isOrderCheckRequested(selectedTableId)) {
+        setTableStatus(selectedTableId, "busy");
+      }
+      saveData();
+      refreshPOSViews();
+
+      const timeNow = getTimeNowAr();
+      const dayDateText = getArabicDayAndDateLabel();
+      const contextLabel = getOrderContextLabel();
+
+      const kitchenItems = itemsToPrepare.filter((i) => isFoodOrderItem(i));
+      const barItems = itemsToPrepare.filter((i) => !isFoodOrderItem(i));
+
+      if (barItems.length > 0 && kitchenItems.length > 0) {
+        const barTicket = renderSinglePrepTicketCard("البار", batchNo, barItems, dayDateText, timeNow, contextLabel);
+        const kitchenTicket = renderSinglePrepTicketCard("المطبخ", batchNo, kitchenItems, dayDateText, timeNow, contextLabel);
+        return `${barTicket}<div class="split-prep-divider"></div>${kitchenTicket}`;
+      }
+
+      if (kitchenItems.length > 0) {
+        return renderSinglePrepTicketCard("المطبخ", batchNo, kitchenItems, dayDateText, timeNow, contextLabel);
+      }
+
+      return renderSinglePrepTicketCard("البار", batchNo, barItems.length > 0 ? barItems : itemsToPrepare, dayDateText, timeNow, contextLabel);
+    }
+
+    function finalizeOrderAndCloseTable(customCheckNumber = null) {
+      const items = openOrders[selectedTableId] || [];
+      if (!selectedTableId || items.length === 0) return null;
+
+      const { subtotal, deliveryFee, discountPercent, discount, paidAmount, finalTotal } = getCurrentOrderTotals();
+      const payMethod = document.querySelector('input[name="pay-method"]:checked').value;
+      const orderName = getOrderDisplayNameForHistory();
+      const cust = getActiveReceiptCustomerObject();
+      const driverName = getActiveDriverName();
+
+      const bill = {
+        billNo: customCheckNumber || (monthlyBills.length + 1),
+        tableName: orderName,
+        customer: cust,
+        driverName,
+        items: items.map((i) => ({ ...i })),
+        subtotal,
+        deliveryFee,
+        discountPercent,
+        discount,
+        paidPreviously: paidAmount,
+        total: finalTotal,
+        payMethod,
+        cashier: currentUser ? currentUser.name : "-",
+        dateKey: getTodayKey(),
+        monthKey: getCurrentMonthKey(),
+        yearKey: getCurrentYearKey(),
+        time: getTimeNowAr()
+      };
+
+      closedBills.unshift(bill);
+      monthlyBills.unshift(bill);
+
+      const closedKey = selectedTableId;
+      delete openOrders[closedKey];
+      delete partialPaymentsMap[closedKey];
+      delete checkRequestedOrders[closedKey];
+
+      if (typeof closedKey === "string") {
+        delete multiOrderMetaMap[closedKey];
+        if (isDeliveryKey(closedKey)) {
+          const remainingDeliv = getKeysForMode("delivery");
+          selectedTableId = remainingDeliv[0] || createNewMultiOrder("delivery");
+          syncDeliveryInputs();
+        } else if (isTakeawayKey(closedKey)) {
+          const remainingTake = getKeysForMode("takeaway");
+          selectedTableId = remainingTake[0] || createNewMultiOrder("takeaway");
+        }
+      } else {
+        setTableStatus(closedKey, "free");
+      }
+
+      activeOrderItemIndex = null;
+      discountInput.value = 0;
+      lastConfirmedDiscountPercent = 0;
+      saveData();
+      refreshPOSViews();
+      return bill;
+    }
+
+    function buildCancelledReceiptHTML(cancelledBill) {
+      const contextLabel = cancelledBill.tableName || "-";
+      const dayDateText = getArabicDayAndDateLabel(cancelledBill.dateKey);
+      const timeNow = cancelledBill.time || getTimeNowAr();
+
+      return `
+        <div class="receipt">
+          <div class="receipt-center">
+            ${LOGO_IMG_TAG}
+            <div class="cancelled-stamp">🚫 ملغي</div>
+            <div class="receipt-badge" style="margin-top:6px;">نسخة ملغاة ${cancelledBill.cancelNo || cancelledBill.billNo || ""}</div>
+            <div class="receipt-meta-sub">${dayDateText} • ${timeNow}</div>
+            <div class="receipt-meta-sub">${contextLabel}</div>
+          </div>
+          ${renderReceiptCustomerBlock(cancelledBill.customer, cancelledBill.driverName || "")}
+          <div class="receipt-line"></div>
+          ${renderReceiptItemsBlock(cancelledBill.items)}
+          ${renderReceiptTotalsBlock({
+            subtotal: cancelledBill.subtotal || 0,
+            discountPercent: cancelledBill.discountPercent || 0,
+            discount: cancelledBill.discount || 0,
+            deliveryFee: cancelledBill.deliveryFee || 0,
+            total: cancelledBill.total || 0,
+            totalLabel: "الإجمالي الملغي"
+          })}
+          <div class="receipt-footer-note">ألغي بواسطة: ${getUserInitials(cancelledBill.cancelledBy || "-")}</div>
+        </div>
+      `;
+    }
+
+    window.printCancelledBill = function(index) {
+      const bill = cancelledBills[index];
+      if (!bill) return;
+      document.getElementById("receipt-print-area").innerHTML = buildCancelledReceiptHTML(bill);
+      document.getElementById("receipt-modal").classList.remove("hidden");
+    };
+
+    function buildTicketHTML(type) {
+      if (type === "prep") {
+        return buildPrepTicketForCurrentSelection();
+      }
+
+      const items = openOrders[selectedTableId] || [];
+      const { subtotal, deliveryFee, discountPercent, discount, paidAmount, finalTotal } = getCurrentOrderTotals();
+      const payMethod = document.querySelector('input[name="pay-method"]:checked').value;
+      const timeNow = getTimeNowAr();
+      const dayDateText = getArabicDayAndDateLabel();
+      const contextLabel = getOrderContextLabel();
+      const receiptCustomer = getActiveReceiptCustomerObject();
+      const driverName = getActiveDriverName();
+
+      if (type === "customer") {
+        markOrderCheckRequested(selectedTableId, true);
+        saveData();
+        renderTables();
+
+        const nextPreviewSerial = branchCheckCounter + 1;
+
+        return `
+          <div class="receipt">
+            <div class="receipt-center">
+              ${LOGO_IMG_TAG}
+              <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
+              <div class="receipt-badge">نسخة العميل • ${nextPreviewSerial}</div>
+              <div class="receipt-meta-sub">${dayDateText} • ${timeNow}</div>
+              <div class="receipt-meta-sub">${contextLabel}</div>
+            </div>
+            ${renderReceiptCustomerBlock(receiptCustomer, driverName)}
+            <div class="receipt-line"></div>
+            ${renderReceiptItemsBlock(items)}
+            ${renderReceiptTotalsBlock({
+              subtotal,
+              discountPercent,
+              discount,
+              deliveryFee: isDeliveryKey(selectedTableId) ? deliveryFee : 0,
+              paidAmount,
+              total: finalTotal,
+              totalLabel: paidAmount > 0 ? "المتبقي" : "الإجمالي"
+            })}
+            <div class="receipt-footer-note">نورتنا • نتمنى لك وقتاً سعيداً</div>
+          </div>
+        `;
+      }
+
+      branchCheckCounter += 1;
+      const checkNumber = branchCheckCounter;
+
+      const receiptHTML = `
+        <div class="receipt">
+          <div class="receipt-center">
+            ${LOGO_IMG_TAG}
+            <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
+            <div class="receipt-badge">نسخة الفرع • ${checkNumber}</div>
+            <div class="receipt-meta-sub">${dayDateText} • ${timeNow}</div>
+            <div class="receipt-meta-sub">${contextLabel}</div>
+          </div>
+          ${renderReceiptCustomerBlock(receiptCustomer, driverName)}
+          <div class="receipt-line"></div>
+          ${renderReceiptItemsBlock(items)}
+          ${renderReceiptTotalsBlock({
+            subtotal,
+            discountPercent,
+            discount,
+            deliveryFee: isDeliveryKey(selectedTableId) ? deliveryFee : 0,
+            paidAmount,
+            total: finalTotal,
+            totalLabel: paidAmount > 0 ? "المتبقي المدفوع" : "الإجمالي"
+          })}
+          <div class="receipt-row" style="margin-top:6px;"><span>الدفع:</span><span>${payMethod}</span></div>
+          <div class="receipt-row"><span>الكاشير:</span><span>${currentUser ? getUserInitials(currentUser.name) : "-"}</span></div>
+          <div class="receipt-footer-note">شكراً لعملكم معنا</div>
+        </div>
+      `;
+
+      finalizeOrderAndCloseTable(checkNumber);
+      return receiptHTML;
+    }
+
+    function openPrintModal(type) {
+      document.getElementById("receipt-print-area").innerHTML = buildTicketHTML(type);
+      document.getElementById("receipt-modal").classList.remove("hidden");
+    }
+
+    printPrepBtn.onclick = () => openPrintModal("prep");
+    printCustomerBtn.onclick = () => openPrintModal("customer");
+    printBranchBtn.onclick = () => openPrintModal("branch");
+
+    function getMonthBills(monthKey = getCurrentMonthKey()) {
+      return monthlyBills.filter((b) => b.monthKey === monthKey);
+    }
+
+    function getScopedDailyBills() {
+      if (isAdmin()) return closedBills;
+      const cashierName = currentUser?.name || "";
+      return closedBills.filter((b) => b.cashier === cashierName);
+    }
+
+    function getScopedShiftHistory() {
+      if (isAdmin()) return shiftHistory;
+      const cashierName = currentUser?.name || "";
+      return shiftHistory.filter((s) => s.startedBy === cashierName || s.closedBy === cashierName);
+    }
+
+    function getScopedExpenses() {
+      if (isAdmin()) return expensesList;
+      const cashierName = currentUser?.name || "";
+      return expensesList.filter((ex) => ex.createdBy === cashierName);
+    }
+
+    function getCurrentShiftExpenses(forCashierName = null) {
+      const startTime = activeShiftInfo?.startedAt || null;
+      const todayKey = getTodayKey();
+      return expensesList.filter((exp) => {
+        if (exp.dateKey !== todayKey) return false;
+        if (forCashierName && exp.createdBy !== forCashierName) return false;
+        if (!startTime || !exp.createdAt) return true;
+        return exp.createdAt >= startTime;
+      });
+    }
+
+    function getYearlyBreakdownByMonth(yearKey = getCurrentYearKey()) {
+      const monthMap = new Map();
+
+      closedMonthlyReports
+        .filter((rep) => String(rep.monthKey || "").startsWith(`${yearKey}-`))
+        .forEach((rep) => {
+          monthMap.set(rep.monthKey, {
+            monthKey: rep.monthKey,
+            billsCount: rep.billsCount || 0,
+            cashTotal: rep.cashTotal || 0,
+            visaTotal: rep.visaTotal || 0,
+            discountsTotal: rep.discountsTotal || 0,
+            deliveryTotal: rep.deliveryTotal || 0,
+            grandTotal: rep.grandTotal || 0,
+            isClosed: true,
+            closedAt: rep.closedAt || "",
+            closedBy: rep.closedBy || ""
+          });
+        });
+
+      monthlyBills
+        .filter((b) => String(b.monthKey || "").startsWith(`${yearKey}-`))
+        .forEach((b) => {
+          const existing = monthMap.get(b.monthKey) || {
+            monthKey: b.monthKey,
+            billsCount: 0,
+            cashTotal: 0,
+            visaTotal: 0,
+            discountsTotal: 0,
+            deliveryTotal: 0,
+            grandTotal: 0,
+            isClosed: false,
+            closedAt: "",
+            closedBy: ""
+          };
+          const amount = Number(b.total) || 0;
+          existing.billsCount += 1;
+          if (isCashPayment(b.payMethod)) {
+            existing.cashTotal += amount;
+          } else {
+            existing.visaTotal += amount;
+          }
+          existing.discountsTotal += Number(b.discount) || 0;
+          existing.deliveryTotal += Number(b.deliveryFee) || 0;
+          existing.grandTotal += amount;
+          monthMap.set(b.monthKey, existing);
+        });
+
+      return Array.from(monthMap.values()).sort((a, b) => b.monthKey.localeCompare(a.monthKey));
+    }
+
+    function buildSingleMonthSummaryReceiptHTML(monthEntry) {
+      return `
+        <div class="receipt">
+          <div class="receipt-center">
+            ${LOGO_IMG_TAG}
+            <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
+            <div class="receipt-badge">🗓️ تقرير شهر ${monthEntry.monthKey}</div>
+            <div class="receipt-meta-sub">${formatMonthArabicTitle(monthEntry.monthKey)}</div>
+            <div class="receipt-meta-sub">الحالة: ${monthEntry.isClosed ? "مقفول" : "مفتوح"}</div>
+          </div>
+          <div class="receipt-line"></div>
+          <div class="receipt-row"><span>عدد الفواتير:</span><strong>${monthEntry.billsCount}</strong></div>
+          <div class="receipt-row"><span>الخصومات:</span><span>${formatMoney(monthEntry.discountsTotal || 0)} ج.م</span></div>
+          <div class="receipt-row"><span>التوصيل:</span><span>${formatMoney(monthEntry.deliveryTotal || 0)} ج.م</span></div>
+          <div class="receipt-row"><span>💵 نقدي:</span><strong>${formatMoney(monthEntry.cashTotal)} ج.م</strong></div>
+          <div class="receipt-row"><span>💳 محفظة / فيزا:</span><strong>${formatMoney(monthEntry.visaTotal)} ج.م</strong></div>
+          <div class="receipt-total-box">
+            <div class="receipt-row" style="font-size:1rem;"><strong>إجمالي الشهر:</strong><strong>${formatMoney(monthEntry.grandTotal)} ج.م</strong></div>
+          </div>
+          ${monthEntry.isClosed ? `<div class="receipt-footer-note">قُفل بواسطة: ${getUserInitials(monthEntry.closedBy || "-")} • ${monthEntry.closedAt || ""}</div>` : ""}
+        </div>
+      `;
+    }
+
+    window.printMonthSummaryFromYear = function(monthKey) {
+      if (!requireAdmin()) return;
+      const list = getYearlyBreakdownByMonth(getCurrentYearKey());
+      const entry = list.find((m) => m.monthKey === monthKey);
+      if (!entry) return;
+      document.getElementById("receipt-print-area").innerHTML = buildSingleMonthSummaryReceiptHTML(entry);
+      document.getElementById("receipt-modal").classList.remove("hidden");
+    };
+
+    function downloadCSVFile(filename, rows) {
+      const escapeCsvCell = (cell) => {
+        const str = String(cell ?? "").replace(/"/g, '""');
+        return `"${str}"`;
+      };
+      const csvContent = rows.map((r) => r.map(escapeCsvCell).join(",")).join("\n");
+      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", filename);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCurrentReportCsv() {
+      if (!requireAdmin()) return;
+
+      if (activeReportTab === "expenses") {
+        const rows = [
+          ["التاريخ", "الوقت", "البيان", "طريقة الصرف", "المبلغ", "بواسطة"],
+          ...expensesList.map((ex) => [
+            ex.dateKey || "",
+            ex.createdAt || "",
+            ex.title || "",
+            normalizePaymentMethodLabel(ex.payMethod),
+            ex.amount || 0,
+            ex.createdBy || ""
+          ])
+        ];
+        downloadCSVFile(`eydoo-expenses-${getTodayKey()}.csv`, rows);
+        return;
+      }
+
+      if (activeReportTab === "yearly") {
+        const yearKey = getCurrentYearKey();
+        const monthsList = getYearlyBreakdownByMonth(yearKey);
+        const rows = [
+          ["الشهر", "الحالة", "عدد الفواتير", "نقدي", "محفظة / فيزا", "الخصومات", "التوصيل", "الإجمالي"],
+          ...monthsList.map((m) => [
+            m.monthKey,
+            m.isClosed ? "مقفول" : "مفتوح",
+            m.billsCount,
+            m.cashTotal,
+            m.visaTotal,
+            m.discountsTotal || 0,
+            m.deliveryTotal || 0,
+            m.grandTotal
+          ])
+        ];
+        downloadCSVFile(`eydoo-yearly-${yearKey}.csv`, rows);
+        return;
+      }
+
+      if (activeReportTab === "shifts") {
+        const rows = [
+          ["التاريخ", "البداية", "النهاية", "رصيد البداية", "نقدي", "محفظة / فيزا", "مصروفات نقدي", "الإجمالي", "المتوقع بالدرج", "الفعلي بالدرج", "الفرق", "الكاشير"],
+          ...shiftHistory.map((s) => [
+            s.dateKey || "",
+            s.startedAt || "",
+            s.endedAt || "",
+            s.openingCash || 0,
+            s.cashTotal || 0,
+            s.visaTotal || 0,
+            s.cashExpenses || 0,
+            s.grandTotal || 0,
+            s.expectedCash ?? ((s.openingCash || 0) + (s.cashTotal || 0) - (s.cashExpenses || 0)),
+            s.countedCash ?? "",
+            s.cashDiff ?? 0,
+            s.closedBy || ""
+          ])
+        ];
+        downloadCSVFile(`eydoo-shifts-${getTodayKey()}.csv`, rows);
+        return;
+      }
+
+      if (activeReportTab === "cancelled") {
+        const rows = [
+          ["رقم الملغي", "التاريخ", "الوقت", "الطلب", "العميل", "الإجمالي", "بواسطة"],
+          ...cancelledBills.map((b, idx) => [
+            b.cancelNo || idx + 1,
+            b.dateKey || "",
+            b.time || "",
+            b.tableName || "",
+            b.customer?.name || DEFAULT_CUSTOMER_NAME,
+            b.total || 0,
+            b.cancelledBy || ""
+          ])
+        ];
+        downloadCSVFile(`eydoo-cancelled-${getTodayKey()}.csv`, rows);
+        return;
+      }
+
+      if (activeReportTab === "deleted") {
+        const rows = [
+          ["التاريخ", "الوقت", "الصنف / البيان", "الكمية", "القيمة", "الطلب / التفاصيل", "السبب", "بواسطة"],
+          ...deletionLogs.map((d) => [
+            d.dateKey || "",
+            d.time || "",
+            d.itemName || "",
+            d.removedQty || 0,
+            d.totalRemoved || 0,
+            d.tableName || "",
+            d.reason || "",
+            d.deletedBy || ""
+          ])
+        ];
+        downloadCSVFile(`eydoo-deleted-${getTodayKey()}.csv`, rows);
+        return;
+      }
+
+      const isMonthly = activeReportTab === "monthly";
+      const bills = isMonthly ? getMonthBills(getCurrentMonthKey()) : closedBills;
+      const rows = [
+        ["رقم النسخة", "التاريخ", "الوقت", "الطلب", "العميل", "طريقة الدفع", "الإجمالي", "الكاشير"],
+        ...bills.map((b) => [
+          b.billNo || "",
+          b.dateKey || "",
+          b.time || "",
+          b.tableName || "",
+          b.customer?.name || DEFAULT_CUSTOMER_NAME,
+          normalizePaymentMethodLabel(b.payMethod),
+          b.total || 0,
+          b.cashier || ""
+        ])
+      ];
+      downloadCSVFile(`eydoo-${activeReportTab}-${getTodayKey()}.csv`, rows);
+    }
+
+    modalExportCsvBtn.onclick = exportCurrentReportCsv;
+
+    function buildReportHTML(periodType) {
+      const dayDateText = getArabicDayAndDateLabel();
+
+      if (periodType === "expenses") {
+        const scopedExp = getScopedExpenses();
+        const totalExp = scopedExp.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+        return `
+          <div class="receipt">
+            <div class="receipt-center">
+              ${LOGO_IMG_TAG}
+              <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
+              <div class="receipt-badge">${isAdmin() ? "💸 تقرير المصروفات" : `💸 مصروفاتي (${getUserInitials(currentUser?.name || "")})`}</div>
+              <div class="receipt-meta-sub">${dayDateText}</div>
+            </div>
+            <div class="receipt-line"></div>
+            <div class="receipt-total-box">
+              <div class="receipt-row"><strong>إجمالي المصروفات:</strong><strong>${formatMoney(totalExp)} ج.م</strong></div>
+            </div>
+            <div class="receipt-line"></div>
+            ${scopedExp.map((ex) => `
+              <div class="receipt-item-block">
+                <div class="receipt-row">
+                  <strong>${ex.title}</strong>
+                  <strong>${formatMoney(ex.amount)} ج.م</strong>
+                </div>
+                <div class="receipt-meta-sub">${normalizePaymentMethodLabel(ex.payMethod)} • ${ex.createdAt || ""} • ${getUserInitials(ex.createdBy || "-")}</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+
+      if (periodType === "shifts") {
+        const scopedShifts = getScopedShiftHistory();
+        return `
+          <div class="receipt">
+            <div class="receipt-center">
+              ${LOGO_IMG_TAG}
+              <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
+              <div class="receipt-badge">${isAdmin() ? "⏱️ سجل الشيفتات" : `⏱️ شيفتي (${getUserInitials(currentUser?.name || "")})`}</div>
+              <div class="receipt-meta-sub">${dayDateText}</div>
+            </div>
+            <div class="receipt-line"></div>
+            ${scopedShifts.map((s) => `
+              <div class="receipt-item-block">
+                <div class="receipt-row">
+                  <strong>${s.dateKey || ""} (${s.startedAt || ""} - ${s.endedAt || ""})</strong>
+                  <strong>${formatMoney(s.grandTotal || 0)} ج.م</strong>
+                </div>
+                <div class="receipt-meta-sub">بداية: ${formatMoney(s.openingCash || 0)} • نقدي: ${formatMoney(s.cashTotal || 0)} • مصروفات نقدي: ${formatMoney(s.cashExpenses || 0)} • فرق الدرج: ${formatMoney(s.cashDiff || 0)}</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+
+      if (periodType === "deleted") {
+        if (!requireAdmin()) return "";
+        const totalDeletedValue = deletionLogs.reduce((s, d) => s + (d.totalRemoved || 0), 0);
+        return `
+          <div class="receipt">
+            <div class="receipt-center">
+              ${LOGO_IMG_TAG}
+              <div class="cancelled-stamp">🗑️ سجل الحذف والتعديلات</div>
+              <div class="receipt-badge" style="margin-top:6px;">سجل التدقيق</div>
+              <div class="receipt-meta-sub">${dayDateText}</div>
+            </div>
+            <div class="receipt-line"></div>
+            <div class="receipt-row"><span>عدد الحركات:</span><strong>${deletionLogs.length}</strong></div>
+            <div class="receipt-total-box">
+              <div class="receipt-row"><strong>إجمالي القيم:</strong><strong>${formatMoney(totalDeletedValue)} ج.م</strong></div>
+            </div>
+            <div class="receipt-line"></div>
+            ${deletionLogs.map((d) => `
+              <div class="receipt-item-block">
+                <div class="receipt-row">
+                  <strong>${d.itemName} ×${d.removedQty}</strong>
+                  <strong>${formatMoney(d.totalRemoved || 0)} ج.م</strong>
+                </div>
+                <div class="receipt-meta-sub">${d.tableName} • ${d.time || ""} • ${getUserInitials(d.deletedBy || "-")}</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+
+      if (periodType === "cancelled") {
+        if (!requireAdmin()) return "";
+        const totalCancelled = cancelledBills.reduce((s, b) => s + (b.total || 0), 0);
+        return `
+          <div class="receipt">
+            <div class="receipt-center">
+              ${LOGO_IMG_TAG}
+              <div class="cancelled-stamp">🚫 ملغي</div>
+              <div class="receipt-badge" style="margin-top:6px;">تقرير النسخ الملغاة</div>
+              <div class="receipt-meta-sub">${dayDateText}</div>
+            </div>
+            <div class="receipt-line"></div>
+            <div class="receipt-row"><span>عدد الملغي:</span><strong>${cancelledBills.length}</strong></div>
+            <div class="receipt-total-box">
+              <div class="receipt-row"><strong>إجمالي الملغي:</strong><strong>${formatMoney(totalCancelled)} ج.م</strong></div>
+            </div>
+            <div class="receipt-line"></div>
+            ${cancelledBills.map((b) => `
+              <div class="receipt-item-block">
+                <div class="receipt-row">
+                  <strong>نسخة ${b.cancelNo || ""} - ${b.tableName}</strong>
+                  <strong>${formatMoney(b.total || 0)} ج.م</strong>
+                </div>
+                <div class="receipt-meta-sub">${b.time || ""} • ${getUserInitials(b.cancelledBy || "-")}</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+
+      if (periodType === "yearly") {
+        if (!requireAdmin()) return "";
+        const yearKey = getCurrentYearKey();
+        const monthsList = getYearlyBreakdownByMonth(yearKey);
+        const yearCash = monthsList.reduce((s, m) => s + m.cashTotal, 0);
+        const yearVisa = monthsList.reduce((s, m) => s + m.visaTotal, 0);
+        const yearGrand = monthsList.reduce((s, m) => s + m.grandTotal, 0);
+        const yearBillsCount = monthsList.reduce((s, m) => s + m.billsCount, 0);
+
+        return `
+          <div class="receipt">
+            <div class="receipt-center">
+              ${LOGO_IMG_TAG}
+              <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
+              <div class="receipt-badge">📆 مبيعات السنة ${yearKey}</div>
+              <div class="receipt-meta-sub">${getTimeNowAr()}</div>
+            </div>
+            <div class="receipt-line"></div>
+            <div class="receipt-row"><span>الفواتير:</span><strong>${yearBillsCount}</strong></div>
+            <div class="receipt-row"><span>💵 نقدي:</span><strong>${formatMoney(yearCash)} ج.م</strong></div>
+            <div class="receipt-row"><span>💳 محفظة / فيزا:</span><strong>${formatMoney(yearVisa)} ج.م</strong></div>
+            <div class="receipt-total-box">
+              <div class="receipt-row" style="font-size:1rem;"><strong>إجمالي السنة:</strong><strong>${formatMoney(yearGrand)} ج.م</strong></div>
+            </div>
+            <div class="receipt-line"></div>
+            ${monthsList.map((m) => `
+              <div class="receipt-item-block">
+                <div class="receipt-row">
+                  <strong>${m.monthKey} (${m.billsCount} فاتورة)</strong>
+                  <strong>${formatMoney(m.grandTotal)} ج.م</strong>
+                </div>
+                <div class="receipt-meta-sub">نقدي: ${formatMoney(m.cashTotal)} • محفظة/فيزا: ${formatMoney(m.visaTotal)} • ${m.isClosed ? "مقفول" : "مفتوح"}</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }
+
+      const isMonthly = periodType === "monthly";
+      if (isMonthly && !requireAdmin()) return "";
+      const bills = isMonthly ? getMonthBills() : getScopedDailyBills();
+      const cashTotal = bills.filter((b) => isCashPayment(b.payMethod)).reduce((s, b) => s + b.total, 0);
+      const walletTotal = bills.filter((b) => normalizePaymentMethodLabel(b.payMethod) === PAYMENT_METHODS.WALLET).reduce((s, b) => s + b.total, 0);
+      const visaTotal = bills.filter((b) => normalizePaymentMethodLabel(b.payMethod) === PAYMENT_METHODS.VISA).reduce((s, b) => s + b.total, 0);
+      const grandTotal = cashTotal + walletTotal + visaTotal;
+      const totalDiscounts = bills.reduce((s, b) => s + (b.discount || 0), 0);
+      const totalDeliveryFees = bills.reduce((s, b) => s + (b.deliveryFee || 0), 0);
+      const timeNow = getTimeNowAr();
+      const title = isMonthly ? "🗓️ تقرير الشهر" : isAdmin() ? "📅 تقرير اليوم" : `📅 تقرير اليوم (${getUserInitials(currentUser?.name || "")})`;
+      const label = isMonthly ? formatMonthArabicTitle(getCurrentMonthKey()) : dayDateText;
+
+      return `
+        <div class="receipt">
+          <div class="receipt-center">
+            ${LOGO_IMG_TAG}
+            <div class="receipt-brand-title">☕ ${SYSTEM_BRAND_NAME}</div>
+            <div class="receipt-badge">${title}</div>
+            <div class="receipt-meta-sub">${label} • ${timeNow}</div>
+          </div>
+          <div class="receipt-line"></div>
+          <div class="receipt-row"><span>الفواتير:</span><strong>${bills.length}</strong></div>
+          <div class="receipt-row"><span>الخصومات:</span><span>${formatMoney(totalDiscounts)} ج.م</span></div>
+          <div class="receipt-row"><span>التوصيل:</span><span>${formatMoney(totalDeliveryFees)} ج.م</span></div>
+          <div class="receipt-row"><span>💵 نقدي:</span><strong>${formatMoney(cashTotal)} ج.م</strong></div>
+          <div class="receipt-row"><span>📱 محفظة CASH / إنستاباي:</span><strong>${formatMoney(walletTotal)} ج.م</strong></div>
+          <div class="receipt-row"><span>💳 فيزا:</span><strong>${formatMoney(visaTotal)} ج.م</strong></div>
+          <div class="receipt-total-box">
+            <div class="receipt-row" style="font-size:1rem;"><strong>الإجمالي:</strong><strong>${formatMoney(grandTotal)} ج.م</strong></div>
+          </div>
+        </div>
+      `;
+    }
+
+    printDailyReportBtn.onclick = () => {
+      if (!currentUser) return;
+      if (!isAdmin() && !["daily", "shifts", "expenses"].includes(activeReportTab)) {
+        alert("هذا التقرير متاح للمدير فقط");
+        return;
+      }
+      const html = buildReportHTML(activeReportTab);
+      if (!html) return;
+      document.getElementById("receipt-print-area").innerHTML = html;
+      document.getElementById("receipt-modal").classList.remove("hidden");
+    };
+
+    document.getElementById("close-receipt-btn").onclick = () => {
+      document.getElementById("receipt-modal").classList.add("hidden");
+    };
+
+    clearOrderBtn.onclick = () => {
+      const items = openOrders[selectedTableId] || [];
+      if (items.length === 0) return;
+
+      const hasPreparedItem = items.some((i) => i.prepared);
+      const checkAlreadyPrinted = isOrderCheckRequested(selectedTableId);
+
+      if ((hasPreparedItem || checkAlreadyPrinted) && !isAdmin()) {
+        alert("للمدير فقط بعد طباعة التحضير أو نسخة العميل");
+        return;
+      }
+
+      if (confirm("إلغاء النسخة وتسجيلها كنسخة ملغاة؟")) {
+        const { subtotal, deliveryFee, discountPercent, discount, finalTotal } = getCurrentOrderTotals();
+        const cancelRecord = {
+          cancelNo: cancelledBills.length + 1,
+          tableName: getOrderDisplayNameForHistory(),
+          customer: getActiveReceiptCustomerObject(),
+          driverName: getActiveDriverName(),
+          items: items.map((i) => ({ ...i })),
+          subtotal,
+          deliveryFee,
+          discountPercent,
+          discount,
+          total: finalTotal,
+          wasCheckRequested: checkAlreadyPrinted,
+          cancelledBy: currentUser ? currentUser.name : "-",
+          dateKey: getTodayKey(),
+          monthKey: getCurrentMonthKey(),
+          time: getTimeNowAr()
+        };
+
+        cancelledBills.unshift(cancelRecord);
+        const closedKey = selectedTableId;
+        delete openOrders[closedKey];
+        delete partialPaymentsMap[closedKey];
+        delete checkRequestedOrders[closedKey];
+
+        if (typeof closedKey === "string") {
+          delete multiOrderMetaMap[closedKey];
+          if (isDeliveryKey(closedKey)) {
+            const remainingDeliv = getKeysForMode("delivery");
+            selectedTableId = remainingDeliv[0] || createNewMultiOrder("delivery");
+            syncDeliveryInputs();
+          } else if (isTakeawayKey(closedKey)) {
+            const remainingTake = getKeysForMode("takeaway");
+            selectedTableId = remainingTake[0] || createNewMultiOrder("takeaway");
+          }
+        } else {
+          setTableStatus(closedKey, "free");
+        }
+
+        activeOrderItemIndex = null;
+        discountInput.value = 0;
+        lastConfirmedDiscountPercent = 0;
+        saveData();
+        refreshPOSViews();
+
+        document.getElementById("receipt-print-area").innerHTML = buildCancelledReceiptHTML(cancelRecord);
+        document.getElementById("receipt-modal").classList.remove("hidden");
+      }
+    };
+
+    const toggleAddBtn = document.getElementById("toggle-add-item-btn");
+    const addItemForm = document.getElementById("add-item-form");
+
+    toggleAddBtn.onclick = () => {
+      if (!requireAdmin()) return;
+      syncCategorySuggestions();
+      addItemForm.classList.toggle("hidden");
+    };
+
+    addItemForm.onsubmit = (e) => {
+      e.preventDefault();
+      if (!requireAdmin()) return;
+      const name = document.getElementById("new-item-name").value.trim();
+      const price = Number(document.getElementById("new-item-price").value);
+      const category = document.getElementById("new-item-category").value.trim();
+
+      if (category && !customCategories.some((c) => normalizeArabic(c) === normalizeArabic(category))) {
+        customCategories.push(category);
+      }
+
+      menuItems.push({ id: Date.now(), name, price, category });
+      saveData();
+      syncCategorySuggestions();
+      renderCategories();
+      renderMenu();
+      addItemForm.reset();
+      addItemForm.classList.add("hidden");
+    };
+
+    const historyModal = document.getElementById("history-modal");
+    const tabDailyBtn = document.getElementById("tab-daily-btn");
+    const tabMonthlyBtn = document.getElementById("tab-monthly-btn");
+    const tabYearlyBtn = document.getElementById("tab-yearly-btn");
+    const tabShiftsBtn = document.getElementById("tab-shifts-btn");
+    const tabExpensesBtn = document.getElementById("tab-expenses-btn");
+    const tabCancelledBtn = document.getElementById("tab-cancelled-btn");
+    const tabDeletedBtn = document.getElementById("tab-deleted-btn");
+    const reportModalTitle = document.getElementById("report-modal-title");
+    const addExpenseForm = document.getElementById("add-expense-form");
+
+    addExpenseForm.onsubmit = (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const title = document.getElementById("expense-title-input").value.trim();
+      const amount = Number(document.getElementById("expense-amount-input").value);
+      const payMethod = document.getElementById("expense-method-input").value;
+      if (!title || !amount || amount <= 0) return;
+
+      expensesList.unshift({
+        id: Date.now(),
+        title,
+        amount,
+        payMethod,
+        createdBy: currentUser.name,
+        dateKey: getTodayKey(),
+        monthKey: getCurrentMonthKey(),
+        createdAt: getTimeNowAr()
+      });
+
+      addExpenseForm.reset();
+      saveData();
+      renderReportsModal();
+    };
+
+    window.deleteExpenseItem = function(expenseId) {
+      if (!requireAdmin()) return;
+      const target = expensesList.find((x) => String(x.id) === String(expenseId));
+      if (!target) return;
+      if (confirm(`حذف المصروف "${target.title}"؟`)) {
+        expensesList = expensesList.filter((x) => String(x.id) !== String(expenseId));
+        saveData();
+        renderReportsModal();
+      }
+    };
+
+    closeMonthReportBtn.onclick = () => {
+      if (!requireAdmin()) return;
+      const monthKey = getCurrentMonthKey();
+      const bills = getMonthBills(monthKey);
+      if (bills.length === 0) {
+        alert("لا توجد فواتير في الشهر الحالي لتقفيلها");
+        return;
+      }
+      if (!confirm(`تقفيل تقرير شهر ${formatMonthArabicTitle(monthKey)} وحفظ ملخصه في التقرير السنوي؟`)) {
+        return;
+      }
+
+      const cashTotal = bills.filter((b) => isCashPayment(b.payMethod)).reduce((s, b) => s + b.total, 0);
+      const visaTotal = bills.filter((b) => !isCashPayment(b.payMethod)).reduce((s, b) => s + b.total, 0);
+      const discountsTotal = bills.reduce((s, b) => s + (b.discount || 0), 0);
+      const deliveryTotal = bills.reduce((s, b) => s + (b.deliveryFee || 0), 0);
+      const grandTotal = cashTotal + visaTotal;
+
+      const closedSummary = {
+        id: Date.now(),
+        monthKey,
+        billsCount: bills.length,
+        cashTotal,
+        visaTotal,
+        discountsTotal,
+        deliveryTotal,
+        grandTotal,
+        closedAt: `${getTodayKey()} • ${getTimeNowAr()}`,
+        closedBy: currentUser ? currentUser.name : "-"
+      };
+
+      closedMonthlyReports = closedMonthlyReports.filter((r) => r.monthKey !== monthKey);
+      closedMonthlyReports.unshift(closedSummary);
+      monthlyBills = monthlyBills.filter((b) => b.monthKey !== monthKey);
+
+      saveData();
+      renderReportsModal();
+      document.getElementById("receipt-print-area").innerHTML = buildSingleMonthSummaryReceiptHTML({
+        ...closedSummary,
+        isClosed: true
+      });
+      document.getElementById("receipt-modal").classList.remove("hidden");
+    };
+
+    function renderReportsModal() {
+      if (!currentUser) return;
+      if (!isAdmin() && ["monthly", "yearly", "cancelled", "deleted"].includes(activeReportTab)) {
+        activeReportTab = "daily";
+      }
+
+      tabDailyBtn.classList.toggle("active", activeReportTab === "daily");
+      tabMonthlyBtn.classList.toggle("active", activeReportTab === "monthly");
+      tabYearlyBtn.classList.toggle("active", activeReportTab === "yearly");
+      tabShiftsBtn.classList.toggle("active", activeReportTab === "shifts");
+      tabExpensesBtn.classList.toggle("active", activeReportTab === "expenses");
+      tabCancelledBtn.classList.toggle("active", activeReportTab === "cancelled");
+      tabDeletedBtn.classList.toggle("active", activeReportTab === "deleted");
+
+      endShiftFooter.classList.toggle("hidden", activeReportTab !== "daily");
+      closeMonthReportBtn.classList.toggle("hidden", !(isAdmin() && activeReportTab === "monthly"));
+      addExpenseForm.classList.toggle("hidden", activeReportTab !== "expenses");
+
+      if (activeReportTab === "expenses") {
+        reportModalTitle.textContent = isAdmin()
+          ? "💸 المصروفات اليومية"
+          : `💸 مصروفاتي (${getUserInitials(currentUser.name)})`;
+        const scopedExp = getScopedExpenses();
+        const totalExp = scopedExp.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        const cashExp = scopedExp.filter((x) => isCashPayment(x.payMethod)).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+
+        document.getElementById("shift-summary").innerHTML = `
+          <div><small>إجمالي المصروفات</small><br/><strong>${formatMoney(totalExp)} ج.م</strong></div>
+          <div><small>مصروفات نقدي من الدرج</small><br/><strong>${formatMoney(cashExp)} ج.م</strong></div>
+          <div><small>عدد الحركات</small><br/><strong>${scopedExp.length}</strong></div>
+        `;
+
+        const list = document.getElementById("history-list");
+        list.innerHTML = scopedExp.length === 0
+          ? `<p class="empty-msg">لا توجد مصروفات مسجلة</p>`
+          : scopedExp.map((ex) => `
+              <div class="history-item">
+                <div>
+                  <strong>${ex.title}</strong> • <small>${normalizePaymentMethodLabel(ex.payMethod)} • ${ex.dateKey || ""} (${ex.createdAt || ""})</small>
+                  <div style="font-size:0.78rem; color:#64748b;">بواسطة: ${getUserInitials(ex.createdBy || "-")}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <strong>${formatMoney(ex.amount || 0)} ج.م</strong>
+                  ${isAdmin() ? `<button type="button" class="btn-danger" style="padding:4px 8px; font-size:0.75rem;" onclick="deleteExpenseItem(${ex.id})">حذف</button>` : ""}
+                </div>
+              </div>
+            `).join("");
+        return;
+      }
+
+      if (activeReportTab === "shifts") {
+        reportModalTitle.textContent = isAdmin()
+          ? "⏱️ سجل الشيفتات وتسوية الدرج"
+          : `⏱️ شيفتي (${getUserInitials(currentUser.name)})`;
+
+        const closedScopedShifts = getScopedShiftHistory();
+        const currentOpenShiftCard = (!isAdmin() && hasOpenShift() && activeShiftInfo.startedBy === currentUser.name)
+          ? (() => {
+              const myBills = getScopedDailyBills();
+              const myCash = myBills.filter((b) => isCashPayment(b.payMethod)).reduce((s, b) => s + b.total, 0);
+              const myVisa = myBills.filter((b) => !isCashPayment(b.payMethod)).reduce((s, b) => s + b.total, 0);
+              const myExp = getScopedExpenses().filter((e) => isCashPayment(e.payMethod)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+              const expected = Math.max(0, (Number(activeShiftInfo.openingCash) || 0) + myCash - myExp);
+              return `
+                <div class="history-item" style="border-color:#2563eb; background:#eff6ff;">
+                  <div>
+                    <strong>${activeShiftInfo.dateKey || getTodayKey()}</strong> (${activeShiftInfo.startedAt || "-"} → جاري الآن) • <span class="month-status-badge month-status-open">🟢 شيفت مفتوح</span>
+                    <div style="font-size:0.8rem; color:#334155; margin-top:3px;">
+                      بداية: ${formatMoney(activeShiftInfo.openingCash || 0)} • نقدي: ${formatMoney(myCash)} • مصروفات نقدي: ${formatMoney(myExp)} • المتوقع بالدرج: ${formatMoney(expected)}
+                    </div>
+                  </div>
+                  <div style="text-align:left;">
+                    <strong>${formatMoney(myCash + myVisa)} ج.م</strong><br/>
+                    <small style="color:#1d4ed8; font-weight:700;">مبيعات شيفتك</small>
+                  </div>
+                </div>
+              `;
+            })()
+          : "";
+
+        const totalDiff = closedScopedShifts.reduce((s, x) => s + (Number(x.cashDiff) || 0), 0);
+        document.getElementById("shift-summary").innerHTML = isAdmin()
+          ? `
+            <div><small>عدد الشيفتات</small><br/><strong>${closedScopedShifts.length}</strong></div>
+            <div><small>إجمالي فروق الدرج</small><br/><strong>${formatMoney(totalDiff)} ج.م</strong></div>
+          `
+          : `
+            <div><small>حالة الشيفت</small><br/><strong>${hasOpenShift() && activeShiftInfo.startedBy === currentUser.name ? "مفتوح الآن" : "مغلق"}</strong></div>
+            <div><small>رصيد البداية</small><br/><strong>${formatMoney(hasOpenShift() && activeShiftInfo.startedBy === currentUser.name ? activeShiftInfo.openingCash : 0)} ج.م</strong></div>
+          `;
+
+        const list = document.getElementById("history-list");
+        const closedCardsHtml = closedScopedShifts.map((s) => {
+          const diff = Number(s.cashDiff) || 0;
+          const diffText = diff === 0 ? "مطابق" : diff > 0 ? `زيادة +${formatMoney(diff)} ج.م` : `عجز ${formatMoney(diff)} ج.م`;
+          const expectedVal = s.expectedCash ?? ((s.openingCash || 0) + (s.cashTotal || 0) - (s.cashExpenses || 0));
+          return `
+            <div class="history-item">
+              <div>
+                <strong>${s.dateKey || ""}</strong> (${s.startedAt || "-"} → ${s.endedAt || "-"}) • <small>${getUserInitials(s.closedBy || "-")}</small>
+                <div style="font-size:0.8rem; color:#475569; margin-top:3px;">
+                  بداية: ${formatMoney(s.openingCash || 0)} • نقدي: ${formatMoney(s.cashTotal || 0)} • مصروفات نقدي: ${formatMoney(s.cashExpenses || 0)} • المتوقع: ${formatMoney(expectedVal)} • الفعلي: ${formatMoney(s.countedCash ?? 0)}
+                </div>
+              </div>
+              <div style="text-align:left;">
+                <strong>${formatMoney(s.grandTotal || 0)} ج.م</strong><br/>
+                <small style="color:${diff < 0 ? "#dc2626" : diff > 0 ? "#15803d" : "#334155"}; font-weight:700;">${diffText}</small>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        const combinedShiftsHtml = `${currentOpenShiftCard}${closedCardsHtml}`;
+        list.innerHTML = combinedShiftsHtml || `<p class="empty-msg">لا توجد شيفتات مسجلة لك</p>`;
+        return;
+      }
+
+      if (activeReportTab === "deleted") {
+        if (!requireAdmin()) return;
+        reportModalTitle.textContent = "🗑️ سجل الحذف والتعديلات";
+        const totalDeletedValue = deletionLogs.reduce((s, d) => s + (d.totalRemoved || 0), 0);
+        document.getElementById("shift-summary").innerHTML = `
+          <div><small>عدد الحركات</small><br/><strong>${deletionLogs.length}</strong></div>
+          <div><small>إجمالي القيم</small><br/><strong>${formatMoney(totalDeletedValue)} ج.م</strong></div>
+        `;
+
+        const list = document.getElementById("history-list");
+        list.innerHTML = deletionLogs.length === 0
+          ? `<p class="empty-msg">لا توجد حركات مسجلة</p>`
+          : deletionLogs.map((d) => `
+              <div class="history-item">
+                <div>
+                  <strong>${d.itemName} ×${d.removedQty} - ${d.tableName}</strong>
+                  <span class="deleted-tag">[${d.reason || "محذوف"}]</span>
+                  (${d.time || ""}) • <small>بواسطة: ${getUserInitials(d.deletedBy || "-")}</small>
+                </div>
+                <div style="text-align:left;">
+                  <strong>${formatMoney(d.totalRemoved || 0)} ج.م</strong>
+                </div>
+              </div>
+            `).join("");
+        return;
+      }
+
+      if (activeReportTab === "cancelled") {
+        if (!requireAdmin()) return;
+        reportModalTitle.textContent = "🚫 النسخ الملغاة";
+        const totalCancelled = cancelledBills.reduce((s, b) => s + (b.total || 0), 0);
+        document.getElementById("shift-summary").innerHTML = `
+          <div><small>عدد الملغي</small><br/><strong>${cancelledBills.length}</strong></div>
+          <div><small>إجمالي قيمة الملغي</small><br/><strong>${formatMoney(totalCancelled)} ج.م</strong></div>
+        `;
+
+        const list = document.getElementById("history-list");
+        list.innerHTML = cancelledBills.length === 0
+          ? `<p class="empty-msg">لا توجد نسخ ملغاة</p>`
+          : cancelledBills.map((b, idx) => `
+              <div class="history-item">
+                <div>
+                  <strong>نسخة ${b.cancelNo || idx + 1} - ${b.tableName}</strong> <span style="color:#dc2626; font-weight:700;">[ملغي]</span> (${b.time || ""}) • <small>${getUserInitials(b.cancelledBy || "-")}</small>
+                  <div style="font-size:0.8rem; color:#64748b;">
+                    ${(b.items || []).map((i) => `${i.name} ×${i.qty}${i.note ? ` [${i.note}]` : ""}`).join("، ")}
+                  </div>
+                </div>
+                <div style="text-align:left; display:flex; flex-direction:column; gap:4px; align-items:flex-end;">
+                  <strong>${formatMoney(b.total || 0)} ج.م</strong>
+                  <button type="button" class="btn-small" onclick="printCancelledBill(${idx})">🖨️ طباعة ملغي</button>
+                </div>
+              </div>
+            `).join("");
+        return;
+      }
+
+      if (activeReportTab === "yearly") {
+        if (!requireAdmin()) return;
+        const yearKey = getCurrentYearKey();
+        reportModalTitle.textContent = `📆 مبيعات السنة (${yearKey})`;
+        const monthsList = getYearlyBreakdownByMonth(yearKey);
+        const yearCash = monthsList.reduce((s, m) => s + m.cashTotal, 0);
+        const yearVisa = monthsList.reduce((s, m) => s + m.visaTotal, 0);
+        const yearGrand = monthsList.reduce((s, m) => s + m.grandTotal, 0);
+        const yearBillsCount = monthsList.reduce((s, m) => s + m.billsCount, 0);
+
+        document.getElementById("shift-summary").innerHTML = `
+          <div><small>إجمالي السنة</small><br/><strong>${formatMoney(yearGrand)} ج.م</strong></div>
+          <div><small>💵 نقدي</small><br/><strong>${formatMoney(yearCash)} ج.م</strong></div>
+          <div><small>💳 محفظة / فيزا</small><br/><strong>${formatMoney(yearVisa)} ج.م</strong></div>
+          <div><small>الفواتير</small><br/><strong>${yearBillsCount}</strong></div>
+        `;
+
+        const list = document.getElementById("history-list");
+        if (monthsList.length === 0) {
+          list.innerHTML = `<p class="empty-msg">لا توجد مبيعات مسجلة لهذه السنة بعد</p>`;
+          return;
+        }
+
+        list.innerHTML = monthsList
+          .map(
+            (m) => `
+              <div class="year-month-card">
+                <div class="year-month-header">
+                  <div>
+                    <strong>🗓️ ${formatMonthArabicTitle(m.monthKey)}</strong>
+                    <span class="month-status-badge ${m.isClosed ? "month-status-closed" : "month-status-open"}">
+                      ${m.isClosed ? "🔒 مقفول" : "🟢 مفتوح"}
+                    </span>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <strong>${formatMoney(m.grandTotal)} ج.م</strong>
+                    <button type="button" class="btn-small" onclick="printMonthSummaryFromYear('${m.monthKey}')">🖨️ طباعة الشهر</button>
+                  </div>
+                </div>
+                <div class="year-month-stats">
+                  <div class="year-month-stat-box"><small>الفواتير</small><br/><strong>${m.billsCount}</strong></div>
+                  <div class="year-month-stat-box"><small>💵 نقدي</small><br/><strong>${formatMoney(m.cashTotal)} ج.م</strong></div>
+                  <div class="year-month-stat-box"><small>💳 محفظة / فيزا</small><br/><strong>${formatMoney(m.visaTotal)} ج.م</strong></div>
+                  <div class="year-month-stat-box"><small>الخصومات</small><br/><strong>${formatMoney(m.discountsTotal || 0)} ج.م</strong></div>
+                  <div class="year-month-stat-box"><small>التوصيل</small><br/><strong>${formatMoney(m.deliveryTotal || 0)} ج.م</strong></div>
+                </div>
+                ${m.isClosed ? `<div style="font-size:0.78rem; color:#64748b; margin-top:6px;">قُفل بواسطة: ${getUserInitials(m.closedBy || "-")} • ${m.closedAt || ""}</div>` : ""}
+              </div>
+            `
+          )
+          .join("");
+        return;
+      }
+
+      const isMonthly = activeReportTab === "monthly";
+      if (isMonthly && !requireAdmin()) return;
+
+      const currentMonthKey = getCurrentMonthKey();
+      const bills = isMonthly ? getMonthBills(currentMonthKey) : getScopedDailyBills();
+
+      reportModalTitle.textContent = isMonthly
+        ? `🗓️ ${formatMonthArabicTitle(currentMonthKey)}`
+        : isAdmin()
+          ? "📅 اليوم"
+          : `📅 تقرير اليوم (${getUserInitials(currentUser.name)})`;
+
+      const cashTotal = bills.filter((b) => isCashPayment(b.payMethod)).reduce((s, b) => s + b.total, 0);
+      const walletTotal = bills.filter((b) => normalizePaymentMethodLabel(b.payMethod) === PAYMENT_METHODS.WALLET).reduce((s, b) => s + b.total, 0);
+      const visaTotal = bills.filter((b) => normalizePaymentMethodLabel(b.payMethod) === PAYMENT_METHODS.VISA).reduce((s, b) => s + b.total, 0);
+
+      document.getElementById("shift-summary").innerHTML = `
+        <div><small>الإجمالي</small><br/><strong>${formatMoney(cashTotal + walletTotal + visaTotal)} ج.م</strong></div>
+        <div><small>💵 نقدي</small><br/><strong>${formatMoney(cashTotal)} ج.م</strong></div>
+        <div><small>📱 محفظة CASH / إنستاباي</small><br/><strong>${formatMoney(walletTotal)} ج.م</strong></div>
+        <div><small>💳 فيزا</small><br/><strong>${formatMoney(visaTotal)} ج.م</strong></div>
+      `;
+
+      const list = document.getElementById("history-list");
+      list.innerHTML = bills.length === 0
+        ? `<p class="empty-msg">لا توجد فواتير</p>`
+        : bills.map((b) => `
+            <div class="history-item">
+              <div>
+                <strong>نسخة ${b.billNo} - ${b.tableName}</strong> ${isMonthly && b.dateKey ? `(${b.dateKey})` : ""} (${b.time}) • <small>${getUserInitials(b.cashier || "-")}</small>
+                <div style="font-size:0.8rem; color:#64748b;">
+                  ${b.items.map((i) => `${i.name} ×${i.qty}${i.note ? ` [${i.note}]` : ""}`).join("، ")}
+                </div>
+              </div>
+              <div style="text-align:left;">
+                <strong>${formatMoney(b.total)} ج.م</strong><br/>
+                <small>${normalizePaymentMethodLabel(b.payMethod)}</small>
+              </div>
+            </div>
+          `).join("");
+    }
+
+    document.getElementById("open-history-btn").onclick = () => {
+      settingsBar.classList.add("hidden");
+      if (!currentUser) return;
+      activeReportTab = "daily";
+      renderReportsModal();
+      historyModal.classList.remove("hidden");
+    };
+
+    [
+      [tabDailyBtn, "daily"],
+      [tabMonthlyBtn, "monthly"],
+      [tabYearlyBtn, "yearly"],
+      [tabShiftsBtn, "shifts"],
+      [tabExpensesBtn, "expenses"],
+      [tabCancelledBtn, "cancelled"],
+      [tabDeletedBtn, "deleted"]
+    ].forEach(([btn, tabKey]) => {
+      btn.onclick = () => {
+        if (!currentUser) return;
+        activeReportTab = tabKey;
+        renderReportsModal();
+      };
+    });
+
+    document.getElementById("close-history-btn").onclick = () => historyModal.classList.add("hidden");
+
+    document.getElementById("reset-day-btn").onclick = () => {
+      if (!currentUser) return;
+      if (hasOpenShift() && activeShiftInfo.startedBy && activeShiftInfo.startedBy !== currentUser.name && !isAdmin()) {
+        alert(`هذا الشيفت مفتوح باسم "${activeShiftInfo.startedBy}" منذ ${activeShiftInfo.startedAt || "-"}. لا يمكنك إنهاؤه.`);
+        return;
+      }
+
+      const cashierFilterName = isAdmin() ? null : currentUser.name;
+      const relevantBills = isAdmin()
+        ? closedBills
+        : closedBills.filter((b) => b.cashier === currentUser.name);
+
+      const openingCash = Number(activeShiftInfo?.openingCash || 0);
+      const cashTotal = relevantBills.filter((b) => isCashPayment(b.payMethod)).reduce((s, b) => s + b.total, 0);
+      const visaTotal = relevantBills.filter((b) => !isCashPayment(b.payMethod)).reduce((s, b) => s + b.total, 0);
+      const shiftExpenses = getCurrentShiftExpenses(cashierFilterName);
+      const cashExpenses = shiftExpenses.filter((e) => isCashPayment(e.payMethod)).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const expectedCash = Math.max(0, openingCash + cashTotal - cashExpenses);
+
+      const countedInput = prompt(
+        `تسوية الدرج وإنهاء الشيفت (${isAdmin() ? "كل المبيعات" : getUserInitials(currentUser.name)}):\n` +
+        `رصيد البداية: ${formatMoney(openingCash)} ج.م\n` +
+        `النقدي المحصل: ${formatMoney(cashTotal)} ج.م\n` +
+        `مصروفات نقدي بالشيفت: -${formatMoney(cashExpenses)} ج.م\n` +
+        `المتوقع في الدرج: ${formatMoney(expectedCash)} ج.م\n\n` +
+        `أدخل الرصيد الفعلي الموجود في الدرج الآن:`,
+        String(expectedCash)
+      );
+
+      if (countedInput === null) return;
+      const countedCash = Math.max(0, Number(countedInput) || 0);
+      const cashDiff = countedCash - expectedCash;
+
+      shiftHistory.unshift({
+        id: Date.now(),
+        dateKey: getTodayKey(),
+        monthKey: getCurrentMonthKey(),
+        startedBy: activeShiftInfo?.startedBy || currentUser.name,
+        startedAt: activeShiftInfo?.startedAt || "-",
+        endedAt: getTimeNowAr(),
+        openingCash,
+        cashTotal,
+        visaTotal,
+        cashExpenses,
+        grandTotal: cashTotal + visaTotal,
+        expectedCash,
+        countedCash,
+        cashDiff,
+        billsCount: relevantBills.length,
+        closedBy: currentUser ? currentUser.name : "-"
+      });
+
+      if (isAdmin()) {
+        closedBills = [];
+      } else {
+        closedBills = closedBills.filter((b) => b.cashier !== currentUser.name);
+      }
+
+      activeShiftInfo = null;
+      localStorage.removeItem("pos_active_shift");
+      saveData();
+      renderOrder();
+      renderReportsModal();
+      historyModal.classList.add("hidden");
+      openStartShiftScreen();
+    };
+
+    window.addEventListener("beforeunload", (e) => {
+      saveData();
+      const hasAnyOpenOrder = Object.values(openOrders).some((arr) => Array.isArray(arr) && arr.length > 0);
+      if (hasAnyOpenOrder) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+
+    syncCategorySuggestions();
+    saveData();
+    applyRolePermissions();
+    setTopScreen("tables");
+    renderTables();
+    renderModeOpenOrdersSummary();
+    renderCategories();
+    renderMenu();
+    renderOrder();
+    renderCustomers();
+  </script>
+  <script src="drive-sync.js?v=3"></script>
+</body>
+</html>
