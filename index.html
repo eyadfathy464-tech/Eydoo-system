@@ -785,7 +785,7 @@
             <strong id="daily-sales">0 ج.م</strong>
           </div>
           <button type="button" id="open-users-btn" class="settings-menu-btn admin-only-item">👥 المستخدمين</button>
-          <button type="button" id="open-history-btn" class="settings-menu-btn admin-only-item">📊 التقارير</button>
+          <button type="button" id="open-history-btn" class="settings-menu-btn">📊 التقارير</button>
           <button type="button" id="lock-screen-btn" class="btn-danger settings-menu-btn">🚪 تسجيل خروج</button>
         </div>
       </div>
@@ -1137,21 +1137,21 @@
       <div class="panel-header">
         <h2 id="report-modal-title">📊 التقارير</h2>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button id="export-report-csv-btn" class="btn-secondary">📥 تصدير CSV</button>
-          <button id="close-month-report-btn" class="btn-danger hidden">🔒 تقفيل الشهر</button>
-          <button id="print-daily-report-btn" class="btn-primary">🖨️ طباعة</button>
+          <button id="export-report-csv-btn" class="btn-secondary admin-only-item">📥 تصدير CSV</button>
+          <button id="close-month-report-btn" class="btn-danger hidden admin-only-item">🔒 تقفيل الشهر</button>
+          <button id="print-daily-report-btn" class="btn-primary admin-only-item">🖨️ طباعة</button>
           <button id="close-history-btn" class="btn-secondary">إغلاق</button>
         </div>
       </div>
 
       <div class="report-tabs">
         <button type="button" id="tab-daily-btn" class="report-tab-btn active">📅 اليوم</button>
-        <button type="button" id="tab-monthly-btn" class="report-tab-btn">🗓️ الشهر</button>
-        <button type="button" id="tab-yearly-btn" class="report-tab-btn">📆 السنة</button>
+        <button type="button" id="tab-monthly-btn" class="report-tab-btn admin-only-item">🗓️ الشهر</button>
+        <button type="button" id="tab-yearly-btn" class="report-tab-btn admin-only-item">📆 السنة</button>
         <button type="button" id="tab-shifts-btn" class="report-tab-btn">⏱️ الشيفتات</button>
         <button type="button" id="tab-expenses-btn" class="report-tab-btn">💸 المصروفات</button>
-        <button type="button" id="tab-cancelled-btn" class="report-tab-btn">🚫 الملغي</button>
-        <button type="button" id="tab-deleted-btn" class="report-tab-btn">🗑️ سجل الحذف</button>
+        <button type="button" id="tab-cancelled-btn" class="report-tab-btn admin-only-item">🚫 الملغي</button>
+        <button type="button" id="tab-deleted-btn" class="report-tab-btn admin-only-item">🗑️ سجل الحذف</button>
       </div>
 
       <div id="shift-summary" class="shift-summary"></div>
@@ -1168,9 +1168,9 @@
 
       <div id="history-list" class="history-list"></div>
       <div style="margin-top:14px; text-align:left;">
-        <button id="reset-day-btn" class="btn-danger">إنهاء شيفت</button>
-        <button type="button" id="drive-backup-btn" onclick="uploadEydooBackup()" class="btn-secondary" style="margin-right:8px;">حفظ على Drive</button>
-        <button type="button" id="drive-restore-btn" onclick="restoreEydooBackup()" class="btn-secondary" style="margin-right:8px;">استعادة من Drive</button>
+        <button id="reset-day-btn" class="btn-danger admin-only-item">إنهاء شيفت</button>
+        <button type="button" id="drive-backup-btn" onclick="uploadEydooBackup()" class="btn-secondary admin-only-item" style="margin-right:8px;">حفظ على Drive</button>
+        <button type="button" id="drive-restore-btn" onclick="restoreEydooBackup()" class="btn-secondary admin-only-item" style="margin-right:8px;">استعادة من Drive</button>
       </div>
     </div>
   </div>
@@ -1244,7 +1244,9 @@
         isEditMode = false;
         document.getElementById("add-item-form").classList.add("hidden");
         document.getElementById("users-modal").classList.add("hidden");
-        document.getElementById("history-modal").classList.add("hidden");
+        if (["monthly", "yearly", "cancelled", "deleted"].includes(activeReportTab)) {
+          activeReportTab = "daily";
+        }
       }
     }
 
@@ -3409,6 +3411,24 @@
       return monthlyBills.filter((b) => b.monthKey === monthKey);
     }
 
+    function getScopedDailyBills() {
+      if (isAdmin()) return closedBills;
+      const cashierName = currentUser?.name || "";
+      return closedBills.filter((b) => b.cashier === cashierName);
+    }
+
+    function getScopedShiftHistory() {
+      if (isAdmin()) return shiftHistory;
+      const cashierName = currentUser?.name || "";
+      return shiftHistory.filter((s) => s.startedBy === cashierName || s.closedBy === cashierName);
+    }
+
+    function getScopedExpenses() {
+      if (isAdmin()) return expensesList;
+      const cashierName = currentUser?.name || "";
+      return expensesList.filter((ex) => ex.createdBy === cashierName);
+    }
+
     function getCurrentShiftExpenses() {
       const startTime = activeShiftInfo?.startedAt || null;
       const todayKey = getTodayKey();
@@ -3638,7 +3658,8 @@
       const dayDateText = getArabicDayAndDateLabel();
 
       if (periodType === "expenses") {
-        const totalExp = expensesList.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+        const scopedExp = getScopedExpenses();
+        const totalExp = scopedExp.reduce((s, e) => s + (Number(e.amount) || 0), 0);
         return `
           <div class="receipt">
             <div class="receipt-center">
@@ -3652,7 +3673,7 @@
               <div class="receipt-row"><strong>إجمالي المصروفات:</strong><strong>${formatMoney(totalExp)} ج.م</strong></div>
             </div>
             <div class="receipt-line"></div>
-            ${expensesList.map((ex) => `
+            ${scopedExp.map((ex) => `
               <div class="receipt-item-block">
                 <div class="receipt-row">
                   <strong>${ex.title}</strong>
@@ -3666,6 +3687,7 @@
       }
 
       if (periodType === "shifts") {
+        const scopedShifts = getScopedShiftHistory();
         return `
           <div class="receipt">
             <div class="receipt-center">
@@ -3675,7 +3697,7 @@
               <div class="receipt-meta-sub">${dayDateText}</div>
             </div>
             <div class="receipt-line"></div>
-            ${shiftHistory.map((s) => `
+            ${scopedShifts.map((s) => `
               <div class="receipt-item-block">
                 <div class="receipt-row">
                   <strong>${s.dateKey || ""} (${s.startedAt || ""} - ${s.endedAt || ""})</strong>
@@ -3784,14 +3806,14 @@
       }
 
       const isMonthly = periodType === "monthly";
-      const bills = isMonthly ? getMonthBills() : closedBills;
+      const bills = isMonthly ? getMonthBills() : getScopedDailyBills();
       const cashTotal = bills.filter((b) => b.payMethod === "كاش").reduce((s, b) => s + b.total, 0);
       const visaTotal = bills.filter((b) => b.payMethod !== "كاش").reduce((s, b) => s + b.total, 0);
       const grandTotal = cashTotal + visaTotal;
       const totalDiscounts = bills.reduce((s, b) => s + (b.discount || 0), 0);
       const totalDeliveryFees = bills.reduce((s, b) => s + (b.deliveryFee || 0), 0);
       const timeNow = getTimeNowAr();
-      const title = isMonthly ? "🗓️ تقرير الشهر" : "📅 تقرير اليوم";
+      const title = isMonthly ? "🗓️ تقرير الشهر" : isAdmin() ? "📅 تقرير اليوم" : `📅 تقرير اليوم (${currentUser?.name || ""})`;
       const label = isMonthly ? formatMonthArabicTitle(getCurrentMonthKey()) : dayDateText;
 
       return `
@@ -3921,7 +3943,7 @@
 
     addExpenseForm.onsubmit = (e) => {
       e.preventDefault();
-      if (!requireAdmin()) return;
+      if (!currentUser) return;
       const title = document.getElementById("expense-title-input").value.trim();
       const amount = Number(document.getElementById("expense-amount-input").value);
       const payMethod = document.getElementById("expense-method-input").value;
@@ -3932,7 +3954,7 @@
         title,
         amount,
         payMethod,
-        createdBy: currentUser ? currentUser.name : "-",
+        createdBy: currentUser.name,
         dateKey: getTodayKey(),
         monthKey: getCurrentMonthKey(),
         createdAt: getTimeNowAr()
@@ -3999,7 +4021,10 @@
     };
 
     function renderReportsModal() {
-      if (!requireAdmin()) return;
+      if (!currentUser) return;
+      if (!isAdmin() && ["monthly", "yearly", "cancelled", "deleted"].includes(activeReportTab)) {
+        activeReportTab = "daily";
+      }
 
       tabDailyBtn.classList.toggle("active", activeReportTab === "daily");
       tabMonthlyBtn.classList.toggle("active", activeReportTab === "monthly");
@@ -4009,24 +4034,27 @@
       tabCancelledBtn.classList.toggle("active", activeReportTab === "cancelled");
       tabDeletedBtn.classList.toggle("active", activeReportTab === "deleted");
 
-      closeMonthReportBtn.classList.toggle("hidden", activeReportTab !== "monthly");
+      closeMonthReportBtn.classList.toggle("hidden", !(isAdmin() && activeReportTab === "monthly"));
       addExpenseForm.classList.toggle("hidden", activeReportTab !== "expenses");
 
       if (activeReportTab === "expenses") {
-        reportModalTitle.textContent = "💸 المصروفات اليومية";
-        const totalExp = expensesList.reduce((s, x) => s + (Number(x.amount) || 0), 0);
-        const cashExp = expensesList.filter((x) => x.payMethod === "كاش").reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        reportModalTitle.textContent = isAdmin()
+          ? "💸 المصروفات اليومية"
+          : `💸 مصروفاتي (${currentUser.name})`;
+        const scopedExp = getScopedExpenses();
+        const totalExp = scopedExp.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        const cashExp = scopedExp.filter((x) => x.payMethod === "كاش").reduce((s, x) => s + (Number(x.amount) || 0), 0);
 
         document.getElementById("shift-summary").innerHTML = `
           <div><small>إجمالي المصروفات</small><br/><strong>${formatMoney(totalExp)} ج.م</strong></div>
           <div><small>مصروفات كاش من الدرج</small><br/><strong>${formatMoney(cashExp)} ج.م</strong></div>
-          <div><small>عدد الحركات</small><br/><strong>${expensesList.length}</strong></div>
+          <div><small>عدد الحركات</small><br/><strong>${scopedExp.length}</strong></div>
         `;
 
         const list = document.getElementById("history-list");
-        list.innerHTML = expensesList.length === 0
+        list.innerHTML = scopedExp.length === 0
           ? `<p class="empty-msg">لا توجد مصروفات مسجلة</p>`
-          : expensesList.map((ex) => `
+          : scopedExp.map((ex) => `
               <div class="history-item">
                 <div>
                   <strong>${ex.title}</strong> • <small>${ex.payMethod || "كاش"} • ${ex.dateKey || ""} (${ex.createdAt || ""})</small>
@@ -4034,7 +4062,7 @@
                 </div>
                 <div style="display:flex; align-items:center; gap:8px;">
                   <strong>${formatMoney(ex.amount || 0)} ج.م</strong>
-                  <button type="button" class="btn-danger" style="padding:4px 8px; font-size:0.75rem;" onclick="deleteExpenseItem(${ex.id})">حذف</button>
+                  ${isAdmin() ? `<button type="button" class="btn-danger" style="padding:4px 8px; font-size:0.75rem;" onclick="deleteExpenseItem(${ex.id})">حذف</button>` : ""}
                 </div>
               </div>
             `).join("");
@@ -4042,39 +4070,74 @@
       }
 
       if (activeReportTab === "shifts") {
-        reportModalTitle.textContent = "⏱️ سجل الشيفتات وتسوية الدرج";
-        const totalDiff = shiftHistory.reduce((s, x) => s + (Number(x.cashDiff) || 0), 0);
-        document.getElementById("shift-summary").innerHTML = `
-          <div><small>عدد الشيفتات</small><br/><strong>${shiftHistory.length}</strong></div>
-          <div><small>إجمالي فروق الدرج</small><br/><strong>${formatMoney(totalDiff)} ج.م</strong></div>
-        `;
+        reportModalTitle.textContent = isAdmin()
+          ? "⏱️ سجل الشيفتات وتسوية الدرج"
+          : `⏱️ شيفتي (${currentUser.name})`;
 
-        const list = document.getElementById("history-list");
-        list.innerHTML = shiftHistory.length === 0
-          ? `<p class="empty-msg">لا توجد شيفتات مسجلة</p>`
-          : shiftHistory.map((s) => {
-              const diff = Number(s.cashDiff) || 0;
-              const diffText = diff === 0 ? "مطابق" : diff > 0 ? `زيادة +${formatMoney(diff)} ج.م` : `عجز ${formatMoney(diff)} ج.م`;
-              const expectedVal = s.expectedCash ?? ((s.openingCash || 0) + (s.cashTotal || 0) - (s.cashExpenses || 0));
+        const closedScopedShifts = getScopedShiftHistory();
+        const currentOpenShiftCard = (!isAdmin() && hasOpenShift() && activeShiftInfo.startedBy === currentUser.name)
+          ? (() => {
+              const myBills = getScopedDailyBills();
+              const myCash = myBills.filter((b) => b.payMethod === "كاش").reduce((s, b) => s + b.total, 0);
+              const myVisa = myBills.filter((b) => b.payMethod !== "كاش").reduce((s, b) => s + b.total, 0);
+              const myExp = getScopedExpenses().filter((e) => e.payMethod === "كاش").reduce((s, e) => s + (Number(e.amount) || 0), 0);
+              const expected = Math.max(0, (Number(activeShiftInfo.openingCash) || 0) + myCash - myExp);
               return `
-                <div class="history-item">
+                <div class="history-item" style="border-color:#2563eb; background:#eff6ff;">
                   <div>
-                    <strong>${s.dateKey || ""}</strong> (${s.startedAt || "-"} → ${s.endedAt || "-"}) • <small>${s.closedBy || "-"}</small>
-                    <div style="font-size:0.8rem; color:#475569; margin-top:3px;">
-                      بداية: ${formatMoney(s.openingCash || 0)} • كاش: ${formatMoney(s.cashTotal || 0)} • مصروفات كاش: ${formatMoney(s.cashExpenses || 0)} • المتوقع: ${formatMoney(expectedVal)} • الفعلي: ${formatMoney(s.countedCash ?? 0)}
+                    <strong>${activeShiftInfo.dateKey || getTodayKey()}</strong> (${activeShiftInfo.startedAt || "-"} → جاري الآن) • <span class="month-status-badge month-status-open">🟢 شيفت مفتوح</span>
+                    <div style="font-size:0.8rem; color:#334155; margin-top:3px;">
+                      بداية: ${formatMoney(activeShiftInfo.openingCash || 0)} • كاش: ${formatMoney(myCash)} • مصروفات كاش: ${formatMoney(myExp)} • المتوقع بالدرج: ${formatMoney(expected)}
                     </div>
                   </div>
                   <div style="text-align:left;">
-                    <strong>${formatMoney(s.grandTotal || 0)} ج.م</strong><br/>
-                    <small style="color:${diff < 0 ? "#dc2626" : diff > 0 ? "#15803d" : "#334155"}; font-weight:700;">${diffText}</small>
+                    <strong>${formatMoney(myCash + myVisa)} ج.م</strong><br/>
+                    <small style="color:#1d4ed8; font-weight:700;">مبيعات شيفتك</small>
                   </div>
                 </div>
               `;
-            }).join("");
+            })()
+          : "";
+
+        const totalDiff = closedScopedShifts.reduce((s, x) => s + (Number(x.cashDiff) || 0), 0);
+        document.getElementById("shift-summary").innerHTML = isAdmin()
+          ? `
+            <div><small>عدد الشيفتات</small><br/><strong>${closedScopedShifts.length}</strong></div>
+            <div><small>إجمالي فروق الدرج</small><br/><strong>${formatMoney(totalDiff)} ج.م</strong></div>
+          `
+          : `
+            <div><small>حالة الشيفت</small><br/><strong>${hasOpenShift() && activeShiftInfo.startedBy === currentUser.name ? "مفتوح الآن" : "مغلق"}</strong></div>
+            <div><small>رصيد البداية</small><br/><strong>${formatMoney(hasOpenShift() && activeShiftInfo.startedBy === currentUser.name ? activeShiftInfo.openingCash : 0)} ج.م</strong></div>
+          `;
+
+        const list = document.getElementById("history-list");
+        const closedCardsHtml = closedScopedShifts.map((s) => {
+          const diff = Number(s.cashDiff) || 0;
+          const diffText = diff === 0 ? "مطابق" : diff > 0 ? `زيادة +${formatMoney(diff)} ج.م` : `عجز ${formatMoney(diff)} ج.م`;
+          const expectedVal = s.expectedCash ?? ((s.openingCash || 0) + (s.cashTotal || 0) - (s.cashExpenses || 0));
+          return `
+            <div class="history-item">
+              <div>
+                <strong>${s.dateKey || ""}</strong> (${s.startedAt || "-"} → ${s.endedAt || "-"}) • <small>${s.closedBy || "-"}</small>
+                <div style="font-size:0.8rem; color:#475569; margin-top:3px;">
+                  بداية: ${formatMoney(s.openingCash || 0)} • كاش: ${formatMoney(s.cashTotal || 0)} • مصروفات كاش: ${formatMoney(s.cashExpenses || 0)} • المتوقع: ${formatMoney(expectedVal)} • الفعلي: ${formatMoney(s.countedCash ?? 0)}
+                </div>
+              </div>
+              <div style="text-align:left;">
+                <strong>${formatMoney(s.grandTotal || 0)} ج.م</strong><br/>
+                <small style="color:${diff < 0 ? "#dc2626" : diff > 0 ? "#15803d" : "#334155"}; font-weight:700;">${diffText}</small>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        const combinedShiftsHtml = `${currentOpenShiftCard}${closedCardsHtml}`;
+        list.innerHTML = combinedShiftsHtml || `<p class="empty-msg">لا توجد شيفتات مسجلة لك</p>`;
         return;
       }
 
       if (activeReportTab === "deleted") {
+        if (!requireAdmin()) return;
         reportModalTitle.textContent = "🗑️ سجل الحذف من النسخ";
         const totalDeletedValue = deletionLogs.reduce((s, d) => s + (d.totalRemoved || 0), 0);
         document.getElementById("shift-summary").innerHTML = `
@@ -4104,6 +4167,7 @@
       }
 
       if (activeReportTab === "cancelled") {
+        if (!requireAdmin()) return;
         reportModalTitle.textContent = "🚫 النسخ الملغاة";
         const totalCancelled = cancelledBills.reduce((s, b) => s + (b.total || 0), 0);
         document.getElementById("shift-summary").innerHTML = `
@@ -4132,6 +4196,7 @@
       }
 
       if (activeReportTab === "yearly") {
+        if (!requireAdmin()) return;
         const yearKey = getCurrentYearKey();
         reportModalTitle.textContent = `📆 مبيعات السنة (${yearKey})`;
         const monthsList = getYearlyBreakdownByMonth(yearKey);
@@ -4185,12 +4250,16 @@
       }
 
       const isMonthly = activeReportTab === "monthly";
+      if (isMonthly && !requireAdmin()) return;
+
       const currentMonthKey = getCurrentMonthKey();
-      const bills = isMonthly ? getMonthBills(currentMonthKey) : closedBills;
+      const bills = isMonthly ? getMonthBills(currentMonthKey) : getScopedDailyBills();
 
       reportModalTitle.textContent = isMonthly
         ? `🗓️ ${formatMonthArabicTitle(currentMonthKey)}`
-        : "📅 اليوم";
+        : isAdmin()
+          ? "📅 اليوم"
+          : `📅 تقرير اليوم (${currentUser.name})`;
 
       const cashTotal = bills.filter((b) => b.payMethod === "كاش").reduce((s, b) => s + b.total, 0);
       const visaTotal = bills.filter((b) => b.payMethod !== "كاش").reduce((s, b) => s + b.total, 0);
@@ -4222,7 +4291,7 @@
 
     document.getElementById("open-history-btn").onclick = () => {
       settingsBar.classList.add("hidden");
-      if (!requireAdmin()) return;
+      if (!currentUser) return;
       activeReportTab = "daily";
       renderReportsModal();
       historyModal.classList.remove("hidden");
@@ -4238,7 +4307,7 @@
       [tabDeletedBtn, "deleted"]
     ].forEach(([btn, tabKey]) => {
       btn.onclick = () => {
-        if (!requireAdmin()) return;
+        if (!currentUser) return;
         activeReportTab = tabKey;
         renderReportsModal();
       };
@@ -4273,6 +4342,7 @@
         id: Date.now(),
         dateKey: getTodayKey(),
         monthKey: getCurrentMonthKey(),
+        startedBy: activeShiftInfo?.startedBy || currentUser.name,
         startedAt: activeShiftInfo?.startedAt || "-",
         endedAt: getTimeNowAr(),
         openingCash,
