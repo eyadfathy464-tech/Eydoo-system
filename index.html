@@ -1219,6 +1219,10 @@
     let pendingTransferTargetId = null;
     let activeOrderItemIndex = null;
 
+    function hasOpenShift() {
+      return Boolean(activeShiftInfo && activeShiftInfo.isOpen === true);
+    }
+
     function isAdmin() {
       return currentUser?.role === "admin";
     }
@@ -1424,6 +1428,9 @@
       localStorage.setItem("pos_partial_payments", JSON.stringify(partialPaymentsMap));
       localStorage.setItem("pos_branch_check_no", String(branchCheckCounter));
       localStorage.setItem("pos_prep_batch_no", String(prepBatchCounter));
+      if (activeShiftInfo && activeShiftInfo.isOpen === true) {
+        localStorage.setItem("pos_active_shift", JSON.stringify(activeShiftInfo));
+      }
     }
 
     function refreshPOSViews() {
@@ -1625,27 +1632,36 @@
     const shiftOpeningCashInput = document.getElementById("shift-opening-cash-input");
     const confirmStartShiftBtn = document.getElementById("confirm-start-shift-btn");
 
-    function openStartShiftScreen() {
-      shiftUserWelcome.textContent = `أهلاً ${currentUser ? currentUser.name : ""} • ${getArabicDayAndDateLabel()}`;
-      shiftOpeningCashInput.value = activeShiftInfo?.openingCash ?? 0;
-      startShiftModal.classList.remove("hidden");
-    }
-
-    confirmStartShiftBtn.onclick = () => {
-      const openingCash = Math.max(0, Number(shiftOpeningCashInput.value) || 0);
-      activeShiftInfo = {
-        startedBy: currentUser ? currentUser.name : "-",
-        openingCash,
-        startedAt: getTimeNowAr(),
-        dateKey: getTodayKey()
-      };
-      localStorage.setItem("pos_active_shift", JSON.stringify(activeShiftInfo));
+    function enterActiveWorkspaceAfterLogin() {
       startShiftModal.classList.add("hidden");
       setTopScreen("tables");
       renderTables();
       renderModeOpenOrdersSummary();
       renderMenu();
       renderCustomers();
+    }
+
+    function openStartShiftScreen() {
+      if (hasOpenShift()) {
+        enterActiveWorkspaceAfterLogin();
+        return;
+      }
+      shiftUserWelcome.textContent = `أهلاً ${currentUser ? currentUser.name : ""} • ${getArabicDayAndDateLabel()}`;
+      shiftOpeningCashInput.value = 0;
+      startShiftModal.classList.remove("hidden");
+    }
+
+    confirmStartShiftBtn.onclick = () => {
+      const openingCash = Math.max(0, Number(shiftOpeningCashInput.value) || 0);
+      activeShiftInfo = {
+        isOpen: true,
+        startedBy: currentUser ? currentUser.name : "-",
+        openingCash,
+        startedAt: getTimeNowAr(),
+        dateKey: getTodayKey()
+      };
+      localStorage.setItem("pos_active_shift", JSON.stringify(activeShiftInfo));
+      enterActiveWorkspaceAfterLogin();
     };
 
     function doLogin() {
