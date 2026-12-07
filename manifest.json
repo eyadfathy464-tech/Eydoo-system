@@ -1,12 +1,12 @@
 {
-  "name": "POS System",
-  "short_name": "POS",
+  "name": "POS- E Y A D",
+  "short_name": "POS- E Y A D",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f6f8",
-  "theme_color": "#1e293b",
-  "dir": "rtl",
-  "lang": "ar",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "any",
   "icons": [
     {
       "src": "icon-192.png",
