@@ -1,216 +1,242 @@
-(() => {
-  const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
-  const BACKUP_FILE_NAME = "pos_eyad_backup.json";
-  const CLIENT_ID_STORAGE_KEY = "pos_eyad_google_client_id";
-  const DEFAULT_CLIENT_ID = "994825293878-uaufn76prg7fpf43nn967nae8ca87o27.apps.googleusercontent.com";
+const EYDOO_DRIVE_CONFIG = {
+  CLIENT_ID: "495051646674-1c2l1k567v4cuvbprq021u6c5j609sde.apps.googleusercontent.com",
+  SCOPES: "https://www.googleapis.com/auth/drive.file",
+  FILE_NAME: "eydoo-pos-backup.json",
+  BACKUP_STORAGE_KEY: "eydoo_pos_local_backup_v1",
+  PENDING_CLOUD_KEY: "eydoo_pos_pending_cloud_sync_v1"
+};
 
-  let tokenClient = null;
-  let accessToken = null;
-  let isBusy = false;
+let eydooTokenClient = null;
+let eydooAccessToken = null;
+let eydooPendingAction = null;
 
-  function getClientId() {
-    const saved = (localStorage.getItem(CLIENT_ID_STORAGE_KEY) || "").trim();
-    if (saved) return saved;
-    if (DEFAULT_CLIENT_ID && DEFAULT_CLIENT_ID.trim()) {
-      localStorage.setItem(CLIENT_ID_STORAGE_KEY, DEFAULT_CLIENT_ID.trim());
-      return DEFAULT_CLIENT_ID.trim();
-    }
-    const entered = prompt("أدخل Google OAuth Client ID الخاص بنظام POS- E Y A D لحفظ واستعادة النسخ على Google Drive:");
-    if (entered && entered.trim()) {
-      localStorage.setItem(CLIENT_ID_STORAGE_KEY, entered.trim());
-      return entered.trim();
-    }
-    return "";
+function ensureOfflineSafe() {
+  if (!navigator.onLine) {
+    localStorage.setItem(EYDOO_DRIVE_CONFIG.PENDING_CLOUD_KEY, "true");
+    alert("لا يوجد اتصال بالإنترنت حالياً — تم تأكيد حفظ البيانات محلياً على الجهاز، ويمكنك مزامنتها مع Google Drive فور عودة الإنترنت.");
+    return false;
+  }
+  return true;
+}
+
+function initEydooTokenClient() {
+  if (eydooTokenClient) return true;
+  if (!window.google || !google.accounts || !google.accounts.oauth2) {
+    alert("مكتبة تسجيل الدخول من Google غير متاحة حالياً بسبب ضعف أو انقطاع الإنترنت.");
+    return false;
   }
 
-  function ensureTokenClient(callback) {
-    const clientId = getClientId();
-    if (!clientId) {
-      alert("لم يتم إدخال Google Client ID بعد.");
-      return;
-    }
-    if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
-      alert("مكتبة Google Sign-In لم تُحمّل بعد. تأكد من الاتصال بالإنترنت وأعد المحاولة.");
-      return;
-    }
-
-    if (!tokenClient) {
-      tokenClient = window.google.accounts.oauth2.initTokenClient({
-        client_id: clientId,
-        scope: DRIVE_SCOPE,
-        callback: (tokenResponse) => {
-          if (tokenResponse && tokenResponse.error) {
-            alert("تعذر الحصول على صلاحية Google Drive: " + tokenResponse.error);
-            return;
-          }
-          accessToken = tokenResponse.access_token;
-          if (typeof callback === "function") callback(accessToken);
+  eydooTokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: EYDOO_DRIVE_CONFIG.CLIENT_ID,
+    scope: EYDOO_DRIVE_CONFIG.SCOPES,
+    callback: async (tokenResponse) => {
+      if (tokenResponse && tokenResponse.access_token) {
+        eydooAccessToken = tokenResponse.access_token;
+        const action = eydooPendingAction;
+        eydooPendingAction = null;
+        if (action === "upload") {
+          await performDriveUpload();
+        } else if (action === "restore") {
+          await performDriveRestore();
         }
-      });
-    }
-
-    tokenClient.callback = (tokenResponse) => {
-      if (tokenResponse && tokenResponse.error) {
-        alert("تعذر الحصول على صلاحية Google Drive: " + tokenResponse.error);
-        return;
+      } else {
+        alert("تعذر الحصول على صلاحية الوصول إلى Google Drive.");
       }
-      accessToken = tokenResponse.access_token;
-      if (typeof callback === "function") callback(accessToken);
-    };
+    }
+  });
 
-    tokenClient.requestAccessToken({ prompt: accessToken ? "" : "consent" });
+  return true;
+}
+
+function requestDriveAccess(action) {
+  if (!ensureOfflineSafe()) return;
+  eydooPendingAction = action;
+  if (!initEydooTokenClient()) return;
+
+  if (eydooAccessToken) {
+    const nextAction = eydooPendingAction;
+    eydooPendingAction = null;
+    if (nextAction === "upload") {
+      performDriveUpload();
+    } else if (nextAction === "restore") {
+      performDriveRestore();
+    }
+    return;
   }
 
-  function buildFullPayload() {
-    if (typeof window.getEydooBackupPayload === "function") {
-      return {
-        app: "POS- E Y A D",
-        version: "4.0",
-        exportedAt: new Date().toISOString(),
-        data: window.getEydooBackupPayload()
-      };
+  eydooTokenClient.requestAccessToken({ prompt: "consent" });
+}
+
+function collectCurrentSystemData() {
+  if (typeof window.getEydooBackupPayload === "function") {
+    return window.getEydooBackupPayload();
+  }
+
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (!key) continue;
+    if (
+      key.startsWith("pos_") ||
+      key.startsWith("eydoo_")
+    ) {
+      data[key] = localStorage.getItem(key);
     }
+  }
+  return data;
+}
 
-    const keys = [
-      "pos_users", "pos_tables", "pos_menu", "pos_categories",
-      "pos_customers", "pos_selected_customer_id", "pos_orders",
-      "pos_check_requested_orders", "pos_multi_order_meta",
-      "pos_delivery_counter", "pos_takeaway_counter",
-      "pos_closed_bills", "pos_monthly_bills", "pos_cancelled_bills",
-      "pos_deletion_logs", "pos_shift_history",
-      "pos_closed_monthly_reports", "pos_expenses",
-      "pos_partial_payments", "pos_table_timers", "pos_active_shift",
-      "pos_branch_check_no", "pos_prep_batch_no"
-    ];
+function applyRestoredSystemData(restoredData) {
+  if (!restoredData || typeof restoredData !== "object") {
+    throw new Error("ملف النسخة الاحتياطية غير صالح.");
+  }
 
-    const data = {};
-    keys.forEach((k) => {
-      const raw = localStorage.getItem(k);
-      if (raw !== null) {
-        try {
-          data[k] = JSON.parse(raw);
-        } catch {
-          data[k] = raw;
-        }
+  if (typeof window.applyEydooBackupPayload === "function") {
+    window.applyEydooBackupPayload(restoredData);
+    return;
+  }
+
+  Object.entries(restoredData).forEach(([key, value]) => {
+    if (typeof value === "string") {
+      localStorage.setItem(key, value);
+    } else {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+  });
+}
+
+async function findExistingBackupFileId() {
+  const query = encodeURIComponent(
+    `name='${EYDOO_DRIVE_CONFIG.FILE_NAME}' and trashed=false`
+  );
+  const res = await fetch(
+    `https://www.googleapis.com/drive/v3/files?q=${query}&fields=files(id,name,modifiedTime)`,
+    {
+      headers: {
+        Authorization: `Bearer ${eydooAccessToken}`
       }
-    });
+    }
+  );
 
-    return {
+  if (!res.ok) {
+    throw new Error("فشل البحث عن ملف النسخة الاحتياطية في Google Drive.");
+  }
+
+  const result = await res.json();
+  return result.files && result.files.length > 0 ? result.files[0].id : null;
+}
+
+async function performDriveUpload() {
+  if (!ensureOfflineSafe()) return;
+  try {
+    const payload = {
       app: "POS- E Y A D",
-      version: "4.0",
       exportedAt: new Date().toISOString(),
-      data
+      data: collectCurrentSystemData()
     };
-  }
 
-  async function findBackupFileId(token) {
-    const query = encodeURIComponent(`name='${BACKUP_FILE_NAME}' and trashed=false`);
-    const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${query}&fields=files(id,name,modifiedTime)`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    if (!res.ok) {
-      throw new Error("فشل البحث عن ملف النسخة الاحتياطية على Drive");
-    }
-    const json = await res.json();
-    return Array.isArray(json.files) && json.files.length > 0 ? json.files[0].id : null;
-  }
+    localStorage.setItem(
+      EYDOO_DRIVE_CONFIG.BACKUP_STORAGE_KEY,
+      JSON.stringify(payload)
+    );
 
-  async function performUpload(token) {
-    const payload = buildFullPayload();
-    const jsonString = JSON.stringify(payload, null, 2);
-    const existingFileId = await findBackupFileId(token);
-
+    const fileId = await findExistingBackupFileId();
     const metadata = {
-      name: BACKUP_FILE_NAME,
+      name: EYDOO_DRIVE_CONFIG.FILE_NAME,
       mimeType: "application/json"
     };
 
     const formData = new FormData();
-    formData.append("metadata", new Blob([JSON.stringify(metadata)], { type: "application/json" }));
-    formData.append("file", new Blob([jsonString], { type: "application/json" }));
+    formData.append(
+      "metadata",
+      new Blob([JSON.stringify(metadata)], { type: "application/json" })
+    );
+    formData.append(
+      "file",
+      new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" })
+    );
 
-    const url = existingFileId
-      ? `https://www.googleapis.com/upload/drive/v3/files/${existingFileId}?uploadType=multipart`
-      : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
+    const url = fileId
+      ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart`
+      : "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
 
-    const method = existingFileId ? "PATCH" : "POST";
-    const res = await fetch(url, {
+    const method = fileId ? "PATCH" : "POST";
+
+    const response = await fetch(url, {
       method,
-      headers: { Authorization: `Bearer ${token}` },
+      headers: {
+        Authorization: `Bearer ${eydooAccessToken}`
+      },
       body: formData
     });
 
-    if (!res.ok) {
-      throw new Error("فشل رفع النسخة الاحتياطية إلى Google Drive");
+    if (!response.ok) {
+      if (response.status === 401) {
+        eydooAccessToken = null;
+        requestDriveAccess("upload");
+        return;
+      }
+      throw new Error("فشل رفع النسخة الاحتياطية إلى Google Drive.");
     }
-  }
 
-  async function performRestore(token) {
-    const fileId = await findBackupFileId(token);
+    localStorage.removeItem(EYDOO_DRIVE_CONFIG.PENDING_CLOUD_KEY);
+    alert("تم حفظ النسخة الاحتياطية بنجاح على Google Drive.");
+  } catch (err) {
+    alert(err.message || "حدث خطأ أثناء الحفظ على Google Drive.");
+  }
+}
+
+async function performDriveRestore() {
+  if (!ensureOfflineSafe()) return;
+  try {
+    const fileId = await findExistingBackupFileId();
     if (!fileId) {
-      alert("لا توجد نسخة احتياطية محفوظة باسم " + BACKUP_FILE_NAME + " على Google Drive.");
+      alert("لم يتم العثور على ملف نسخة احتياطية باسم eydoo-pos-backup.json على Google Drive.");
       return;
     }
 
-    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-    if (!res.ok) {
-      throw new Error("فشل تحميل ملف النسخة الاحتياطية من Drive");
+    const response = await fetch(
+      `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
+      {
+        headers: {
+          Authorization: `Bearer ${eydooAccessToken}`
+        }
+      }
+    );
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        eydooAccessToken = null;
+        requestDriveAccess("restore");
+        return;
+      }
+      throw new Error("فشل تحميل النسخة الاحتياطية من Google Drive.");
     }
 
-    const parsed = await res.json();
-    const payloadData = parsed && parsed.data ? parsed.data : parsed;
+    const fileContent = await response.json();
+    const dataToRestore = fileContent && fileContent.data ? fileContent.data : fileContent;
 
-    if (typeof window.applyEydooBackupPayload === "function") {
-      window.applyEydooBackupPayload(payloadData);
-    } else if (payloadData && typeof payloadData === "object") {
-      Object.entries(payloadData).forEach(([k, v]) => {
-        localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v));
-      });
-      location.reload();
-      return;
-    }
+    applyRestoredSystemData(dataToRestore);
+    localStorage.setItem(
+      EYDOO_DRIVE_CONFIG.BACKUP_STORAGE_KEY,
+      JSON.stringify({
+        app: "POS- E Y A D",
+        restoredAt: new Date().toISOString(),
+        data: dataToRestore
+      })
+    );
+    localStorage.removeItem(EYDOO_DRIVE_CONFIG.PENDING_CLOUD_KEY);
 
-    alert("✓ تم استعادة النسخة الاحتياطية بنجاح");
+    alert("تمت استعادة البيانات بنجاح.");
+  } catch (err) {
+    alert(err.message || "حدث خطأ أثناء الاستعادة من Google Drive.");
   }
+}
 
-  window.uploadEydooBackup = function() {
-    if (isBusy) return;
-    ensureTokenClient(async (token) => {
-      try {
-        isBusy = true;
-        await performUpload(token);
-        alert("✓ تم حفظ النسخة الاحتياطية على Google Drive بنجاح");
-      } catch (err) {
-        alert("خطأ أثناء الحفظ على Drive: " + (err?.message || err));
-      } finally {
-        isBusy = false;
-      }
-    });
-  };
+window.uploadEydooBackup = function () {
+  requestDriveAccess("upload");
+};
 
-  window.restoreEydooBackup = function() {
-    if (isBusy) return;
-    if (!confirm("هل تريد استعادة آخر نسخة احتياطية من Google Drive واستبدال البيانات الحالية؟")) {
-      return;
-    }
-    ensureTokenClient(async (token) => {
-      try {
-        isBusy = true;
-        await performRestore(token);
-      } catch (err) {
-        alert("خطأ أثناء الاستعادة من Drive: " + (err?.message || err));
-      } finally {
-        isBusy = false;
-      }
-    });
-  };
-
-  window.resetEydooDriveClientId = function() {
-    localStorage.removeItem(CLIENT_ID_STORAGE_KEY);
-    tokenClient = null;
-    accessToken = null;
-    alert("تم مسح Client ID المحفوظ. سيتم طلب إدخاله عند المزامنة القادمة.");
-  };
-})();
+window.restoreEydooBackup = function () {
+  requestDriveAccess("restore");
+};
