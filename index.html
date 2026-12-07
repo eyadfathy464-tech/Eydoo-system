@@ -7,7 +7,17 @@
   <link rel="stylesheet" href="style.css" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" />
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script>
+    window.addEventListener("DOMContentLoaded", () => {
+      if (navigator.onLine) {
+        const gsiScript = document.createElement("script");
+        gsiScript.src = "https://accounts.google.com/gsi/client";
+        gsiScript.async = true;
+        gsiScript.defer = true;
+        document.head.appendChild(gsiScript);
+      }
+    });
+  </script>
   <style>
     .table-timers-box {
       display: flex;
@@ -88,70 +98,6 @@
       color: #991b1b;
       font-size: 0.85rem;
       font-weight: 700;
-    }
-    @media print {
-      @page {
-        margin: 0;
-        size: auto;
-      }
-      html, body {
-        margin: 0 !important;
-        padding: 0 !important;
-        width: 100% !important;
-        height: auto !important;
-        min-height: 0 !important;
-        overflow: visible !important;
-        background: #fff !important;
-      }
-      .page-watermark,
-      header,
-      nav,
-      main,
-      .modal:not(#receipt-modal),
-      #receipt-modal .order-actions,
-      #receipt-modal .modal-content > *:not(#receipt-print-area) {
-        display: none !important;
-      }
-      #receipt-modal {
-        display: block !important;
-        position: static !important;
-        background: transparent !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        width: 100% !important;
-        height: auto !important;
-      }
-      #receipt-modal .modal-content {
-        display: block !important;
-        position: static !important;
-        box-shadow: none !important;
-        border: none !important;
-        background: transparent !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        max-width: 100% !important;
-        width: 100% !important;
-      }
-      #receipt-print-area {
-        display: block !important;
-        visibility: visible !important;
-        width: 100% !important;
-        margin: 0 !important;
-        padding: 2mm !important;
-        color: #000 !important;
-      }
-      .receipt,
-      .receipt * {
-        visibility: visible !important;
-        color: #000 !important;
-      }
-      .receipt {
-        page-break-after: avoid !important;
-        break-after: avoid !important;
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
-        margin-bottom: 0 !important;
-      }
     }
   </style>
 </head>
@@ -1572,8 +1518,10 @@
       loginPassInput.value = "";
       loginScreen.classList.add("hidden");
       loginScreen.style.display = "none";
+      currentUserBadge.dataset.baseText = getUserInitials(currentUser.name);
       currentUserBadge.textContent = getUserInitials(currentUser.name);
       currentUserBadge.title = currentUser.name;
+      syncOfflineBadge();
       applyRolePermissions();
       enterActiveWorkspaceAfterLogin();
     }
@@ -1585,8 +1533,10 @@
 
     document.getElementById("lock-screen-btn").onclick = () => {
       currentUser = null;
+      currentUserBadge.dataset.baseText = "-";
       currentUserBadge.textContent = "-";
       currentUserBadge.title = "";
+      syncOfflineBadge();
       applyRolePermissions();
       settingsBar.classList.add("hidden");
       startShiftModal.classList.add("hidden");
@@ -4920,12 +4870,37 @@
       renderReportsModal();
     };
 
+    function syncOfflineBadge() {
+      const badge = document.getElementById("current-user-badge");
+      if (!badge) return;
+      const baseText = badge.dataset.baseText || badge.textContent;
+      if (!navigator.onLine) {
+        badge.textContent = `${baseText} • أوفلاين`;
+        badge.style.background = "rgba(245, 158, 11, 0.25)";
+        badge.style.borderColor = "#f59e0b";
+      } else {
+        badge.textContent = baseText;
+        badge.style.background = "";
+        badge.style.borderColor = "";
+      }
+    }
+
+    window.addEventListener("online", syncOfflineBadge);
+    window.addEventListener("offline", syncOfflineBadge);
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
     window.addEventListener("beforeunload", () => {
       saveData();
     });
 
     syncCategorySuggestions();
     saveData();
+    syncOfflineBadge();
     applyRolePermissions();
     setTopScreen("tables");
     renderTables();
