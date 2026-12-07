@@ -97,15 +97,19 @@
       html, body {
         margin: 0 !important;
         padding: 0 !important;
+        width: 100% !important;
         height: auto !important;
         min-height: 0 !important;
         overflow: visible !important;
+        background: #fff !important;
       }
       .page-watermark,
       header,
       nav,
       main,
-      .modal:not(#receipt-modal) {
+      .modal:not(#receipt-modal),
+      #receipt-modal .order-actions,
+      #receipt-modal .modal-content > *:not(#receipt-print-area) {
         display: none !important;
       }
       #receipt-modal {
@@ -114,16 +118,32 @@
         background: transparent !important;
         padding: 0 !important;
         margin: 0 !important;
+        width: 100% !important;
+        height: auto !important;
       }
-      #receipt-modal .modal-content,
-      #receipt-modal .order-actions {
-        display: none !important;
+      #receipt-modal .modal-content {
+        display: block !important;
+        position: static !important;
+        box-shadow: none !important;
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
       }
       #receipt-print-area {
         display: block !important;
+        visibility: visible !important;
         width: 100% !important;
         margin: 0 !important;
         padding: 2mm !important;
+        color: #000 !important;
+      }
+      .receipt,
+      .receipt * {
+        visibility: visible !important;
+        color: #000 !important;
       }
       .receipt {
         page-break-after: avoid !important;
