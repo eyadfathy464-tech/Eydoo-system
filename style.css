@@ -1661,13 +1661,13 @@ button:disabled {
 
 @media print {
   @page {
-    size: 80mm auto;
     margin: 0;
+    size: auto;
   }
 
   html,
   body {
-    width: 80mm !important;
+    width: 100% !important;
     min-height: 0 !important;
     height: auto !important;
     margin: 0 !important;
@@ -1676,15 +1676,21 @@ button:disabled {
     overflow: visible !important;
   }
 
-  body > *:not(#receipt-modal) {
+  .page-watermark,
+  header,
+  nav,
+  main,
+  .modal:not(#receipt-modal),
+  #receipt-modal .order-actions,
+  #receipt-modal .modal-content > *:not(#receipt-print-area) {
     display: none !important;
   }
 
   #receipt-modal {
     position: static !important;
     display: block !important;
-    width: 80mm !important;
-    max-width: 80mm !important;
+    width: 100% !important;
+    max-width: 100% !important;
     height: auto !important;
     min-height: 0 !important;
     margin: 0 !important;
@@ -1694,9 +1700,10 @@ button:disabled {
     backdrop-filter: none !important;
   }
 
+  #receipt-modal .modal-content,
   .receipt-box {
-    width: 80mm !important;
-    max-width: 80mm !important;
+    width: 100% !important;
+    max-width: 100% !important;
     height: auto !important;
     min-height: 0 !important;
     margin: 0 !important;
@@ -1708,38 +1715,46 @@ button:disabled {
     background: #ffffff !important;
   }
 
-  .receipt-box > *:not(#receipt-print-area) {
-    display: none !important;
-  }
-
   #receipt-print-area {
-    width: 80mm !important;
-    max-width: 80mm !important;
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: 78mm !important;
     height: auto !important;
     min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
+    margin: 0 auto !important;
+    padding: 1mm !important;
     overflow: visible !important;
     background: #ffffff !important;
   }
 
   .receipt {
-    width: 76mm !important;
+    width: 100% !important;
     max-width: 76mm !important;
     height: auto !important;
     min-height: 0 !important;
     margin: 0 auto !important;
-    padding: 3mm 2mm !important;
+    padding: 2mm !important;
     border: 1.5px solid #000000 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
+  .receipt,
+  .receipt * {
+    visibility: visible !important;
+    color: #000000 !important;
   }
 
   .split-prep-divider {
     page-break-before: always !important;
     break-before: page !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
     border: none !important;
     margin: 0 !important;
     padding: 0 !important;
