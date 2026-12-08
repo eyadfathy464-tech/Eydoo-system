@@ -3,7 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>POS- E Y A D</title>
+  <title>POS- E Y A D</title><base href="https://eyadfathy464-tech.github.io/Eydoo-system/" />
+<script>
+  (function () {
+    try {
+      const url = new URL(window.location.href);
+      const q = (url.searchParams.get("branch") || url.searchParams.get("b") || "").trim();
+      const parts = decodeURIComponent(url.pathname)
+        .split("/")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const repoIdx = parts.findIndex((p) => p.toLowerCase() === "eydoo-system");
+      const tail = repoIdx >= 0 ? parts.slice(repoIdx + 1) : parts;
+      const last = (tail[tail.length - 1] || "").trim();
+      const rawBranch =
+        q ||
+        (last && !["index.html", "404.html"].includes(last.toLowerCase()) ? last : "");
+
+      if (rawBranch) {
+        const cleanBranch = decodeURIComponent(rawBranch).replace(/\s+/g, "-").trim();
+        localStorage.setItem("POS_EYAD_ACTIVE_BRANCH_ID", cleanBranch);
+        localStorage.setItem("POS_EYAD_ACTIVE_BRANCH_NAME", cleanBranch);
+      }
+    } catch (e) {}
+  })();
+</script>
   <link rel="stylesheet" href="style.css" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" />
