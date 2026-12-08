@@ -14,17 +14,29 @@ const LEGACY_MIGRATED_FLAG_KEY = "POS_EYAD_LEGACY_MIGRATED_TO_BRANCH_1";
 
 // المفاتيح القديمة المحتملة في التخزين المحلي قبل نظام الفروع
 const POSSIBLE_LEGACY_KEYS = [
-  "POS_EYAD_TABLES",
-  "POS_EYAD_MENU",
-  "POS_EYAD_ORDERS",
-  "POS_EYAD_SHIFTS",
-  "POS_EYAD_CUSTOMERS",
-  "POS_EYAD_STATE",
-  "tables",
-  "menu",
-  "orders",
-  "shifts",
-  "customers"
+  "pos_users",
+  "pos_tables",
+  "pos_menu",
+  "pos_categories",
+  "pos_customers",
+  "pos_selected_customer_id",
+  "pos_orders",
+  "pos_check_requested_orders",
+  "pos_multi_order_meta",
+  "pos_delivery_counter",
+  "pos_takeaway_counter",
+  "pos_closed_bills",
+  "pos_monthly_bills",
+  "pos_cancelled_bills",
+  "pos_deletion_logs",
+  "pos_shift_history",
+  "pos_closed_monthly_reports",
+  "pos_expenses",
+  "pos_partial_payments",
+  "pos_table_timers",
+  "pos_active_shift",
+  "pos_branch_check_no",
+  "pos_prep_batch_no"
 ];
 
 // خريطة أسماء واختصارات الفروع المعروفة لتحويلها تلقائياً إلى branchId المعتمد
@@ -60,6 +72,13 @@ const BRANCH_NAME_ALIASES = {
   "giza": "branch-4"
 };
 
+const BRANCH_DEFAULT_TITLES = {
+  "branch-1": "فرع الحصري",
+  "branch-2": "فرع زايد",
+  "branch-3": "فرع المتميز",
+  "branch-4": "فرع الجيزة"
+};
+
 function sanitizeBranchId(rawId) {
   return String(rawId || "")
     .trim()
@@ -82,12 +101,10 @@ function resolveBranchIdFromInput(rawInput) {
   const normalized = normalizeLookupText(rawInput);
   if (!normalized) return "";
 
-  // 1. بحث مباشر في الخريطة الثابتة
   if (BRANCH_NAME_ALIASES[normalized]) {
     return BRANCH_NAME_ALIASES[normalized];
   }
 
-  // 2. بحث في قائمة الفروع المحفوظة في الكاش (بالاسم أو بالكود)
   try {
     const rawCache = localStorage.getItem(BRANCHES_CACHE_KEY);
     if (rawCache) {
@@ -105,18 +122,20 @@ function resolveBranchIdFromInput(rawInput) {
     }
   } catch {}
 
-  // 3. لو كود فرع جديد أو اسم جديد نظفه وحوّله لـ id صالح
   return sanitizeBranchId(normalized);
 }
 
-function getBranchIdFromUrl() {
+function getRawBranchParamFromUrl() {
   try {
     const params = new URLSearchParams(window.location.search);
-    const b = params.get("branch") || params.get("b");
-    return resolveBranchIdFromInput(b);
+    return (params.get("branch") || params.get("b") || "").trim();
   } catch {
     return "";
   }
+}
+
+function getBranchIdFromUrl() {
+  return resolveBranchIdFromInput(getRawBranchParamFromUrl());
 }
 
 function lookupBranchNameInCache(branchId) {
@@ -134,28 +153,63 @@ function lookupBranchNameInCache(branchId) {
   }
 }
 
+function resolveDisplayBranchName(branchId, rawUrlParam = "") {
+  const cleanId = sanitizeBranchId(branchId);
+  if (!cleanId) return "";
+
+  const cachedName = lookupBranchNameInCache(cleanId);
+  if (cachedName) return cachedName;
+
+  if (BRANCH_DEFAULT_TITLES[cleanId]) {
+    return BRANCH_DEFAULT_TITLES[cleanId];
+  }
+
+  const trimmedParam = String(rawUrlParam || "").trim();
+  if (trimmedParam) {
+    if (normalizeLookupText(trimmedParam) === "الجيزة" || normalizeLookupText(trimmedParam) === "الجيزه") {
+      return "فرع الجيزة";
+    }
+    if (normalizeLookupText(trimmedParam) === "الحصري") {
+      return "فرع الحصري";
+    }
+    if (normalizeLookupText(trimmedParam) === "زايد") {
+      return "فرع زايد";
+    }
+    if (normalizeLookupText(trimmedParam) === "المتميز") {
+      return "فرع المتميز";
+    }
+    return trimmedParam;
+  }
+
+  return cleanId;
+}
+
 export function getActiveBranchContext() {
-  const urlBranch = getBranchIdFromUrl();
+  const rawUrlParam = getRawBranchParamFromUrl();
+  const urlBranch = resolveBranchIdFromInput(rawUrlParam);
   const storedId = sanitizeBranchId(localStorage.getItem(ACTIVE_BRANCH_ID_KEY) || "");
   const branchId = urlBranch || storedId || "";
-
-  if (urlBranch && urlBranch !== storedId) {
-    try {
-      localStorage.setItem(ACTIVE_BRANCH_ID_KEY, urlBranch);
-      const cachedName = lookupBranchNameInCache(urlBranch);
-      if (cachedName) {
-        localStorage.setItem(ACTIVE_BRANCH_NAME_KEY, cachedName);
-      }
-    } catch {}
-  }
 
   let branchName = "";
   try {
     branchName = (localStorage.getItem(ACTIVE_BRANCH_NAME_KEY) || "").trim();
   } catch {}
 
-  if (!branchName && branchId) {
-    branchName = lookupBranchNameInCache(branchId) || branchId;
+  if (urlBranch && urlBranch !== storedId) {
+    branchName = resolveDisplayBranchName(urlBranch, rawUrlParam);
+    try {
+      localStorage.setItem(ACTIVE_BRANCH_ID_KEY, urlBranch);
+      if (branchName) {
+        localStorage.setItem(ACTIVE_BRANCH_NAME_KEY, branchName);
+      }
+    } catch {}
+  } else if (!branchName && branchId) {
+    branchName = resolveDisplayBranchName(branchId, rawUrlParam);
+    try {
+      if (branchName) {
+        localStorage.setItem(ACTIVE_BRANCH_NAME_KEY, branchName);
+      }
+    } catch {}
   }
 
   return { branchId, branchName };
@@ -163,7 +217,6 @@ export function getActiveBranchContext() {
 
 function getBranchSnapshotDocRef(branchId) {
   const cleanId = sanitizeBranchId(branchId);
-  // مسار معزول لكل فرع داخل branches/{branchId}
   return doc(db, "branches", cleanId, "state", "pos_snapshot");
 }
 
@@ -196,7 +249,12 @@ export function readLocalBranchSnapshot(branchId) {
     const raw = localStorage.getItem(getLocalBranchCacheKey(cleanId));
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return parsed?.payload || null;
+    const snapPayload = parsed?.payload || null;
+    if (!snapPayload || typeof snapPayload !== "object") return null;
+    if (snapPayload.source === "legacy_branch_1_migration" && snapPayload.legacyData) {
+      return snapPayload.legacyData;
+    }
+    return snapPayload;
   } catch {
     return null;
   }
@@ -225,12 +283,7 @@ function collectLegacyPayloadForBranch1() {
     }
 
     if (!hasAnyData) return null;
-
-    return {
-      source: "legacy_branch_1_migration",
-      migratedAt: Date.now(),
-      legacyData: collected
-    };
+    return collected;
   } catch {
     return null;
   }
@@ -238,7 +291,6 @@ function collectLegacyPayloadForBranch1() {
 
 export async function migrateLegacyDataToMainBranch(targetBranchId) {
   const cleanId = sanitizeBranchId(targetBranchId);
-  // الترحيل مسموح فقط لفرع الحصري (branch-1)
   if (cleanId !== "branch-1") {
     return null;
   }
@@ -278,11 +330,34 @@ export async function migrateLegacyDataToMainBranch(targetBranchId) {
   return legacyPayload;
 }
 
-// خرائط مستقلة لكل فرع لمنع تداخل الرفع عند التنقل السريع بين الفروع
+export async function resetBranchStateInCloudAndLocal(branchId, freshPayload) {
+  const cleanId = sanitizeBranchId(branchId);
+  if (!cleanId || !freshPayload) return false;
+
+  cacheBranchSnapshotLocally(cleanId, freshPayload);
+
+  if (navigator.onLine) {
+    try {
+      await setDoc(
+        getBranchSnapshotDocRef(cleanId),
+        {
+          branchId: cleanId,
+          payload: freshPayload,
+          syncedAt: serverTimestamp()
+        }
+      );
+      return true;
+    } catch (err) {
+      console.error("خطأ أثناء تصفير بيانات الفرع سحابياً:", err);
+      return false;
+    }
+  }
+  return true;
+}
+
 const pushTimersByBranch = new Map();
 const pendingPayloadsByBranch = new Map();
 
-// رفع موفر يجمع التغييرات القريبة لكل فرع في طلب واحد
 export function scheduleBranchCloudPush(branchId, payload, delayMs = 1500) {
   const cleanId = sanitizeBranchId(branchId || getActiveBranchContext().branchId);
   if (!cleanId || !payload) return;
@@ -337,14 +412,12 @@ export async function flushBranchCloudPush(branchId) {
   }
 }
 
-// جلب لمرة واحدة عند فتح الفرع أو عند المزامنة اليدوية
 export async function pullBranchSnapshotFromCloud(branchId) {
   const cleanId = sanitizeBranchId(branchId || getActiveBranchContext().branchId);
   if (!cleanId) return null;
 
   let localSnap = readLocalBranchSnapshot(cleanId);
 
-  // لو دخلنا على فرع الحصري (branch-1) ومفيش ليه لقطة بعد، نحاول نرحل القديم ليه
   if (!localSnap && cleanId === "branch-1") {
     localSnap = await migrateLegacyDataToMainBranch("branch-1");
   }
@@ -357,9 +430,13 @@ export async function pullBranchSnapshotFromCloud(branchId) {
     const snap = await getDoc(getBranchSnapshotDocRef(cleanId));
     if (snap.exists()) {
       const data = snap.data();
-      if (data?.payload) {
-        cacheBranchSnapshotLocally(cleanId, data.payload);
-        return data.payload;
+      let cloudPayload = data?.payload || null;
+      if (cloudPayload && typeof cloudPayload === "object" && cloudPayload.source === "legacy_branch_1_migration" && cloudPayload.legacyData) {
+        cloudPayload = cloudPayload.legacyData;
+      }
+      if (cloudPayload && typeof cloudPayload === "object") {
+        cacheBranchSnapshotLocally(cleanId, cloudPayload);
+        return cloudPayload;
       }
     }
     return localSnap;
@@ -369,7 +446,6 @@ export async function pullBranchSnapshotFromCloud(branchId) {
   }
 }
 
-// إتاحة الدوال لـ index.html بوضوح
 window.EydooBranchSync = {
   sanitizeBranchId,
   resolveBranchIdFromInput,
@@ -377,6 +453,7 @@ window.EydooBranchSync = {
   cacheBranchSnapshotLocally,
   readLocalBranchSnapshot,
   migrateLegacyDataToMainBranch,
+  resetBranchStateInCloudAndLocal,
   scheduleBranchCloudPush,
   flushBranchCloudPush,
   pullBranchSnapshotFromCloud
