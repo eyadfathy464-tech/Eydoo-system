@@ -899,7 +899,6 @@
       return typeof res === "string" ? res : null;
     };
 
-    // ربط alert و confirm و prompt القياسية بالنوافذ المودرن لتعمل تلقائياً
     window.alert = function(msg) {
       window.uiAlert(msg);
     };
@@ -967,6 +966,18 @@
         return fallback;
       }
     }
+
+    const initialMenu = [
+      { id: 101, name: "إسبريسو", price: 35, category: "قهوة ساخنة" },
+      { id: 102, name: "كابتشينو", price: 55, category: "قهوة ساخنة" },
+      { id: 103, name: "لاتيه", price: 60, category: "قهوة ساخنة" },
+      { id: 104, name: "شاي كرك", price: 45, category: "قهوة ساخنة" },
+      { id: 105, name: "آيس سبانش لاتيه", price: 75, category: "مشروبات باردة" },
+      { id: 106, name: "آيس موكا", price: 70, category: "مشروبات باردة" },
+      { id: 107, name: "موهيتو ليمون نعناع", price: 65, category: "مشروبات باردة" },
+      { id: 108, name: "تشيز كيك", price: 85, category: "مأكولات وحلويات" },
+      { id: 109, name: "كرواسون جبنة", price: 50, category: "مأكولات وحلويات" }
+    ];
 
     let users = safeJsonParse("pos_users", DEFAULT_USERS);
     if (!Array.isArray(users) || users.length === 0) {
@@ -1128,18 +1139,6 @@
 
       return [...baseTwenty, ...extraTables];
     }
-
-    const initialMenu = [
-      { id: 101, name: "إسبريسو", price: 35, category: "قهوة ساخنة" },
-      { id: 102, name: "كابتشينو", price: 55, category: "قهوة ساخنة" },
-      { id: 103, name: "لاتيه", price: 60, category: "قهوة ساخنة" },
-      { id: 104, name: "شاي كرك", price: 45, category: "قهوة ساخنة" },
-      { id: 105, name: "آيس سبانش لاتيه", price: 75, category: "مشروبات باردة" },
-      { id: 106, name: "آيس موكا", price: 70, category: "مشروبات باردة" },
-      { id: 107, name: "موهيتو ليمون نعناع", price: 65, category: "مشروبات باردة" },
-      { id: 108, name: "تشيز كيك", price: 85, category: "مأكولات وحلويات" },
-      { id: 109, name: "كرواسون جبنة", price: 50, category: "مأكولات وحلويات" }
-    ];
 
     function getTodayKey() {
       const now = new Date();
@@ -1425,6 +1424,42 @@
       };
     };
 
+    // حالة فرع جديدة مستقلة ونظيفة تماماً لأي فرع غير branch-1 أو فرع جديد بدون snapshot
+    window.buildFreshBranchState = function() {
+      const cleanTables = Array.from({ length: 20 }, (_, i) => ({
+        id: i + 1,
+        name: `tawla ${i + 1}`,
+        zone: i < 12 ? "صالة" : "جاردن",
+        status: "free"
+      }));
+
+      return {
+        pos_users: Array.isArray(users) && users.length > 0 ? users : DEFAULT_USERS,
+        pos_tables: cleanTables,
+        pos_menu: Array.isArray(menuItems) && menuItems.length > 0 ? menuItems : initialMenu,
+        pos_categories: Array.isArray(customCategories) ? customCategories : [],
+        pos_customers: [],
+        pos_selected_customer_id: null,
+        pos_orders: {},
+        pos_check_requested_orders: {},
+        pos_multi_order_meta: {},
+        pos_delivery_counter: 1,
+        pos_takeaway_counter: 1,
+        pos_closed_bills: [],
+        pos_monthly_bills: [],
+        pos_cancelled_bills: [],
+        pos_deletion_logs: [],
+        pos_shift_history: [],
+        pos_closed_monthly_reports: [],
+        pos_expenses: [],
+        pos_partial_payments: {},
+        pos_table_timers: {},
+        pos_active_shift: null,
+        pos_branch_check_no: 0,
+        pos_prep_batch_no: 0
+      };
+    };
+
     window.applyEydooBackupPayload = function(data) {
       if (!data || typeof data !== "object") return;
       if (Array.isArray(data.pos_users)) users = data.pos_users;
@@ -1459,7 +1494,18 @@
       if (data.pos_branch_check_no !== undefined) branchCheckCounter = Number(data.pos_branch_check_no) || 0;
       if (data.pos_prep_batch_no !== undefined) prepBatchCounter = Number(data.pos_prep_batch_no) || 0;
 
-      saveData();
+      selectedTableId = null;
+      currentMode = "hall";
+      selectedTableLabel.textContent = "صالة";
+      activeOrderItemIndex = null;
+      discountInput.value = 0;
+      lastConfirmedDiscountPercent = 0;
+
+      if (typeof window.__rawSaveData === "function") {
+        window.__rawSaveData();
+      } else {
+        saveData();
+      }
       updateShiftControlsVisibility();
       syncCategorySuggestions();
       renderCategories();
@@ -1469,6 +1515,19 @@
       if (!historyModal.classList.contains("hidden")) {
         renderReportsModal();
       }
+    };
+
+    window.bootPOSWorkspaceUI = function() {
+      syncCategorySuggestions();
+      syncOfflineBadge();
+      applyRolePermissions();
+      setTopScreen("tables");
+      renderTables();
+      renderModeOpenOrdersSummary();
+      renderCategories();
+      renderMenu();
+      renderOrder();
+      renderCustomers();
     };
 
     function refreshPOSViews() {
@@ -5204,17 +5263,8 @@
       saveData();
     });
 
-    syncCategorySuggestions();
-    saveData();
-    syncOfflineBadge();
-    applyRolePermissions();
-    setTopScreen("tables");
-    renderTables();
-    renderModeOpenOrdersSummary();
-    renderCategories();
-    renderMenu();
-    renderOrder();
-    renderCustomers();
+    // نحتفظ بالنسخة الخام لـ saveData قبل لفها بعزل الفروع في السكربت الموديول
+    window.__rawSaveData = saveData;
   </script>
 
   <script type="module">
@@ -5226,7 +5276,10 @@
 
     function getCurrentBranchIdSafe() {
       const ctx = window.EydooBranchSync?.getActiveBranchContext?.();
-      return ctx?.branchId || localStorage.getItem("POS_EYAD_ACTIVE_BRANCH_ID") || "";
+      const rawId = ctx?.branchId || localStorage.getItem("POS_EYAD_ACTIVE_BRANCH_ID") || "";
+      return window.EydooBranchSync?.sanitizeBranchId
+        ? window.EydooBranchSync.sanitizeBranchId(rawId)
+        : String(rawId || "").trim().toLowerCase();
     }
 
     function getCurrentBranchNameSafe() {
@@ -5243,47 +5296,89 @@
       }
     }
 
-    const originalSaveData = typeof saveData === "function" ? saveData : null;
-    if (originalSaveData) {
-      window.saveData = function wrappedSaveData() {
-        originalSaveData();
-        updateBranchBadgeUI();
-        if (!isApplyingRemoteBranchData && currentBranchId && typeof window.getEydooBackupPayload === "function") {
-          window.EydooBranchSync?.scheduleBranchCloudPush?.(
-            currentBranchId,
-            window.getEydooBackupPayload(),
-            1500
-          );
-        }
-      };
-    }
+    const baseSaveFn = typeof window.__rawSaveData === "function" ? window.__rawSaveData : saveData;
+    window.saveData = function wrappedBranchSaveData() {
+      baseSaveFn();
+      updateBranchBadgeUI();
+      if (!isApplyingRemoteBranchData && currentBranchId && typeof window.getEydooBackupPayload === "function") {
+        const snapshotPayload = window.getEydooBackupPayload();
+        window.EydooBranchSync?.cacheBranchSnapshotLocally?.(currentBranchId, snapshotPayload);
+        window.EydooBranchSync?.scheduleBranchCloudPush?.(
+          currentBranchId,
+          snapshotPayload,
+          1500
+        );
+      }
+    };
 
     async function initBranchWorkspace() {
       updateBranchBadgeUI();
-      if (!currentBranchId) {
+      const branchId = currentBranchId;
+
+      // لو مفيش فرع نشط محدد أصلاً، نبدأ بواجهة نظيفة ونشغّل النظام
+      if (!branchId) {
+        if (typeof window.bootPOSWorkspaceUI === "function") {
+          window.bootPOSWorkspaceUI();
+        }
         return;
       }
 
-      const cachedSnap = window.EydooBranchSync?.readLocalBranchSnapshot?.(currentBranchId);
-      if (cachedSnap && typeof window.applyEydooBackupPayload === "function") {
+      // 1. قراءة الكاش المحلي الخاص بالفرع فقط
+      let branchPayload = window.EydooBranchSync?.readLocalBranchSnapshot?.(branchId) || null;
+
+      // 2. لو فرع الحصري (branch-1) ومفيش ليه لقطة بعد، نثبت البيانات الحالية/القديمة كبيانات أساسية لفرع الحصري
+      if (!branchPayload && branchId === "branch-1") {
+        await window.EydooBranchSync?.migrateLegacyDataToMainBranch?.("branch-1");
+        branchPayload = window.EydooBranchSync?.readLocalBranchSnapshot?.("branch-1") || null;
+
+        if (!branchPayload && typeof window.getEydooBackupPayload === "function") {
+          const currentLocalState = window.getEydooBackupPayload();
+          const hasMeaningfulOldData =
+            (Array.isArray(currentLocalState.pos_closed_bills) && currentLocalState.pos_closed_bills.length > 0) ||
+            (Array.isArray(currentLocalState.pos_customers) && currentLocalState.pos_customers.length > 0) ||
+            (currentLocalState.pos_orders && Object.keys(currentLocalState.pos_orders).length > 0) ||
+            (Array.isArray(currentLocalState.pos_tables) && currentLocalState.pos_tables.some((t) => t.status !== "free"));
+
+          if (hasMeaningfulOldData) {
+            branchPayload = currentLocalState;
+            window.EydooBranchSync?.cacheBranchSnapshotLocally?.("branch-1", branchPayload);
+            if (navigator.onLine) {
+              window.EydooBranchSync?.scheduleBranchCloudPush?.("branch-1", branchPayload, 500);
+            }
+          }
+        }
+      }
+
+      // 3. لو فرع آخر (branch-2, branch-3, branch-4, أو أي فرع جديد) ومعندوش لقطة محلية، نبدأ بحالة جديدة نظيفة مستقلة
+      if (!branchPayload && typeof window.buildFreshBranchState === "function") {
+        branchPayload = window.buildFreshBranchState();
+      }
+
+      if (branchPayload && typeof window.applyEydooBackupPayload === "function") {
         isApplyingRemoteBranchData = true;
-        window.applyEydooBackupPayload(cachedSnap);
+        window.applyEydooBackupPayload(branchPayload);
         isApplyingRemoteBranchData = false;
       }
 
+      if (typeof window.bootPOSWorkspaceUI === "function") {
+        window.bootPOSWorkspaceUI();
+      }
+
+      // 4. مزامنة السحابة للفرع النشط فقط (لو ليه لقطة في Firestore نحدث بيها)
       if (navigator.onLine && window.EydooBranchSync?.pullBranchSnapshotFromCloud) {
-        const cloudSnap = await window.EydooBranchSync.pullBranchSnapshotFromCloud(currentBranchId);
+        const cloudSnap = await window.EydooBranchSync.pullBranchSnapshotFromCloud(branchId);
         if (cloudSnap && typeof window.applyEydooBackupPayload === "function") {
           isApplyingRemoteBranchData = true;
           window.applyEydooBackupPayload(cloudSnap);
           isApplyingRemoteBranchData = false;
+          if (typeof window.bootPOSWorkspaceUI === "function") {
+            window.bootPOSWorkspaceUI();
+          }
         }
       }
     }
 
-    window.addEventListener("DOMContentLoaded", () => {
-      initBranchWorkspace();
-    });
+    initBranchWorkspace();
 
     window.addEventListener("beforeunload", () => {
       if (currentBranchId && typeof window.getEydooBackupPayload === "function") {
