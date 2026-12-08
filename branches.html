@@ -3,311 +3,513 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>بوابة الفروع - POS EYAD</title>
+  <title>بوابة الفروع - POS- E Y A D</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
   <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-2: #162032;
-      --accent: #f59e0b;
-      --accent-hover: #d97706;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --success: #22c55e;
-      --border: rgba(255, 255, 255, 0.08);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
-    }
-
     body {
-      background: var(--bg);
-      color: var(--text);
+      background: #0b1120;
+      color: #f8fafc;
       min-height: 100vh;
-      padding: 20px 14px 40px;
+      margin: 0;
+      padding: 18px;
+      font-family: inherit;
     }
-
-    .container {
-      max-width: 780px;
+    .branches-shell {
+      max-width: 920px;
       margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
     }
-
-    .header {
-      background: var(--card);
-      border: 1px solid var(--border);
+    .branch-card {
+      background: #111827;
+      border: 1px solid #1e293b;
       border-radius: 16px;
       padding: 18px;
-      margin-bottom: 16px;
+      box-shadow: 0 14px 35px rgba(2, 6, 23, 0.45);
+    }
+    .branch-header-row {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
     }
-
-    .header h1 {
+    .branch-title {
+      margin: 0 0 6px;
       font-size: 1.25rem;
-      color: var(--accent);
+      font-weight: 800;
+      color: #f8fafc;
     }
-
-    .header p {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-top: 4px;
+    .branch-subtitle {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #94a3b8;
     }
-
-    .status-badge {
-      font-size: 0.8rem;
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       padding: 6px 12px;
       border-radius: 999px;
-      background: rgba(34, 197, 94, 0.14);
-      color: #86efac;
-      border: 1px solid rgba(34, 197, 94, 0.3);
+      font-size: 0.82rem;
+      font-weight: 800;
     }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
-      margin-bottom: 16px;
+    .status-online {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
     }
-
-    .card h2 {
-      font-size: 1rem;
-      margin-bottom: 12px;
+    .status-offline {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.4);
     }
-
-    .form-grid {
+    .branch-form-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
     }
-
-    @media (max-width: 600px) {
-      .form-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    input {
+    .branch-input {
       width: 100%;
-      padding: 11px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1.5px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
       font-size: 0.92rem;
+      box-sizing: border-box;
       outline: none;
     }
-
-    input:focus {
-      border-color: var(--accent);
+    .branch-input:focus {
+      border-color: #f59e0b;
     }
-
-    .btn {
+    .branch-actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      align-items: center;
+    }
+    .branch-btn {
       border: none;
-      border-radius: 10px;
-      padding: 11px 16px;
-      font-weight: 700;
-      font-size: 0.9rem;
+      border-radius: 11px;
+      padding: 10px 16px;
+      font-size: 0.88rem;
+      font-weight: 800;
       cursor: pointer;
-      transition: 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
     }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #111827;
+    .branch-btn-primary {
+      background: #f59e0b;
+      color: #0f172a;
     }
-
-    .btn-primary:hover {
-      background: var(--accent-hover);
+    .branch-btn-secondary {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
     }
-
-    .btn-secondary {
-      background: #334155;
-      color: var(--text);
-    }
-
-    .btn-open {
-      background: var(--success);
+    .branch-btn-success {
+      background: #10b981;
       color: #052e16;
     }
-
-    .actions-row {
-      display: flex;
-      gap: 10px;
-      margin-top: 12px;
-      flex-wrap: wrap;
+    .branch-btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
     }
-
     .branches-list {
       display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 12px;
-      margin-top: 10px;
+      margin-top: 12px;
     }
-
-    .branch-item {
-      background: var(--card-2);
-      border: 1px solid var(--border);
+    .branch-item-card {
+      background: #0f172a;
+      border: 1.5px solid #1e293b;
       border-radius: 14px;
       padding: 14px;
       display: flex;
+      flex-direction: column;
       justify-content: space-between;
-      align-items: center;
       gap: 12px;
-      flex-wrap: wrap;
     }
-
-    .branch-item.active {
-      border-color: var(--accent);
+    .branch-item-card.active-branch {
+      border-color: #f59e0b;
       box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
     }
-
-    .branch-meta h3 {
-      font-size: 1rem;
-      margin-bottom: 4px;
+    .branch-code-tag {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 0.78rem;
+      font-weight: 700;
     }
-
-    .branch-meta small {
-      color: var(--muted);
-      display: block;
-      font-size: 0.8rem;
+    .active-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fde68a;
+      font-size: 0.76rem;
+      font-weight: 800;
+      margin-right: 6px;
     }
-
-    .branch-controls {
+    .branch-feedback {
+      margin-top: 10px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      min-height: 20px;
+    }
+    .empty-branches-box {
+      padding: 18px;
+      text-align: center;
+      color: #94a3b8;
+      background: #0f172a;
+      border-radius: 12px;
+      border: 1px dashed #334155;
+      margin-top: 10px;
+    }
+    /* شاشة قفل البوابة بباسورد مودرن */
+    .gate-lock-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.88);
+      backdrop-filter: blur(10px);
       display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+    }
+    .gate-lock-overlay.hidden {
+      display: none;
+    }
+    .gate-lock-card {
+      width: 100%;
+      max-width: 390px;
+      background: #111827;
+      border: 1px solid #334155;
+      border-radius: 20px;
+      padding: 24px 20px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+      text-align: center;
+    }
+    .gate-lock-icon {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 12px;
+      border-radius: 16px;
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+    }
+    .gate-error-msg {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-top: 10px;
+    }
+    .gate-error-msg.hidden {
+      display: none;
+    }
+    .change-pass-panel {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid #1e293b;
+      display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       align-items: center;
     }
-
-    .msg {
-      margin-top: 10px;
-      font-size: 0.85rem;
-      color: #fde68a;
-      min-height: 20px;
+    .change-pass-panel.hidden {
+      display: none;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <div>
-        <h1>بوابة الفروع المركزية</h1>
-        <p>إدارة الفروع واختيار الفرع النشط على الجهاز (Offline-First + Firestore)</p>
-      </div>
-      <div id="netStatus" class="status-badge">جاري فحص الاتصال...</div>
-    </div>
 
-    <div class="card">
-      <h2>إضافة فرع جديد</h2>
-      <div class="form-grid">
-        <input type="text" id="branchIdInput" placeholder="كود الفرع بالإنجليزي (مثال: branch-1)" />
-        <input type="text" id="branchNameInput" placeholder="اسم الفرع (مثال: فرع الحصري)" />
-      </div>
-      <div class="actions-row">
-        <button id="addBranchBtn" class="btn btn-primary">حفظ الفرع</button>
-        <button id="refreshCloudBtn" class="btn btn-secondary">مزامنة الفروع من السحابة</button>
-      </div>
-      <div id="statusMsg" class="msg"></div>
-    </div>
+  <!-- شاشة إدخال باسورد بوابة الفروع -->
+  <div id="gate-lock-overlay" class="gate-lock-overlay" role="dialog" aria-modal="true">
+    <div class="gate-lock-card">
+      <div class="gate-lock-icon">🔐</div>
+      <h2 style="margin:0 0 6px; font-size:1.15rem; font-weight:800;">بوابة الفروع</h2>
+      <p style="margin:0 0 16px; font-size:0.86rem; color:#94a3b8;">أدخل كلمة المرور لفتح إدارة الفروع</p>
 
-    <div class="card">
-      <h2>الفروع المتاحة</h2>
-      <div id="branchesContainer" class="branches-list"></div>
+      <input
+        type="password"
+        id="gate-password-input"
+        class="branch-input"
+        placeholder="كلمة المرور"
+        autocomplete="current-password"
+      />
+
+      <div id="gate-error-msg" class="gate-error-msg hidden">كلمة المرور غير صحيحة</div>
+
+      <button type="button" id="gate-unlock-btn" class="branch-btn branch-btn-primary" style="width:100%; justify-content:center; margin-top:14px; padding:12px;">
+        🔓 فتح البوابة
+      </button>
+
+      <a href="./index.html" class="branch-btn branch-btn-secondary" style="width:100%; justify-content:center; margin-top:8px; box-sizing:border-box;">
+        ↩️ العودة إلى الكاشير
+      </a>
     </div>
   </div>
+
+  <main class="branches-shell">
+
+    <!-- رأس البوابة -->
+    <section class="branch-card">
+      <div class="branch-header-row">
+        <div>
+          <h1 class="branch-title">بوابة الفروع</h1>
+          <p class="branch-subtitle">إدارة الفروع وتحديد الفرع النشط على الجهاز</p>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span id="connection-status-badge" class="status-pill status-online">متصل بالإنترنت</span>
+          <button type="button" id="toggle-change-pass-btn" class="branch-btn branch-btn-secondary">🔑 تغيير الباسورد</button>
+          <button type="button" id="lock-gate-btn" class="branch-btn branch-btn-danger">🔒 قفل البوابة</button>
+          <a href="./index.html" class="branch-btn branch-btn-secondary">🧾 الكاشير</a>
+        </div>
+      </div>
+
+      <div id="change-pass-panel" class="change-pass-panel hidden">
+        <input type="password" id="new-gate-pass-input" class="branch-input" style="max-width:240px;" placeholder="كلمة المرور الجديدة" />
+        <button type="button" id="save-new-gate-pass-btn" class="branch-btn branch-btn-success">حفظ كلمة المرور</button>
+        <span id="change-pass-feedback" style="font-size:0.84rem; color:#6ee7b7; font-weight:700;"></span>
+      </div>
+    </section>
+
+    <!-- إضافة فرع جديد -->
+    <section class="branch-card">
+      <h2 style="margin:0 0 4px; font-size:1.05rem; font-weight:800;">إضافة فرع جديد</h2>
+
+      <form id="add-branch-form">
+        <div class="branch-form-grid">
+          <input
+            type="text"
+            id="branch-code-input"
+            class="branch-input"
+            placeholder="كود الفرع"
+            required
+          />
+          <input
+            type="text"
+            id="branch-name-input"
+            class="branch-input"
+            placeholder="اسم الفرع"
+            required
+          />
+        </div>
+
+        <div class="branch-actions-row">
+          <button type="submit" class="branch-btn branch-btn-primary">حفظ الفرع</button>
+          <button type="button" id="sync-branches-btn" class="branch-btn branch-btn-secondary">مزامنة الفروع من السحابة</button>
+        </div>
+      </form>
+
+      <div id="branch-feedback" class="branch-feedback"></div>
+    </section>
+
+    <!-- قائمة الفروع -->
+    <section class="branch-card">
+      <h2 style="margin:0; font-size:1.05rem; font-weight:800;">الفروع المتاحة</h2>
+      <div id="branches-list" class="branches-list"></div>
+    </section>
+
+  </main>
 
   <script type="module">
     import {
       db,
+      collection,
       doc,
       setDoc,
       getDocs,
-      collection,
+      deleteDoc,
       serverTimestamp
     } from "./firebase-config.js";
 
-    const LOCAL_BRANCHES_KEY = "POS_EYAD_BRANCHES_CACHE_V1";
-    const ACTIVE_BRANCH_KEY = "POS_EYAD_ACTIVE_BRANCH_ID";
+    const GATE_PASS_KEY = "POS_EYAD_BRANCH_GATE_PASS";
+    const GATE_UNLOCKED_KEY = "POS_EYAD_BRANCH_GATE_UNLOCKED";
+    const DEFAULT_GATE_PASS = "1234";
 
-    const branchIdInput = document.getElementById("branchIdInput");
-    const branchNameInput = document.getElementById("branchNameInput");
-    const addBranchBtn = document.getElementById("addBranchBtn");
-    const refreshCloudBtn = document.getElementById("refreshCloudBtn");
-    const branchesContainer = document.getElementById("branchesContainer");
-    const statusMsg = document.getElementById("statusMsg");
-    const netStatus = document.getElementById("netStatus");
+    const BRANCHES_CACHE_KEY = "POS_EYAD_BRANCHES_LIST_CACHE";
+    const ACTIVE_BRANCH_ID_KEY = "POS_EYAD_ACTIVE_BRANCH_ID";
+    const ACTIVE_BRANCH_NAME_KEY = "POS_EYAD_ACTIVE_BRANCH_NAME";
 
-    function updateNetworkBadge() {
-      if (navigator.onLine) {
-        netStatus.textContent = "متصل بالإنترنت";
-        netStatus.style.background = "rgba(34, 197, 94, 0.14)";
-        netStatus.style.color = "#86efac";
+    const gateOverlay = document.getElementById("gate-lock-overlay");
+    const gatePasswordInput = document.getElementById("gate-password-input");
+    const gateErrorMsg = document.getElementById("gate-error-msg");
+    const gateUnlockBtn = document.getElementById("gate-unlock-btn");
+    const lockGateBtn = document.getElementById("lock-gate-btn");
+
+    const toggleChangePassBtn = document.getElementById("toggle-change-pass-btn");
+    const changePassPanel = document.getElementById("change-pass-panel");
+    const newGatePassInput = document.getElementById("new-gate-pass-input");
+    const saveNewGatePassBtn = document.getElementById("save-new-gate-pass-btn");
+    const changePassFeedback = document.getElementById("change-pass-feedback");
+
+    const statusBadge = document.getElementById("connection-status-badge");
+    const addBranchForm = document.getElementById("add-branch-form");
+    const branchCodeInput = document.getElementById("branch-code-input");
+    const branchNameInput = document.getElementById("branch-name-input");
+    const syncBranchesBtn = document.getElementById("sync-branches-btn");
+    const branchFeedback = document.getElementById("branch-feedback");
+    const branchesListEl = document.getElementById("branches-list");
+
+    function getStoredGatePass() {
+      return localStorage.getItem(GATE_PASS_KEY) || DEFAULT_GATE_PASS;
+    }
+
+    function setGateUnlockedState(unlocked) {
+      if (unlocked) {
+        sessionStorage.setItem(GATE_UNLOCKED_KEY, "1");
+        gateOverlay.classList.add("hidden");
+        gateErrorMsg.classList.add("hidden");
+        gatePasswordInput.value = "";
       } else {
-        netStatus.textContent = "وضع الأوفلاين (كاش محلي)";
-        netStatus.style.background = "rgba(245, 158, 11, 0.16)";
-        netStatus.style.color = "#fcd34d";
+        sessionStorage.removeItem(GATE_UNLOCKED_KEY);
+        changePassPanel.classList.add("hidden");
+        gateOverlay.classList.remove("hidden");
+        gateErrorMsg.classList.add("hidden");
+        gatePasswordInput.value = "";
+        setTimeout(() => gatePasswordInput.focus(), 40);
       }
     }
 
-    window.addEventListener("online", updateNetworkBadge);
-    window.addEventListener("offline", updateNetworkBadge);
-    updateNetworkBadge();
+    function attemptUnlockGate() {
+      const entered = (gatePasswordInput.value || "").trim();
+      const expected = getStoredGatePass();
+      if (entered && entered === expected) {
+        setGateUnlockedState(true);
+      } else {
+        gateErrorMsg.classList.remove("hidden");
+        gatePasswordInput.focus();
+      }
+    }
 
-    function slugifyId(raw) {
-      return raw
+    gateUnlockBtn.addEventListener("click", attemptUnlockGate);
+    gatePasswordInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        attemptUnlockGate();
+      }
+    });
+
+    lockGateBtn.addEventListener("click", () => {
+      setGateUnlockedState(false);
+    });
+
+    toggleChangePassBtn.addEventListener("click", () => {
+      changePassPanel.classList.toggle("hidden");
+      changePassFeedback.textContent = "";
+      if (!changePassPanel.classList.contains("hidden")) {
+        newGatePassInput.value = "";
+        newGatePassInput.focus();
+      }
+    });
+
+    saveNewGatePassBtn.addEventListener("click", () => {
+      const nextPass = (newGatePassInput.value || "").trim();
+      if (nextPass.length < 3) {
+        changePassFeedback.style.color = "#fca5a5";
+        changePassFeedback.textContent = "اختر كلمة مرور من 3 أحرف أو أرقام على الأقل";
+        return;
+      }
+      localStorage.setItem(GATE_PASS_KEY, nextPass);
+      newGatePassInput.value = "";
+      changePassFeedback.style.color = "#6ee7b7";
+      changePassFeedback.textContent = "تم تحديث كلمة المرور بنجاح";
+    });
+
+    function updateConnectionBadge() {
+      if (navigator.onLine) {
+        statusBadge.textContent = "متصل بالإنترنت";
+        statusBadge.className = "status-pill status-online";
+      } else {
+        statusBadge.textContent = "وضع الأوفلاين";
+        statusBadge.className = "status-pill status-offline";
+      }
+    }
+
+    window.addEventListener("online", updateConnectionBadge);
+    window.addEventListener("offline", updateConnectionBadge);
+
+    function sanitizeBranchId(rawCode) {
+      return String(rawCode || "")
         .trim()
         .toLowerCase()
-        .replace(/[^a-z0-9-_]+/g, "-")
+        .replace(/[^a-z0-9_-]+/g, "-")
         .replace(/^-+|-+$/g, "");
     }
 
-    function readLocalBranches() {
+    function readCachedBranches() {
       try {
-        return JSON.parse(localStorage.getItem(LOCAL_BRANCHES_KEY) || "[]");
+        const raw = localStorage.getItem(BRANCHES_CACHE_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list : [];
       } catch {
         return [];
       }
     }
 
-    function writeLocalBranches(list) {
-      localStorage.setItem(LOCAL_BRANCHES_KEY, JSON.stringify(list));
+    function saveCachedBranches(list) {
+      try {
+        localStorage.setItem(BRANCHES_CACHE_KEY, JSON.stringify(list));
+      } catch (err) {
+        console.warn("تعذر حفظ قائمة الفروع محلياً:", err);
+      }
     }
 
-    function getActiveBranchId() {
-      return localStorage.getItem(ACTIVE_BRANCH_KEY) || "";
-    }
+    let branchesList = readCachedBranches();
 
-    function setActiveBranchId(id) {
-      localStorage.setItem(ACTIVE_BRANCH_KEY, id);
-    }
-
-    function renderBranches() {
-      const branches = readLocalBranches();
-      const activeId = getActiveBranchId();
-
-      if (!branches.length) {
-        branchesContainer.innerHTML = `<p style="color:#94a3b8;font-size:0.9rem;">لا توجد فروع محفوظة بعد. أضف أول فرع من الأعلى.</p>`;
+    function renderBranchesList() {
+      const activeId = localStorage.getItem(ACTIVE_BRANCH_ID_KEY) || "";
+      if (!Array.isArray(branchesList) || branchesList.length === 0) {
+        branchesListEl.innerHTML = `<div class="empty-branches-box">لا توجد فروع محفوظة بعد. أضف أول فرع من الأعلى.</div>`;
         return;
       }
 
-      branchesContainer.innerHTML = branches
+      branchesListEl.innerHTML = branchesList
         .map((b) => {
-          const isActive = b.id === activeId;
+          const isCurrent = b.id === activeId;
+          const safeId = String(b.id).replace(/'/g, "");
+          const safeName = String(b.name || b.id).replace(/'/g, "");
           return `
-            <div class="branch-item ${isActive ? "active" : ""}">
-              <div class="branch-meta">
-                <h3>${b.name || b.id} ${isActive ? "• (الفرع النشط)" : ""}</h3>
-                <small>المسار: branches/${b.id}</small>
+            <div class="branch-item-card ${isCurrent ? "active-branch" : ""}">
+              <div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                  <strong style="font-size:1rem;">${b.name || b.id}</strong>
+                  ${isCurrent ? `<span class="active-tag">الفرع النشط</span>` : ""}
+                </div>
+                <span class="branch-code-tag">${b.id}</span>
               </div>
-              <div class="branch-controls">
-                <button class="btn btn-secondary" onclick="window.__selectBranch('${b.id}')">تحديد</button>
-                <button class="btn btn-open" onclick="window.__openBranchPos('${b.id}', '${encodeURIComponent(b.name || b.id)}')">دخول الكاشير</button>
+
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="branch-btn branch-btn-success" style="flex:1; justify-content:center;" onclick="openBranchCashier('${safeId}', '${safeName}')">
+                  دخول الكاشير
+                </button>
+                <button type="button" class="branch-btn branch-btn-danger" onclick="removeBranchById('${safeId}')">
+                  حذف
+                </button>
               </div>
             </div>
           `;
@@ -315,102 +517,144 @@
         .join("");
     }
 
-    window.__selectBranch = (id) => {
-      setActiveBranchId(id);
-      renderBranches();
-      statusMsg.textContent = `تم تعيين الفرع النشط: ${id}`;
+    window.openBranchCashier = function(branchId, branchName) {
+      if (!branchId) return;
+      localStorage.setItem(ACTIVE_BRANCH_ID_KEY, branchId);
+      localStorage.setItem(ACTIVE_BRANCH_NAME_KEY, branchName || branchId);
+      window.location.href = `./index.html?branch=${encodeURIComponent(branchId)}`;
     };
 
-    window.__openBranchPos = (id, encodedName) => {
-      setActiveBranchId(id);
-      const name = decodeURIComponent(encodedName);
-      localStorage.setItem("POS_EYAD_ACTIVE_BRANCH_NAME", name);
-      window.location.href = `./index.html?branch=${encodeURIComponent(id)}`;
+    window.removeBranchById = async function(branchId) {
+      if (!branchId) return;
+      branchesList = branchesList.filter((b) => b.id !== branchId);
+      saveCachedBranches(branchesList);
+
+      if (localStorage.getItem(ACTIVE_BRANCH_ID_KEY) === branchId) {
+        localStorage.removeItem(ACTIVE_BRANCH_ID_KEY);
+        localStorage.removeItem(ACTIVE_BRANCH_NAME_KEY);
+      }
+
+      renderBranchesList();
+
+      if (navigator.onLine) {
+        try {
+          await deleteDoc(doc(db, "branches", branchId));
+          branchFeedback.textContent = `تم حذف الفرع ${branchId}`;
+        } catch (err) {
+          console.error("خطأ أثناء حذف الفرع من السحابة:", err);
+          branchFeedback.textContent = `تم الحذف محلياً، وتعذر الحذف السحابي حالياً`;
+        }
+      } else {
+        branchFeedback.textContent = `تم حذف الفرع ${branchId} محلياً`;
+      }
     };
 
-    async function syncBranchesFromCloud() {
+    async function syncBranchesFromCloud(showMessage = true) {
       if (!navigator.onLine) {
-        statusMsg.textContent = "أنت في وضع الأوفلاين؛ يتم عرض الفروع من الكاش المحلي.";
-        renderBranches();
+        if (showMessage) {
+          branchFeedback.textContent = `عرض ${branchesList.length} فرع محفوظ على الجهاز`;
+        }
+        renderBranchesList();
         return;
       }
+
       try {
-        statusMsg.textContent = "جاري جلب الفروع من Firestore...";
         const snap = await getDocs(collection(db, "branches"));
-        const cloudBranches = [];
+        const remoteBranches = [];
         snap.forEach((docSnap) => {
-          cloudBranches.push({
+          const data = docSnap.data() || {};
+          remoteBranches.push({
             id: docSnap.id,
-            ...docSnap.data()
+            name: data.name || docSnap.id
           });
         });
-        writeLocalBranches(cloudBranches);
-        renderBranches();
-        statusMsg.textContent = `تمت مزامنة ${cloudBranches.length} فرع بنجاح.`;
+
+        if (remoteBranches.length > 0) {
+          const mergedMap = new Map();
+          branchesList.forEach((b) => mergedMap.set(b.id, b));
+          remoteBranches.forEach((b) => mergedMap.set(b.id, b));
+          branchesList = Array.from(mergedMap.values());
+          saveCachedBranches(branchesList);
+        }
+
+        renderBranchesList();
+        if (showMessage) {
+          branchFeedback.textContent = `تمت مزامنة ${branchesList.length} فرع بنجاح`;
+        }
       } catch (err) {
-        console.error(err);
-        statusMsg.textContent = "تعذر الجلب الفوري من السحابة، تم الاعتماد على الكاش المحلي.";
-        renderBranches();
+        console.error("خطأ أثناء مزامنة الفروع:", err);
+        renderBranchesList();
+        if (showMessage) {
+          branchFeedback.textContent = "تعذر الاتصال بالسحابة حالياً، تم عرض الفروع المحفوظة محلياً";
+        }
       }
     }
 
-    addBranchBtn.addEventListener("click", async () => {
-      const cleanId = slugifyId(branchIdInput.value);
-      const cleanName = branchNameInput.value.trim();
+    addBranchForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const cleanId = sanitizeBranchId(branchCodeInput.value);
+      const cleanName = (branchNameInput.value || "").trim();
 
-      if (!cleanId || !cleanName) {
-        statusMsg.textContent = "من فضلك أدخل كود الفرع بالإنجليزي واسم الفرع.";
+      if (!cleanId) {
+        branchFeedback.textContent = "اكتب كوداً صحيحاً للفرع بحروف وأرقام إنجليزية";
+        branchCodeInput.focus();
+        return;
+      }
+      if (!cleanName) {
+        branchFeedback.textContent = "اكتب اسم الفرع";
+        branchNameInput.focus();
         return;
       }
 
-      const branchPayload = {
-        id: cleanId,
-        name: cleanName,
-        active: true,
-        updatedAt: new Date().toISOString()
-      };
-
-      const current = readLocalBranches();
-      const idx = current.findIndex((item) => item.id === cleanId);
-      if (idx >= 0) {
-        current[idx] = { ...current[idx], ...branchPayload };
+      const newBranch = { id: cleanId, name: cleanName };
+      const existingIdx = branchesList.findIndex((b) => b.id === cleanId);
+      if (existingIdx >= 0) {
+        branchesList[existingIdx] = newBranch;
       } else {
-        current.push(branchPayload);
+        branchesList.unshift(newBranch);
       }
-      writeLocalBranches(current);
-      setActiveBranchId(cleanId);
-      renderBranches();
 
-      branchIdInput.value = "";
-      branchNameInput.value = "";
+      saveCachedBranches(branchesList);
+      localStorage.setItem(ACTIVE_BRANCH_ID_KEY, cleanId);
+      localStorage.setItem(ACTIVE_BRANCH_NAME_KEY, cleanName);
+
+      renderBranchesList();
+      addBranchForm.reset();
+      branchFeedback.textContent = `تم حفظ الفرع "${cleanName}"`;
 
       if (navigator.onLine) {
         try {
           await setDoc(
             doc(db, "branches", cleanId),
             {
+              id: cleanId,
               name: cleanName,
-              active: true,
               updatedAt: serverTimestamp()
             },
             { merge: true }
           );
-          statusMsg.textContent = `تم حفظ الفرع (${cleanName}) محلياً ورفعه إلى Firestore بنجاح.`;
+          branchFeedback.textContent = `تم حفظ ومزامنة الفرع "${cleanName}"`;
         } catch (err) {
-          console.error(err);
-          statusMsg.textContent = `تم حفظ الفرع محلياً، وسيتم رفعه عند توفر اتصال مستقر.`;
+          console.error("خطأ أثناء حفظ الفرع سحابياً:", err);
+          branchFeedback.textContent = `تم حفظ الفرع "${cleanName}" محلياً وسيتم رفعه عند توفر الإنترنت`;
         }
-      } else {
-        statusMsg.textContent = `تم حفظ الفرع محلياً في وضع الأوفلاين.`;
       }
     });
 
-    refreshCloudBtn.addEventListener("click", syncBranchesFromCloud);
+    syncBranchesBtn.addEventListener("click", () => {
+      syncBranchesFromCloud(true);
+    });
 
-    renderBranches();
-    if (navigator.onLine) {
-      syncBranchesFromCloud();
+    updateConnectionBadge();
+    renderBranchesList();
+
+    if (sessionStorage.getItem(GATE_UNLOCKED_KEY) === "1") {
+      gateOverlay.classList.add("hidden");
+    } else {
+      setTimeout(() => gatePasswordInput.focus(), 40);
     }
+
+    syncBranchesFromCloud(false);
   </script>
 </body>
 </html>
