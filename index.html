@@ -22,7 +22,7 @@
           (last && !["index.html", "404.html"].includes(last.toLowerCase()) ? last : "");
 
         if (rawBranch) {
-          const cleanBranch = decodeURIComponent(rawBranch).replace(/\s+/g, "-").trim();
+          const cleanBranch = decodeURIComponent(rawBranch).replace(/\s+/g, "-").trim().toLowerCase();
           localStorage.setItem("POS_EYAD_ACTIVE_BRANCH_ID", cleanBranch);
           localStorage.setItem("POS_EYAD_ACTIVE_BRANCH_NAME", cleanBranch);
         }
@@ -128,13 +128,6 @@
       background: rgba(245, 158, 11, 0.18);
       border: 1px solid #f59e0b;
       color: #fde68a;
-    }
-    .branch-switch-link {
-      text-decoration: none;
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-size: 0.78rem;
-      font-weight: 700;
     }
     .modern-dialog-backdrop {
       position: fixed;
@@ -999,27 +992,48 @@
       }
     }
 
+    function getScopedKey(baseKey, branchId = getActiveBranchIdForAuth()) {
+      const cleanId = String(branchId || "").trim().toLowerCase();
+      return cleanId ? `${baseKey}__${cleanId}` : baseKey;
+    }
+
+    function readScopedValue(baseKey, branchId, fallback) {
+      const scoped = safeJsonParse(getScopedKey(baseKey, branchId), undefined);
+      if (scoped !== undefined) return scoped;
+      return safeJsonParse(baseKey, fallback);
+    }
+
+    function writeScopedValue(baseKey, branchId, value) {
+      const serialized = typeof value === "string" ? value : JSON.stringify(value);
+      try {
+        localStorage.setItem(getScopedKey(baseKey, branchId), serialized);
+      } catch {}
+    }
+
+    function removeScopedValue(baseKey, branchId) {
+      try {
+        localStorage.removeItem(getScopedKey(baseKey, branchId));
+      } catch {}
+    }
+
     const SESSION_STORAGE_KEY = "POS_EYAD_ACTIVE_SESSION";
 
     function persistCurrentUserSession(userObj) {
+      const branchId = getActiveBranchIdForAuth();
       if (!userObj) {
-        localStorage.removeItem(SESSION_STORAGE_KEY);
+        removeScopedValue(SESSION_STORAGE_KEY, branchId);
         return;
       }
-      const branchId = getActiveBranchIdForAuth();
-      localStorage.setItem(
-        SESSION_STORAGE_KEY,
-        JSON.stringify({
-          userId: userObj.id,
-          username: userObj.username,
-          branchId
-        })
-      );
+      writeScopedValue(SESSION_STORAGE_KEY, branchId, {
+        userId: userObj.id,
+        username: userObj.username,
+        branchId
+      });
     }
 
     function restorePersistedUserSession() {
       const branchId = getActiveBranchIdForAuth();
-      const saved = safeJsonParse(SESSION_STORAGE_KEY, null);
+      const saved = readScopedValue(SESSION_STORAGE_KEY, branchId, null);
 
       if (currentUser) {
         if (!canUserAccessBranch(currentUser, branchId)) {
@@ -1208,9 +1222,10 @@
     function getActiveBranchIdForAuth() {
       const ctx = window.EydooBranchSync?.getActiveBranchContext?.();
       const rawId = ctx?.branchId || localStorage.getItem("POS_EYAD_ACTIVE_BRANCH_ID") || "";
-      return window.EydooBranchSync?.sanitizeBranchId
+      const clean = window.EydooBranchSync?.sanitizeBranchId
         ? window.EydooBranchSync.sanitizeBranchId(rawId)
         : String(rawId || "").trim().toLowerCase();
+      return clean;
     }
 
     function canUserAccessBranch(userObj, branchId) {
@@ -1484,36 +1499,37 @@
     }
 
     function saveData() {
-      localStorage.setItem("pos_users", JSON.stringify(users));
-      localStorage.setItem("pos_tables", JSON.stringify(tables));
-      localStorage.setItem("pos_menu", JSON.stringify(menuItems));
-      localStorage.setItem("pos_categories", JSON.stringify(customCategories));
-      localStorage.setItem("pos_customers", JSON.stringify(customers));
+      const bId = getActiveBranchIdForAuth();
+      writeScopedValue("pos_users", bId, users);
+      writeScopedValue("pos_tables", bId, tables);
+      writeScopedValue("pos_menu", bId, menuItems);
+      writeScopedValue("pos_categories", bId, customCategories);
+      writeScopedValue("pos_customers", bId, customers);
       if (selectedCustomerId) {
-        localStorage.setItem("pos_selected_customer_id", String(selectedCustomerId));
+        writeScopedValue("pos_selected_customer_id", bId, String(selectedCustomerId));
       } else {
-        localStorage.removeItem("pos_selected_customer_id");
+        removeScopedValue("pos_selected_customer_id", bId);
       }
-      localStorage.setItem("pos_orders", JSON.stringify(openOrders));
-      localStorage.setItem("pos_check_requested_orders", JSON.stringify(checkRequestedOrders));
-      localStorage.setItem("pos_multi_order_meta", JSON.stringify(multiOrderMetaMap));
-      localStorage.setItem("pos_delivery_counter", String(deliveryCounter));
-      localStorage.setItem("pos_takeaway_counter", String(takeawayCounter));
-      localStorage.setItem("pos_closed_bills", JSON.stringify(closedBills));
-      localStorage.setItem("pos_monthly_bills", JSON.stringify(monthlyBills));
-      localStorage.setItem("pos_cancelled_bills", JSON.stringify(cancelledBills));
-      localStorage.setItem("pos_deletion_logs", JSON.stringify(deletionLogs));
-      localStorage.setItem("pos_shift_history", JSON.stringify(shiftHistory));
-      localStorage.setItem("pos_closed_monthly_reports", JSON.stringify(closedMonthlyReports));
-      localStorage.setItem("pos_expenses", JSON.stringify(expensesList));
-      localStorage.setItem("pos_partial_payments", JSON.stringify(partialPaymentsMap));
-      localStorage.setItem("pos_table_timers", JSON.stringify(tableTimersMap));
-      localStorage.setItem("pos_branch_check_no", String(branchCheckCounter));
-      localStorage.setItem("pos_prep_batch_no", String(prepBatchCounter));
+      writeScopedValue("pos_orders", bId, openOrders);
+      writeScopedValue("pos_check_requested_orders", bId, checkRequestedOrders);
+      writeScopedValue("pos_multi_order_meta", bId, multiOrderMetaMap);
+      writeScopedValue("pos_delivery_counter", bId, String(deliveryCounter));
+      writeScopedValue("pos_takeaway_counter", bId, String(takeawayCounter));
+      writeScopedValue("pos_closed_bills", bId, closedBills);
+      writeScopedValue("pos_monthly_bills", bId, monthlyBills);
+      writeScopedValue("pos_cancelled_bills", bId, cancelledBills);
+      writeScopedValue("pos_deletion_logs", bId, deletionLogs);
+      writeScopedValue("pos_shift_history", bId, shiftHistory);
+      writeScopedValue("pos_closed_monthly_reports", bId, closedMonthlyReports);
+      writeScopedValue("pos_expenses", bId, expensesList);
+      writeScopedValue("pos_partial_payments", bId, partialPaymentsMap);
+      writeScopedValue("pos_table_timers", bId, tableTimersMap);
+      writeScopedValue("pos_branch_check_no", bId, String(branchCheckCounter));
+      writeScopedValue("pos_prep_batch_no", bId, String(prepBatchCounter));
       if (activeShiftInfo && activeShiftInfo.isOpen === true) {
-        localStorage.setItem("pos_active_shift", JSON.stringify(activeShiftInfo));
+        writeScopedValue("pos_active_shift", bId, activeShiftInfo);
       } else {
-        localStorage.removeItem("pos_active_shift");
+        removeScopedValue("pos_active_shift", bId);
       }
       if (typeof window.__onBranchStateSaved === "function") {
         window.__onBranchStateSaved();
@@ -1962,7 +1978,6 @@
         startedAt: getTimeNowAr(),
         dateKey: getTodayKey()
       };
-      localStorage.setItem("pos_active_shift", JSON.stringify(activeShiftInfo));
       saveData();
       updateShiftControlsVisibility();
       enterActiveWorkspaceAfterLogin();
@@ -2026,7 +2041,7 @@
           return;
         }
         const ok = await window.uiConfirm(
-          `تحديث وتصفير بيانات الفرع النشط (${targetBranchId}) إلى حالة بداية نظيفة في الكاش والسحابة؟`,
+          `تصفير بيانات الفرع النشط (${targetBranchId}) فقط إلى حالة بداية نظيفة (لن يتأثر أي فرع آخر)؟`,
           "🛠️ Console update",
           true
         );
@@ -5406,7 +5421,6 @@
       closedBills = [];
       branchCheckCounter = 0;
       activeShiftInfo = null;
-      localStorage.removeItem("pos_active_shift");
       saveData();
       updateShiftControlsVisibility();
       renderOrder();
@@ -5484,14 +5498,6 @@
       "pos_prep_batch_no"
     ];
 
-    function clearBranchLocalKeysBeforeHydrate() {
-      BRANCH_STATE_KEYS.forEach((key) => {
-        try {
-          localStorage.removeItem(key);
-        } catch {}
-      });
-    }
-
     let isHydratingBranchData = false;
     let activeBranchId = "";
     let activeBranchName = "";
@@ -5514,7 +5520,7 @@
       }
       const snapshot = {};
       BRANCH_STATE_KEYS.forEach((key) => {
-        const raw = localStorage.getItem(key);
+        const raw = localStorage.getItem(`${key}__${activeBranchId}`);
         if (raw !== null) {
           try {
             snapshot[key] = JSON.parse(raw);
@@ -5535,7 +5541,7 @@
         } else {
           BRANCH_STATE_KEYS.forEach((key) => {
             if (payload[key] !== undefined) {
-              localStorage.setItem(key, typeof payload[key] === "string" ? payload[key] : JSON.stringify(payload[key]));
+              localStorage.setItem(`${key}__${activeBranchId}`, typeof payload[key] === "string" ? payload[key] : JSON.stringify(payload[key]));
             }
           });
         }
@@ -5596,7 +5602,6 @@
       activeBranchName = ctx.branchName || "";
 
       updateBranchBadge();
-      clearBranchLocalKeysBeforeHydrate();
 
       if (!activeBranchId) {
         if (typeof window.applyEydooBackupPayload === "function" && typeof window.buildFreshBranchState === "function") {
