@@ -453,8 +453,18 @@
     })();
   </script>
 
-  <!-- سكريبت إدارة الفروع والمزامنة -->
+  <!-- سكريبت إدارة الفروع والمزامنة الموحد مع firebase-config.js -->
   <script type="module">
+    import {
+      db,
+      collection,
+      doc,
+      setDoc,
+      getDocs,
+      deleteDoc,
+      serverTimestamp
+    } from "./firebase-config.js";
+
     const BRANCHES_CACHE_KEY = "POS_EYAD_BRANCHES_LIST_CACHE";
     const ACTIVE_BRANCH_ID_KEY = "POS_EYAD_ACTIVE_BRANCH_ID";
     const ACTIVE_BRANCH_NAME_KEY = "POS_EYAD_ACTIVE_BRANCH_NAME";
@@ -466,25 +476,6 @@
     const syncBranchesBtn = document.getElementById("sync-branches-btn");
     const branchFeedback = document.getElementById("branch-feedback");
     const branchesListEl = document.getElementById("branches-list");
-
-    let cloudApi = null;
-    import("./firebase-config.js")
-      .then(async (fbMod) => {
-        const fsMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-        cloudApi = {
-          db: fbMod.db,
-          collection: fsMod.collection,
-          doc: fsMod.doc,
-          setDoc: fsMod.setDoc,
-          getDocs: fsMod.getDocs,
-          deleteDoc: fsMod.deleteDoc,
-          serverTimestamp: fsMod.serverTimestamp
-        };
-        syncBranchesFromCloud(false);
-      })
-      .catch((err) => {
-        console.warn("تعذر تحميل إعدادات السحابة مؤقتاً:", err);
-      });
 
     function updateConnectionBadge() {
       if (!statusBadge) return;
@@ -583,9 +574,9 @@
 
       renderBranchesList();
 
-      if (navigator.onLine && cloudApi) {
+      if (navigator.onLine) {
         try {
-          await cloudApi.deleteDoc(cloudApi.doc(cloudApi.db, "branches", branchId));
+          await deleteDoc(doc(db, "branches", branchId));
           branchFeedback.textContent = `تم حذف الفرع ${branchId}`;
         } catch (err) {
           console.error("خطأ أثناء حذف الفرع من السحابة:", err);
@@ -597,7 +588,7 @@
     };
 
     async function syncBranchesFromCloud(showMessage = true) {
-      if (!navigator.onLine || !cloudApi) {
+      if (!navigator.onLine) {
         if (showMessage) {
           branchFeedback.textContent = `عرض ${branchesList.length} فرع محفوظ على الجهاز`;
         }
@@ -606,7 +597,7 @@
       }
 
       try {
-        const snap = await cloudApi.getDocs(cloudApi.collection(cloudApi.db, "branches"));
+        const snap = await getDocs(collection(db, "branches"));
         const remoteBranches = [];
         snap.forEach((docSnap) => {
           const data = docSnap.data() || {};
@@ -669,14 +660,14 @@
       addBranchForm.reset();
       branchFeedback.textContent = `تم حفظ الفرع "${cleanName}"`;
 
-      if (navigator.onLine && cloudApi) {
+      if (navigator.onLine) {
         try {
-          await cloudApi.setDoc(
-            cloudApi.doc(cloudApi.db, "branches", cleanId),
+          await setDoc(
+            doc(db, "branches", cleanId),
             {
               id: cleanId,
               name: cleanName,
-              updatedAt: cloudApi.serverTimestamp()
+              updatedAt: serverTimestamp()
             },
             { merge: true }
           );
@@ -694,6 +685,7 @@
 
     updateConnectionBadge();
     renderBranchesList();
+    syncBranchesFromCloud(false);
   </script>
 </body>
 </html>
