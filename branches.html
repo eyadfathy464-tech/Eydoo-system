@@ -453,13 +453,14 @@
     })();
   </script>
 
-  <!-- سكريبت إدارة الفروع والمزامنة الموحد مع firebase-config.js -->
+  <!-- سكريبت إدارة الفروع والمزامنة الموحد مع كل مسارات index_4.html -->
   <script type="module">
     import {
       db,
       collection,
       doc,
       setDoc,
+      getDoc,
       getDocs,
       deleteDoc,
       serverTimestamp
@@ -468,6 +469,15 @@
     const BRANCHES_CACHE_KEY = "POS_EYAD_BRANCHES_LIST_CACHE";
     const ACTIVE_BRANCH_ID_KEY = "POS_EYAD_ACTIVE_BRANCH_ID";
     const ACTIVE_BRANCH_NAME_KEY = "POS_EYAD_ACTIVE_BRANCH_NAME";
+
+    // الفروع المعروفة في النظام ومساراتها الافتراضية
+    const KNOWN_BRANCH_DEFAULTS = {
+      "branch-1": "الحصري",
+      "branch-2": "زايد",
+      "branch-3": "المتميز",
+      "branch-4": "الجيزة",
+      "branch-5": "المهندسين"
+    };
 
     const statusBadge = document.getElementById("connection-status-badge");
     const addBranchForm = document.getElementById("add-branch-form");
@@ -495,18 +505,54 @@
       return String(rawCode || "")
         .trim()
         .toLowerCase()
-        .replace(/[^a-z0-9_-]+/g, "-")
+        .replace(/\s+/g, "-")
+        .replace(/[^a-z0-9_\-\u0600-\u06FF]+/g, "-")
+        .replace(/-+/g, "-")
         .replace(/^-+|-+$/g, "");
     }
 
+    // اكتشاف كل الفروع الموجودة في مسارات localStorage المعزولة: POS_EYAD_BRANCH::{branchId}::*
+    function discoverBranchesFromLocalStorage() {
+      const foundIds = new Set(Object.keys(KNOWN_BRANCH_DEFAULTS));
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i) || "";
+          const m = k.match(/^POS_EYAD_BRANCH::([^:]+)::/);
+          if (m && m[1] && m[1] !== "default-branch") {
+            foundIds.add(m[1].trim().toLowerCase());
+          }
+        }
+      } catch {}
+
+      return Array.from(foundIds).map((id) => {
+        const savedName = localStorage.getItem(`POS_EYAD_BRANCH::${id}::pos_branch_name`) || "";
+        return {
+          id,
+          name: (savedName || KNOWN_BRANCH_DEFAULTS[id] || id).trim()
+        };
+      });
+    }
+
     function readCachedBranches() {
+      let cached = [];
       try {
         const raw = localStorage.getItem(BRANCHES_CACHE_KEY);
         const list = raw ? JSON.parse(raw) : [];
-        return Array.isArray(list) ? list : [];
-      } catch {
-        return [];
-      }
+        if (Array.isArray(list)) cached = list;
+      } catch {}
+
+      const merged = new Map();
+      discoverBranchesFromLocalStorage().forEach((b) => merged.set(b.id, b));
+      cached.forEach((b) => {
+        if (b && b.id) {
+          merged.set(b.id, {
+            id: b.id,
+            name: (b.name || KNOWN_BRANCH_DEFAULTS[b.id] || b.id).trim()
+          });
+        }
+      });
+
+      return Array.from(merged.values());
     }
 
     function saveCachedBranches(list) {
@@ -518,9 +564,10 @@
     }
 
     let branchesList = readCachedBranches();
+    saveCachedBranches(branchesList);
 
     function renderBranchesList() {
-      const activeId = localStorage.getItem(ACTIVE_BRANCH_ID_KEY) || "";
+      const activeId = (localStorage.getItem(ACTIVE_BRANCH_ID_KEY) || "").trim().toLowerCase();
       if (!Array.isArray(branchesList) || branchesList.length === 0) {
         branchesListEl.innerHTML = `<div class="empty-branches-box">لا توجد فروع محفوظة بعد. أضف أول فرع من الأعلى.</div>`;
         return;
@@ -530,15 +577,15 @@
         .map((b) => {
           const isCurrent = b.id === activeId;
           const safeId = String(b.id).replace(/'/g, "");
-          const safeName = String(b.name || b.id).replace(/'/g, "");
+          const safeName = String(b.name || KNOWN_BRANCH_DEFAULTS[b.id] || b.id).replace(/'/g, "");
           return `
             <div class="branch-item-card ${isCurrent ? "active-branch" : ""}">
               <div>
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-                  <strong style="font-size:1rem;">${b.name || b.id}</strong>
+                  <strong style="font-size:1rem;">${safeName}</strong>
                   ${isCurrent ? `<span class="active-tag">الفرع النشط</span>` : ""}
                 </div>
-                <span class="branch-code-tag">${b.id}</span>
+                <span class="branch-code-tag">${safeId} • branches/${safeId}/state/current</span>
               </div>
 
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -558,7 +605,7 @@
     window.openBranchCashier = function(branchId, branchName) {
       if (!branchId) return;
       localStorage.setItem(ACTIVE_BRANCH_ID_KEY, branchId);
-      localStorage.setItem(ACTIVE_BRANCH_NAME_KEY, branchName || branchId);
+      localStorage.setItem(ACTIVE_BRANCH_NAME_KEY, branchName || KNOWN_BRANCH_DEFAULTS[branchId] || branchId);
       window.location.href = `./index.html?branch=${encodeURIComponent(branchId)}`;
     };
 
@@ -576,6 +623,7 @@
 
       if (navigator.onLine) {
         try {
+          await deleteDoc(doc(db, "branches", branchId, "state", "current"));
           await deleteDoc(doc(db, "branches", branchId));
           branchFeedback.textContent = `تم حذف الفرع ${branchId}`;
         } catch (err) {
@@ -588,36 +636,55 @@
     };
 
     async function syncBranchesFromCloud(showMessage = true) {
+      branchesList = readCachedBranches();
+
       if (!navigator.onLine) {
+        saveCachedBranches(branchesList);
+        renderBranchesList();
         if (showMessage) {
           branchFeedback.textContent = `عرض ${branchesList.length} فرع محفوظ على الجهاز`;
         }
-        renderBranchesList();
         return;
       }
 
       try {
+        const mergedMap = new Map();
+        branchesList.forEach((b) => mergedMap.set(b.id, b));
+
+        // 1. قراءة مجموعة branches المباشرة
         const snap = await getDocs(collection(db, "branches"));
-        const remoteBranches = [];
+        const candidateIds = new Set(Array.from(mergedMap.keys()));
+
         snap.forEach((docSnap) => {
           const data = docSnap.data() || {};
-          remoteBranches.push({
+          candidateIds.add(docSnap.id);
+          mergedMap.set(docSnap.id, {
             id: docSnap.id,
-            name: data.name || docSnap.id
+            name: (data.name || data.branchName || KNOWN_BRANCH_DEFAULTS[docSnap.id] || docSnap.id).trim()
           });
         });
 
-        if (remoteBranches.length > 0) {
-          const mergedMap = new Map();
-          branchesList.forEach((b) => mergedMap.set(b.id, b));
-          remoteBranches.forEach((b) => mergedMap.set(b.id, b));
-          branchesList = Array.from(mergedMap.values());
-          saveCachedBranches(branchesList);
-        }
+        // 2. فحص المسار الفرعي لكل فرع: branches/{branchId}/state/current
+        await Promise.allSettled(
+          Array.from(candidateIds).map(async (bId) => {
+            const stateSnap = await getDoc(doc(db, "branches", bId, "state", "current"));
+            if (stateSnap.exists()) {
+              const stData = stateSnap.data() || {};
+              const prev = mergedMap.get(bId) || { id: bId, name: KNOWN_BRANCH_DEFAULTS[bId] || bId };
+              mergedMap.set(bId, {
+                id: bId,
+                name: (stData.branchName || stData.name || prev.name || KNOWN_BRANCH_DEFAULTS[bId] || bId).trim()
+              });
+            }
+          })
+        );
 
+        branchesList = Array.from(mergedMap.values());
+        saveCachedBranches(branchesList);
         renderBranchesList();
+
         if (showMessage) {
-          branchFeedback.textContent = `تمت مزامنة ${branchesList.length} فرع بنجاح`;
+          branchFeedback.textContent = `تمت مزامنة ${branchesList.length} فرع بنجاح من كل المسارات`;
         }
       } catch (err) {
         console.error("خطأ أثناء مزامنة الفروع:", err);
@@ -667,6 +734,15 @@
             {
               id: cleanId,
               name: cleanName,
+              updatedAt: serverTimestamp()
+            },
+            { merge: true }
+          );
+          await setDoc(
+            doc(db, "branches", cleanId, "state", "current"),
+            {
+              branchId: cleanId,
+              branchName: cleanName,
               updatedAt: serverTimestamp()
             },
             { merge: true }
