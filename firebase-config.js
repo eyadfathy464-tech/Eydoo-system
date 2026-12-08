@@ -8,6 +8,7 @@ import {
   setDoc,
   getDoc,
   updateDoc,
+  deleteDoc,
   collection,
   getDocs,
   serverTimestamp
@@ -39,6 +40,7 @@ export {
   setDoc,
   getDoc,
   updateDoc,
+  deleteDoc,
   collection,
   getDocs,
   serverTimestamp
