@@ -5667,19 +5667,21 @@
         .replace(/-+/g, "-")
         .replace(/^-|-$/g, "") || "default-branch";
 
-      const branchNamesMap = {
+            const branchNamesMap = {
         "branch-1": "الحصري",
         "branch-2": "زايد",
         "branch-3": "المتميز",
-        "branch-4": "الجيزة"
+        "branch-4": "الجيزة",
         "branch-5": "فرع المهندسين",
         "branch-6": "فرع 6",
-    "branch-7": "فرع 7",
+        "branch-7": "فرع 7",
         "branch-8": "فرع 8",
         "branch-9": "فرع 9",
         "branch-10": "فرع 10",
-        "branch-11": "فرع 11",
-              const savedName =
+        "branch-11": "فرع 11"
+      };
+
+      const savedName =
         (cleanId === (localStorage.getItem("POS_EYAD_ACTIVE_BRANCH_ID") || "").trim().toLowerCase()
           ? localStorage.getItem("POS_EYAD_ACTIVE_BRANCH_NAME")
           : "") ||
@@ -5687,7 +5689,8 @@
         "";
 
       const cleanName = String(savedName || branchNamesMap[cleanId] || cleanId).trim();
-
+      return { branchId: cleanId, branchName: cleanName };
+    }
 
     function updateBranchBadgeUI() {
       const { branchId, branchName } = resolveActiveBranchInfo();
@@ -5704,6 +5707,7 @@
     function getBranchStateDocRef(branchId) {
       return doc(db, "branches", branchId, "state", "current");
     }
+
 
     function sanitizeFirestoreValue(val) {
       if (val === undefined) return null;
