@@ -5672,11 +5672,22 @@
         "branch-2": "زايد",
         "branch-3": "المتميز",
         "branch-4": "الجيزة"
-      };
+        "branch-5": "فرع المهندسين",
+        "branch-6": "فرع 6",
+    "branch-7": "فرع 7",
+        "branch-8": "فرع 8",
+        "branch-9": "فرع 9",
+        "branch-10": "فرع 10",
+        "branch-11": "فرع 11",
+              const savedName =
+        (cleanId === (localStorage.getItem("POS_EYAD_ACTIVE_BRANCH_ID") || "").trim().toLowerCase()
+          ? localStorage.getItem("POS_EYAD_ACTIVE_BRANCH_NAME")
+          : "") ||
+        localStorage.getItem(`POS_EYAD_BRANCH::${cleanId}::pos_branch_name`) ||
+        "";
 
-      const cleanName = branchNamesMap[cleanId] || cleanId;
-      return { branchId: cleanId, branchName: cleanName };
-    }
+      const cleanName = String(savedName || branchNamesMap[cleanId] || cleanId).trim();
+
 
     function updateBranchBadgeUI() {
       const { branchId, branchName } = resolveActiveBranchInfo();
