@@ -12,7 +12,6 @@ const ACTIVE_BRANCH_NAME_KEY = "POS_EYAD_ACTIVE_BRANCH_NAME";
 const BRANCHES_CACHE_KEY = "POS_EYAD_BRANCHES_LIST_CACHE";
 const LEGACY_MIGRATED_FLAG_KEY = "POS_EYAD_LEGACY_MIGRATED_TO_BRANCH_1";
 
-// المفاتيح القديمة المحتملة في التخزين المحلي قبل نظام الفروع
 const POSSIBLE_LEGACY_KEYS = [
   "pos_users",
   "pos_tables",
@@ -39,7 +38,6 @@ const POSSIBLE_LEGACY_KEYS = [
   "pos_prep_batch_no"
 ];
 
-// خريطة أسماء واختصارات الفروع المعروفة لتحويلها تلقائياً إلى branchId المعتمد
 const BRANCH_NAME_ALIASES = {
   "branch-1": "branch-1",
   "1": "branch-1",
@@ -79,6 +77,14 @@ const BRANCH_DEFAULT_TITLES = {
   "branch-4": "فرع الجيزة"
 };
 
+function safeDecode(str) {
+  try {
+    return decodeURIComponent(str);
+  } catch {
+    return str;
+  }
+}
+
 function normalizeLookupText(val) {
   return String(val || "")
     .trim()
@@ -90,16 +96,20 @@ function normalizeLookupText(val) {
 }
 
 function sanitizeBranchId(rawId) {
-  const normalized = normalizeLookupText(rawId);
-  if (!normalized) return "";
-  return normalized
-    .replace(/[^a-z0-9\u0600-\u06ff_-]+/g, "-")
+  const decoded = safeDecode(String(rawId || "")).trim();
+  if (!decoded) return "";
+  const cleaned = decoded
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^\p{L}\p{N}_-]+/gu, "-")
     .replace(/-+/g, "-")
     .replace(/^-+|-+$/g, "");
+  return cleaned || decoded.trim();
 }
 
 function resolveBranchIdFromInput(rawInput) {
-  const normalized = normalizeLookupText(rawInput);
+  const decoded = safeDecode(String(rawInput || "")).trim();
+  const normalized = normalizeLookupText(decoded);
   if (!normalized) return "";
 
   if (BRANCH_NAME_ALIASES[normalized]) {
@@ -123,37 +133,35 @@ function resolveBranchIdFromInput(rawInput) {
     }
   } catch {}
 
-  return sanitizeBranchId(normalized);
+  return sanitizeBranchId(decoded);
 }
 
 function getRawBranchParamFromUrl() {
   try {
     const params = new URLSearchParams(window.location.search);
     const queryBranch = (params.get("branch") || params.get("b") || "").trim();
-    if (queryBranch) return decodeURIComponent(queryBranch);
+    if (queryBranch) return safeDecode(queryBranch).trim();
 
-    const rawPath = decodeURIComponent(window.location.pathname || "").trim();
+    const rawPath = safeDecode(window.location.pathname || "").trim();
     const segments = rawPath
       .split("/")
-      .map((s) => s.trim())
+      .map((s) => safeDecode(s).trim())
       .filter(Boolean);
 
     if (segments.length === 0) return "";
 
-    const lastSegment = segments[segments.length - 1];
     const ignoredSegments = new Set([
       "index.html",
       "404.html",
-      "pos",
-      "app",
-      "pos-eyad"
+      "eydoo-system"
     ]);
 
-    if (ignoredSegments.has(lastSegment.toLowerCase())) {
-      return "";
-    }
+    const filteredSegments = segments.filter(
+      (seg) => !ignoredSegments.has(seg.toLowerCase())
+    );
 
-    return lastSegment;
+    if (filteredSegments.length === 0) return "";
+    return filteredSegments[filteredSegments.length - 1];
   } catch {
     return "";
   }
@@ -176,7 +184,7 @@ function lookupBranchNameInCache(branchId) {
 
 function resolveDisplayBranchName(branchId, rawUrlParam = "") {
   const cleanId = sanitizeBranchId(branchId);
-  if (!cleanId) return "";
+  const trimmedParam = safeDecode(String(rawUrlParam || "")).trim();
 
   const cachedName = lookupBranchNameInCache(cleanId);
   if (cachedName) return cachedName;
@@ -185,7 +193,6 @@ function resolveDisplayBranchName(branchId, rawUrlParam = "") {
     return BRANCH_DEFAULT_TITLES[cleanId];
   }
 
-  const trimmedParam = String(rawUrlParam || "").trim();
   if (trimmedParam) {
     const normParam = normalizeLookupText(trimmedParam);
     if (normParam === "الجيزه") return "فرع الجيزة";
@@ -200,25 +207,29 @@ function resolveDisplayBranchName(branchId, rawUrlParam = "") {
 
 export function getActiveBranchContext() {
   const rawUrlParam = getRawBranchParamFromUrl();
-  const urlBranch = resolveBranchIdFromInput(rawUrlParam);
-  const storedId = sanitizeBranchId(localStorage.getItem(ACTIVE_BRANCH_ID_KEY) || "");
+  let urlBranch = resolveBranchIdFromInput(rawUrlParam);
+
+  if (rawUrlParam && !urlBranch) {
+    urlBranch = rawUrlParam;
+  }
+
+  let storedId = "";
+  let storedName = "";
+  try {
+    storedId = sanitizeBranchId(localStorage.getItem(ACTIVE_BRANCH_ID_KEY) || "");
+    storedName = (localStorage.getItem(ACTIVE_BRANCH_NAME_KEY) || "").trim();
+  } catch {}
 
   let branchId = urlBranch || storedId || "";
-  let branchName = "";
-
-  try {
-    branchName = (localStorage.getItem(ACTIVE_BRANCH_NAME_KEY) || "").trim();
-  } catch {}
+  let branchName = storedName || "";
 
   if (urlBranch) {
     const resolvedName = resolveDisplayBranchName(urlBranch, rawUrlParam);
     branchId = urlBranch;
-    branchName = resolvedName || urlBranch;
+    branchName = resolvedName || rawUrlParam || urlBranch;
     try {
       localStorage.setItem(ACTIVE_BRANCH_ID_KEY, branchId);
-      if (branchName) {
-        localStorage.setItem(ACTIVE_BRANCH_NAME_KEY, branchName);
-      }
+      localStorage.setItem(ACTIVE_BRANCH_NAME_KEY, branchName);
     } catch {}
   } else if (branchId) {
     if (
@@ -237,17 +248,17 @@ export function getActiveBranchContext() {
 }
 
 function getBranchSnapshotDocRef(branchId) {
-  const cleanId = sanitizeBranchId(branchId);
+  const cleanId = sanitizeBranchId(branchId) || String(branchId || "").trim();
   return doc(db, "branches", cleanId, "state", "pos_snapshot");
 }
 
 function getLocalBranchCacheKey(branchId) {
-  const cleanId = sanitizeBranchId(branchId);
+  const cleanId = sanitizeBranchId(branchId) || String(branchId || "").trim();
   return `POS_EYAD_BRANCH_SNAPSHOT_${cleanId}`;
 }
 
 export function cacheBranchSnapshotLocally(branchId, payload) {
-  const cleanId = sanitizeBranchId(branchId);
+  const cleanId = sanitizeBranchId(branchId) || String(branchId || "").trim();
   if (!cleanId || !payload) return;
   try {
     localStorage.setItem(
@@ -264,7 +275,7 @@ export function cacheBranchSnapshotLocally(branchId, payload) {
 }
 
 export function readLocalBranchSnapshot(branchId) {
-  const cleanId = sanitizeBranchId(branchId);
+  const cleanId = sanitizeBranchId(branchId) || String(branchId || "").trim();
   if (!cleanId) return null;
   try {
     const raw = localStorage.getItem(getLocalBranchCacheKey(cleanId));
@@ -354,7 +365,7 @@ const pushTimersByBranch = new Map();
 const pendingPayloadsByBranch = new Map();
 
 function cancelPendingBranchPush(branchId) {
-  const cleanId = sanitizeBranchId(branchId);
+  const cleanId = sanitizeBranchId(branchId) || String(branchId || "").trim();
   if (!cleanId) return;
   const existingTimer = pushTimersByBranch.get(cleanId);
   if (existingTimer) {
@@ -365,7 +376,7 @@ function cancelPendingBranchPush(branchId) {
 }
 
 export async function resetBranchStateInCloudAndLocal(branchId, freshPayload) {
-  const cleanId = sanitizeBranchId(branchId);
+  const cleanId = sanitizeBranchId(branchId) || String(branchId || "").trim();
   if (!cleanId || !freshPayload) return false;
 
   cancelPendingBranchPush(cleanId);
@@ -392,7 +403,7 @@ export async function resetBranchStateInCloudAndLocal(branchId, freshPayload) {
 }
 
 export function scheduleBranchCloudPush(branchId, payload, delayMs = 1500) {
-  const cleanId = sanitizeBranchId(branchId || getActiveBranchContext().branchId);
+  const cleanId = sanitizeBranchId(branchId || getActiveBranchContext().branchId) || String(branchId || "").trim();
   if (!cleanId || !payload) return;
 
   cacheBranchSnapshotLocally(cleanId, payload);
@@ -412,7 +423,7 @@ export function scheduleBranchCloudPush(branchId, payload, delayMs = 1500) {
 }
 
 export async function flushBranchCloudPush(branchId) {
-  const cleanId = sanitizeBranchId(branchId || getActiveBranchContext().branchId);
+  const cleanId = sanitizeBranchId(branchId || getActiveBranchContext().branchId) || String(branchId || "").trim();
   if (!cleanId) return false;
 
   const existingTimer = pushTimersByBranch.get(cleanId);
@@ -446,7 +457,7 @@ export async function flushBranchCloudPush(branchId) {
 }
 
 export async function pullBranchSnapshotFromCloud(branchId) {
-  const cleanId = sanitizeBranchId(branchId || getActiveBranchContext().branchId);
+  const cleanId = sanitizeBranchId(branchId || getActiveBranchContext().branchId) || String(branchId || "").trim();
   if (!cleanId) return null;
 
   let localSnap = readLocalBranchSnapshot(cleanId);
