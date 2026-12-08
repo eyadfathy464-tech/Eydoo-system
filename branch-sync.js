@@ -129,7 +129,31 @@ function resolveBranchIdFromInput(rawInput) {
 function getRawBranchParamFromUrl() {
   try {
     const params = new URLSearchParams(window.location.search);
-    return (params.get("branch") || params.get("b") || "").trim();
+    const queryBranch = (params.get("branch") || params.get("b") || "").trim();
+    if (queryBranch) return decodeURIComponent(queryBranch);
+
+    const rawPath = decodeURIComponent(window.location.pathname || "").trim();
+    const segments = rawPath
+      .split("/")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    if (segments.length === 0) return "";
+
+    const lastSegment = segments[segments.length - 1];
+    const ignoredSegments = new Set([
+      "index.html",
+      "404.html",
+      "pos",
+      "app",
+      "pos-eyad"
+    ]);
+
+    if (ignoredSegments.has(lastSegment.toLowerCase())) {
+      return "";
+    }
+
+    return lastSegment;
   } catch {
     return "";
   }
@@ -197,7 +221,11 @@ export function getActiveBranchContext() {
       }
     } catch {}
   } else if (branchId) {
-    if (!branchName || normalizeLookupText(branchName) === "غير مخصص" || normalizeLookupText(branchName) === "غير محدد") {
+    if (
+      !branchName ||
+      normalizeLookupText(branchName) === "غير مخصص" ||
+      normalizeLookupText(branchName) === "غير محدد"
+    ) {
       branchName = resolveDisplayBranchName(branchId, rawUrlParam) || branchId;
       try {
         localStorage.setItem(ACTIVE_BRANCH_NAME_KEY, branchName);
