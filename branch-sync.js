@@ -27,6 +27,39 @@ const POSSIBLE_LEGACY_KEYS = [
   "customers"
 ];
 
+// خريطة أسماء واختصارات الفروع المعروفة لتحويلها تلقائياً إلى branchId المعتمد
+const BRANCH_NAME_ALIASES = {
+  "branch-1": "branch-1",
+  "1": "branch-1",
+  "الحصري": "branch-1",
+  "فرع الحصري": "branch-1",
+  "el-hosary": "branch-1",
+  "hosary": "branch-1",
+  "al-hosary": "branch-1",
+
+  "branch-2": "branch-2",
+  "2": "branch-2",
+  "زايد": "branch-2",
+  "فرع زايد": "branch-2",
+  "zayed": "branch-2",
+  "sheikh-zayed": "branch-2",
+
+  "branch-3": "branch-3",
+  "3": "branch-3",
+  "المتميز": "branch-3",
+  "فرع المتميز": "branch-3",
+  "motamayez": "branch-3",
+  "al-motamayez": "branch-3",
+
+  "branch-4": "branch-4",
+  "4": "branch-4",
+  "الجيزة": "branch-4",
+  "الجيزه": "branch-4",
+  "فرع الجيزة": "branch-4",
+  "فرع الجيزه": "branch-4",
+  "giza": "branch-4"
+};
+
 function sanitizeBranchId(rawId) {
   return String(rawId || "")
     .trim()
@@ -35,24 +68,66 @@ function sanitizeBranchId(rawId) {
     .replace(/^-+|-+$/g, "");
 }
 
+function normalizeLookupText(val) {
+  return String(val || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/\s+/g, " ");
+}
+
+function resolveBranchIdFromInput(rawInput) {
+  const normalized = normalizeLookupText(rawInput);
+  if (!normalized) return "";
+
+  // 1. بحث مباشر في الخريطة الثابتة
+  if (BRANCH_NAME_ALIASES[normalized]) {
+    return BRANCH_NAME_ALIASES[normalized];
+  }
+
+  // 2. بحث في قائمة الفروع المحفوظة في الكاش (بالاسم أو بالكود)
+  try {
+    const rawCache = localStorage.getItem(BRANCHES_CACHE_KEY);
+    if (rawCache) {
+      const branchesList = JSON.parse(rawCache);
+      if (Array.isArray(branchesList)) {
+        const matched = branchesList.find((b) => {
+          const idMatch = normalizeLookupText(b?.id) === normalized;
+          const nameMatch = normalizeLookupText(b?.name) === normalized;
+          return idMatch || nameMatch;
+        });
+        if (matched?.id) {
+          return sanitizeBranchId(matched.id);
+        }
+      }
+    }
+  } catch {}
+
+  // 3. لو كود فرع جديد أو اسم جديد نظفه وحوّله لـ id صالح
+  return sanitizeBranchId(normalized);
+}
+
 function getBranchIdFromUrl() {
   try {
     const params = new URLSearchParams(window.location.search);
-    const b = params.get("branch");
-    return sanitizeBranchId(b);
+    const b = params.get("branch") || params.get("b");
+    return resolveBranchIdFromInput(b);
   } catch {
     return "";
   }
 }
 
 function lookupBranchNameInCache(branchId) {
-  if (!branchId) return "";
+  const cleanId = sanitizeBranchId(branchId);
+  if (!cleanId) return "";
   try {
     const raw = localStorage.getItem(BRANCHES_CACHE_KEY);
     if (!raw) return "";
     const list = JSON.parse(raw);
     if (!Array.isArray(list)) return "";
-    const found = list.find((item) => sanitizeBranchId(item?.id) === branchId);
+    const found = list.find((item) => sanitizeBranchId(item?.id) === cleanId);
     return found?.name ? String(found.name).trim() : "";
   } catch {
     return "";
@@ -88,6 +163,7 @@ export function getActiveBranchContext() {
 
 function getBranchSnapshotDocRef(branchId) {
   const cleanId = sanitizeBranchId(branchId);
+  // مسار معزول لكل فرع داخل branches/{branchId}
   return doc(db, "branches", cleanId, "state", "pos_snapshot");
 }
 
@@ -202,9 +278,11 @@ export async function migrateLegacyDataToMainBranch(targetBranchId) {
   return legacyPayload;
 }
 
+// خرائط مستقلة لكل فرع لمنع تداخل الرفع عند التنقل السريع بين الفروع
 const pushTimersByBranch = new Map();
 const pendingPayloadsByBranch = new Map();
 
+// رفع موفر يجمع التغييرات القريبة لكل فرع في طلب واحد
 export function scheduleBranchCloudPush(branchId, payload, delayMs = 1500) {
   const cleanId = sanitizeBranchId(branchId || getActiveBranchContext().branchId);
   if (!cleanId || !payload) return;
@@ -259,6 +337,7 @@ export async function flushBranchCloudPush(branchId) {
   }
 }
 
+// جلب لمرة واحدة عند فتح الفرع أو عند المزامنة اليدوية
 export async function pullBranchSnapshotFromCloud(branchId) {
   const cleanId = sanitizeBranchId(branchId || getActiveBranchContext().branchId);
   if (!cleanId) return null;
@@ -290,8 +369,10 @@ export async function pullBranchSnapshotFromCloud(branchId) {
   }
 }
 
+// إتاحة الدوال لـ index.html بوضوح
 window.EydooBranchSync = {
   sanitizeBranchId,
+  resolveBranchIdFromInput,
   getActiveBranchContext,
   cacheBranchSnapshotLocally,
   readLocalBranchSnapshot,
