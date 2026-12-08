@@ -1600,7 +1600,8 @@
     };
 
     window.applyEydooBackupPayload = function(data) {
-      const source = data && typeof data === "object" ? data : window.buildFreshBranchState();
+      const source = data && typeof data === "object" ? data : null;
+      if (!source) return;
 
       users = mergeDefaultUsersIfMissing(Array.isArray(source.pos_users) ? source.pos_users : DEFAULT_USERS);
       tables = normalizeTablesToTawla20(Array.isArray(source.pos_tables) ? source.pos_tables : null);
@@ -5604,9 +5605,6 @@
       updateBranchBadge();
 
       if (!activeBranchId) {
-        if (typeof window.applyEydooBackupPayload === "function" && typeof window.buildFreshBranchState === "function") {
-          window.applyEydooBackupPayload(window.buildFreshBranchState());
-        }
         if (typeof window.bootPOSWorkspaceUI === "function") {
           window.bootPOSWorkspaceUI();
         }
@@ -5620,8 +5618,6 @@
 
       if (localData) {
         applyBranchPayloadToApp(localData);
-      } else if (typeof window.buildFreshBranchState === "function") {
-        applyBranchPayloadToApp(window.buildFreshBranchState());
       }
 
       if (typeof window.bootPOSWorkspaceUI === "function") {
