@@ -188,22 +188,25 @@ export function getActiveBranchContext() {
   const rawUrlParam = getRawBranchParamFromUrl();
   const urlBranch = resolveBranchIdFromInput(rawUrlParam);
   const storedId = sanitizeBranchId(localStorage.getItem(ACTIVE_BRANCH_ID_KEY) || "");
-  const branchId = urlBranch || storedId || "";
 
+  let branchId = urlBranch || storedId || "";
   let branchName = "";
+
   try {
     branchName = (localStorage.getItem(ACTIVE_BRANCH_NAME_KEY) || "").trim();
   } catch {}
 
-  if (urlBranch && urlBranch !== storedId) {
-    branchName = resolveDisplayBranchName(urlBranch, rawUrlParam);
+  if (urlBranch) {
+    const resolvedName = resolveDisplayBranchName(urlBranch, rawUrlParam);
+    branchId = urlBranch;
+    branchName = resolvedName || urlBranch;
     try {
-      localStorage.setItem(ACTIVE_BRANCH_ID_KEY, urlBranch);
+      localStorage.setItem(ACTIVE_BRANCH_ID_KEY, branchId);
       if (branchName) {
         localStorage.setItem(ACTIVE_BRANCH_NAME_KEY, branchName);
       }
     } catch {}
-  } else if (!branchName && branchId) {
+  } else if (branchId && !branchName) {
     branchName = resolveDisplayBranchName(branchId, rawUrlParam);
     try {
       if (branchName) {
@@ -347,7 +350,6 @@ export async function resetBranchStateInCloudAndLocal(branchId, freshPayload) {
   const cleanId = sanitizeBranchId(branchId);
   if (!cleanId || !freshPayload) return false;
 
-  // إلغاء أي رفع قديم معلّق لهذا الفرع فقط حتى لا يطغى على التصفير
   cancelPendingBranchPush(cleanId);
   cacheBranchSnapshotLocally(cleanId, freshPayload);
 
@@ -394,84 +396,6 @@ export function scheduleBranchCloudPush(branchId, payload, delayMs = 1500) {
 export async function flushBranchCloudPush(branchId) {
   const cleanId = sanitizeBranchId(branchId || getActiveBranchContext().branchId);
   if (!cleanId) return false;
-
-  const existingTimer = pushTimersByBranch.get(cleanId);
-  if (existingTimer) {
-    clearTimeout(existingTimer);
-    pushTimersByBranch.delete(cleanId);
-  }
-
-  const payloadToSend = pendingPayloadsByBranch.get(cleanId);
-  pendingPayloadsByBranch.delete(cleanId);
-
-  if (!payloadToSend || !navigator.onLine) {
-    return false;
-  }
-
-  try {
-    await setDoc(
-      getBranchSnapshotDocRef(cleanId),
-      {
-        branchId: cleanId,
-        payload: payloadToSend,
-        syncedAt: serverTimestamp()
-      },
-      { merge: true }
-    );
-    return true;
-  } catch (err) {
-    console.error("خطأ أثناء رفع بيانات الفرع إلى Firestore:", err);
-    return false;
-  }
-}
-
-export async function pullBranchSnapshotFromCloud(branchId) {
-  const cleanId = sanitizeBranchId(branchId || getActiveBranchContext().branchId);
-  if (!cleanId) return null;
-
-  let localSnap = readLocalBranchSnapshot(cleanId);
-
-  if (!localSnap && cleanId === "branch-1") {
-    localSnap = await migrateLegacyDataToMainBranch("branch-1");
-  }
-
-  if (!navigator.onLine) {
-    return localSnap;
-  }
-
-  try {
-    const snap = await getDoc(getBranchSnapshotDocRef(cleanId));
-    if (snap.exists()) {
-      const data = snap.data();
-      let cloudPayload = data?.payload || null;
-      if (cloudPayload && typeof cloudPayload === "object" && cloudPayload.source === "legacy_branch_1_migration" && cloudPayload.legacyData) {
-        cloudPayload = cloudPayload.legacyData;
-      }
-      if (cloudPayload && typeof cloudPayload === "object") {
-        cacheBranchSnapshotLocally(cleanId, cloudPayload);
-        return cloudPayload;
-      }
-    }
-    return localSnap;
-  } catch (err) {
-    console.error("خطأ أثناء جلب بيانات الفرع من Firestore:", err);
-    return localSnap;
-  }
-}
-
-window.EydooBranchSync = {
-  sanitizeBranchId,
-  resolveBranchIdFromInput,
-  getActiveBranchContext,
-  cacheBranchSnapshotLocally,
-  readLocalBranchSnapshot,
-  migrateLegacyDataToMainBranch,
-  resetBranchStateInCloudAndLocal,
-  scheduleBranchCloudPush,
-  flushBranchCloudPush,
-  pullBranchSnapshotFromCloud
-};
-anId) return false;
 
   const existingTimer = pushTimersByBranch.get(cleanId);
   if (existingTimer) {
