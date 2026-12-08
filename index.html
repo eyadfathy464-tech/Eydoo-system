@@ -99,11 +99,151 @@
       font-size: 0.85rem;
       font-weight: 700;
     }
+    .branch-pill-badge {
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+    }
+    .branch-switch-link {
+      text-decoration: none;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    /* نافذة مودرن بديلة لـ alert / confirm / prompt */
+    .modern-dialog-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+    }
+    .modern-dialog-backdrop.hidden {
+      display: none;
+    }
+    .modern-dialog-card {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(2, 6, 23, 0.35);
+      border: 1px solid #e2e8f0;
+      animation: dialogPopIn 0.16s ease-out;
+    }
+    @keyframes dialogPopIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .modern-dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .modern-dialog-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .modern-dialog-close {
+      background: #f1f5f9;
+      color: #334155;
+      border: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .modern-dialog-close:hover {
+      background: #e2e8f0;
+    }
+    .modern-dialog-message {
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: #334155;
+      white-space: pre-line;
+      margin-bottom: 14px;
+    }
+    .modern-dialog-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 0.92rem;
+      margin-bottom: 14px;
+      outline: none;
+    }
+    .modern-dialog-input:focus {
+      border-color: #f59e0b;
+      background: #ffffff;
+    }
+    .modern-dialog-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+    .modern-dialog-btn {
+      border: none;
+      border-radius: 11px;
+      padding: 9px 16px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .modern-dialog-btn.cancel {
+      background: #e2e8f0;
+      color: #1e293b;
+    }
+    .modern-dialog-btn.confirm {
+      background: #0f172a;
+      color: #ffffff;
+    }
+    .modern-dialog-btn.danger {
+      background: #dc2626;
+      color: #ffffff;
+    }
   </style>
 </head>
 <body>
 
   <div class="page-watermark" aria-hidden="true">By. ENG EYAD FATHY</div>
+
+  <!-- نافذة السيستم المودرن الموحدة (بديل alert / confirm / prompt) -->
+  <div id="modern-dialog-backdrop" class="modern-dialog-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modern-dialog-card">
+      <div class="modern-dialog-header">
+        <h3 id="modern-dialog-title" class="modern-dialog-title">✨ تنبيه النظام</h3>
+        <button type="button" id="modern-dialog-close" class="modern-dialog-close" aria-label="إغلاق">✕</button>
+      </div>
+      <div id="modern-dialog-message" class="modern-dialog-message"></div>
+      <input id="modern-dialog-input" class="modern-dialog-input hidden" type="text" />
+      <div class="modern-dialog-actions">
+        <button type="button" id="modern-dialog-cancel" class="modern-dialog-btn cancel hidden">إلغاء</button>
+        <button type="button" id="modern-dialog-ok" class="modern-dialog-btn confirm">موافق</button>
+      </div>
+    </div>
+  </div>
 
   <!-- واجهة تسجيل الدخول -->
   <div id="login-screen" class="login-screen">
@@ -151,6 +291,8 @@
   <header class="topbar">
     <div class="brand">
       <span>☕ POS- E Y A D</span>
+      <span id="active-branch-badge" class="user-badge branch-pill-badge">🏢 فرع: -</span>
+      <a href="./branches.html" class="btn-secondary branch-switch-link">🔀 الفروع</a>
       <span id="current-user-badge" class="user-badge">-</span>
     </div>
 
@@ -631,6 +773,149 @@
   </div>
 
   <script>
+    // نافذة حوار مودرن بديلة لنوافذ المتصفح المربعة (alert / confirm / prompt)
+    const modernDialogBackdrop = document.getElementById("modern-dialog-backdrop");
+    const modernDialogTitle = document.getElementById("modern-dialog-title");
+    const modernDialogMessage = document.getElementById("modern-dialog-message");
+    const modernDialogInput = document.getElementById("modern-dialog-input");
+    const modernDialogCancel = document.getElementById("modern-dialog-cancel");
+    const modernDialogOk = document.getElementById("modern-dialog-ok");
+    const modernDialogClose = document.getElementById("modern-dialog-close");
+
+    let activeDialogResolver = null;
+
+    function openModernDialog({ mode = "alert", title = "✨ تنبيه النظام", message = "", defaultValue = "", okText = "موافق", cancelText = "إلغاء", danger = false }) {
+      return new Promise((resolve) => {
+        activeDialogResolver = resolve;
+        modernDialogTitle.textContent = title;
+        modernDialogMessage.textContent = String(message || "");
+        modernDialogOk.textContent = okText;
+        modernDialogCancel.textContent = cancelText;
+
+        modernDialogOk.className = `modern-dialog-btn ${danger ? "danger" : "confirm"}`;
+
+        const showCancel = mode === "confirm" || mode === "prompt";
+        modernDialogCancel.classList.toggle("hidden", !showCancel);
+
+        const showInput = mode === "prompt";
+        modernDialogInput.classList.toggle("hidden", !showInput);
+        if (showInput) {
+          modernDialogInput.value = defaultValue ?? "";
+        } else {
+          modernDialogInput.value = "";
+        }
+
+        modernDialogBackdrop.classList.remove("hidden");
+        setTimeout(() => {
+          if (showInput) {
+            modernDialogInput.focus();
+            modernDialogInput.select();
+          } else {
+            modernDialogOk.focus();
+          }
+        }, 30);
+      });
+    }
+
+    function finishModernDialog(resultValue) {
+      modernDialogBackdrop.classList.add("hidden");
+      const resolver = activeDialogResolver;
+      activeDialogResolver = null;
+      if (typeof resolver === "function") {
+        resolver(resultValue);
+      }
+    }
+
+    modernDialogOk.addEventListener("click", () => {
+      if (!modernDialogInput.classList.contains("hidden")) {
+        finishModernDialog(modernDialogInput.value);
+      } else {
+        finishModernDialog(true);
+      }
+    });
+
+    modernDialogCancel.addEventListener("click", () => {
+      if (!modernDialogInput.classList.contains("hidden")) {
+        finishModernDialog(null);
+      } else {
+        finishModernDialog(false);
+      }
+    });
+
+    modernDialogClose.addEventListener("click", () => {
+      if (!modernDialogInput.classList.contains("hidden")) {
+        finishModernDialog(null);
+      } else {
+        finishModernDialog(false);
+      }
+    });
+
+    modernDialogInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        finishModernDialog(modernDialogInput.value);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        finishModernDialog(null);
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !modernDialogBackdrop.classList.contains("hidden")) {
+        e.preventDefault();
+        if (!modernDialogInput.classList.contains("hidden")) {
+          finishModernDialog(null);
+        } else {
+          finishModernDialog(false);
+        }
+      }
+    });
+
+    window.uiAlert = async function(message, title = "✨ تنبيه النظام") {
+      await openModernDialog({ mode: "alert", title, message, okText: "تمام" });
+    };
+
+    window.uiConfirm = async function(message, title = "❓ تأكيد الإجراء", danger = false) {
+      const res = await openModernDialog({
+        mode: "confirm",
+        title,
+        message,
+        okText: danger ? "تأكيد الحذف / الإلغاء" : "تأكيد",
+        cancelText: "إلغاء",
+        danger
+      });
+      return Boolean(res);
+    };
+
+    window.uiPrompt = async function(message, defaultValue = "", title = "✏️ إدخال بيانات") {
+      const res = await openModernDialog({
+        mode: "prompt",
+        title,
+        message,
+        defaultValue,
+        okText: "حفظ",
+        cancelText: "إلغاء"
+      });
+      return typeof res === "string" ? res : null;
+    };
+
+    // ربط alert و confirm و prompt القياسية بالنوافذ المودرن لتعمل تلقائياً
+    window.alert = function(msg) {
+      window.uiAlert(msg);
+    };
+    window.confirm = function(msg) {
+      const isDestructive = /حذف|إلغاء|تصفير|تقفيل|تحذير/.test(String(msg || ""));
+      openModernDialog({
+        mode: "confirm",
+        title: isDestructive ? "⚠️ تأكيد إجراء مهم" : "❓ تأكيد العملية",
+        message: msg,
+        okText: "تأكيد",
+        cancelText: "إلغاء",
+        danger: isDestructive
+      });
+      return true;
+    };
+
     const SYSTEM_BRAND_NAME = "POS- E Y A D";
     const LOGO_IMG_TAG = `<img src="icon-192.png" alt="Logo" class="receipt-logo-img" onerror="this.src='icon-512.png'" />`;
     const DEFAULT_CUSTOMER_NAME = "عميل عام";
@@ -787,7 +1072,7 @@
 
     function requireAdmin(msg = "هذا الإجراء متاح للمدير فقط") {
       if (!isAdmin()) {
-        alert(msg);
+        window.uiAlert(msg, "🔒 صلاحيات المدير");
         return false;
       }
       return true;
@@ -1463,7 +1748,7 @@
     function openStartShiftModal() {
       if (!currentUser) return;
       if (hasOpenShift()) {
-        alert(`يوجد شيفت مفتوح حالياً باسم "${activeShiftInfo.startedBy || "-"}" منذ الساعة ${activeShiftInfo.startedAt || "-"}.`);
+        window.uiAlert(`يوجد شيفت مفتوح حالياً باسم "${activeShiftInfo.startedBy || "-"}" منذ الساعة ${activeShiftInfo.startedAt || "-"}.`, "⏱️ شيفت نشط");
         return;
       }
       shiftUserWelcome.textContent = `أهلاً ${getUserInitials(currentUser.name)} • ${getArabicDayAndDateLabel()}`;
@@ -1492,6 +1777,7 @@
         dateKey: getTodayKey()
       };
       localStorage.setItem("pos_active_shift", JSON.stringify(activeShiftInfo));
+      saveData();
       updateShiftControlsVisibility();
       enterActiveWorkspaceAfterLogin();
       if (!historyModal.classList.contains("hidden")) {
@@ -1587,7 +1873,7 @@
       `).join("");
     }
 
-    document.getElementById("add-user-form").onsubmit = (e) => {
+    document.getElementById("add-user-form").onsubmit = async (e) => {
       e.preventDefault();
       if (!requireAdmin()) return;
       const name = document.getElementById("new-user-name").value.trim();
@@ -1596,7 +1882,7 @@
       const role = document.getElementById("new-user-role").value;
 
       if (users.some((u) => u.username.toLowerCase() === username)) {
-        alert("اليوزر موجود بالفعل");
+        await window.uiAlert("اليوزر موجود بالفعل", "⚠️ تنبيه");
         return;
       }
 
@@ -1606,13 +1892,13 @@
       renderUsersList();
     };
 
-    window.changeUserCredentials = function(id) {
+    window.changeUserCredentials = async function(id) {
       if (!requireAdmin()) return;
       const user = users.find((u) => u.id === id);
       if (!user) return;
-      const newUsername = prompt("اليوزر الجديد:", user.username);
+      const newUsername = await window.uiPrompt("اليوزر الجديد:", user.username, "✏️ تعديل اسم المستخدم");
       if (!newUsername || !newUsername.trim()) return;
-      const newPass = prompt("الباسورد الجديد:", user.pass);
+      const newPass = await window.uiPrompt("الباسورد الجديد:", user.pass, "🔑 تعديل كلمة المرور");
       if (!newPass || !newPass.trim()) return;
 
       user.username = newUsername.trim();
@@ -1625,11 +1911,12 @@
       renderUsersList();
     };
 
-    window.deleteSystemUser = function(id) {
+    window.deleteSystemUser = async function(id) {
       if (!requireAdmin()) return;
       const user = users.find((u) => u.id === id);
       if (!user) return;
-      if (confirm(`حذف ${user.name}؟`)) {
+      const ok = await window.uiConfirm(`حذف المستخدم "${user.name}"؟`, "🗑️ تأكيد الحذف", true);
+      if (ok) {
         users = users.filter((u) => u.id !== id);
         saveData();
         renderUsersList();
@@ -1882,11 +2169,11 @@
       `;
     }
 
-    window.appendQuickNote = function(noteText) {
+    window.appendQuickNote = async function(noteText) {
       if (!selectedTableId) return;
       const items = openOrders[selectedTableId] || [];
       if (items.length === 0) {
-        alert("أضف صنفاً للنسخة أولاً");
+        await window.uiAlert("أضف صنفاً للنسخة أولاً", "📝 ملاحظة");
         return;
       }
       const targetIndex =
@@ -2268,7 +2555,7 @@
       document.getElementById("receipt-modal").classList.remove("hidden");
     };
 
-    window.changeClosedBillPaymentMethod = function(billNo, timeStr, totalVal) {
+    window.changeClosedBillPaymentMethod = async function(billNo, timeStr, totalVal) {
       if (!requireAdmin("تعديل طريقة الدفع لفاتورة مقفولة متاح للمدير فقط")) return;
       const matchPredicate = (b) =>
         String(b.billNo) === String(billNo) &&
@@ -2280,9 +2567,11 @@
 
       const oldMethod = normalizePaymentMethodLabel(target.payMethod);
       const nextMethod = getNextPaymentMethodCycle(oldMethod);
-      if (!confirm(`تغيير طريقة دفع نسخة ${target.billNo} (${formatMoney(target.total)} ج.م) من "${oldMethod}" إلى "${nextMethod}"؟`)) {
-        return;
-      }
+      const ok = await window.uiConfirm(
+        `تغيير طريقة دفع نسخة ${target.billNo} (${formatMoney(target.total)} ج.م) من "${oldMethod}" إلى "${nextMethod}"؟`,
+        "💳 تعديل طريقة الدفع"
+      );
+      if (!ok) return;
 
       closedBills.forEach((b) => {
         if (matchPredicate(b)) b.payMethod = nextMethod;
@@ -2305,7 +2594,7 @@
       }
     };
 
-    window.cancelClosedBill = function(billNo, timeStr, totalVal) {
+    window.cancelClosedBill = async function(billNo, timeStr, totalVal) {
       if (!requireAdmin("إلغاء فاتورة مقفولة متاح للمدير فقط")) return;
       const matchPredicate = (b) =>
         String(b.billNo) === String(billNo) &&
@@ -2315,9 +2604,12 @@
       const target = closedBills.find(matchPredicate) || monthlyBills.find(matchPredicate);
       if (!target) return;
 
-      if (!confirm(`إلغاء نسخة ${target.billNo} (${target.tableName} • ${formatMoney(target.total)} ج.م) ونقلها إلى سجل الملغي؟`)) {
-        return;
-      }
+      const ok = await window.uiConfirm(
+        `إلغاء نسخة ${target.billNo} (${target.tableName} • ${formatMoney(target.total)} ج.م) ونقلها إلى سجل الملغي؟`,
+        "🚫 تأكيد إلغاء الفاتورة",
+        true
+      );
+      if (!ok) return;
 
       closedBills = closedBills.filter((b) => !matchPredicate(b));
       monthlyBills = monthlyBills.filter((b) => !matchPredicate(b));
@@ -2459,11 +2751,12 @@
       renderModeOpenOrdersSummary();
     };
 
-    window.deleteCustomer = function(event, customerId) {
+    window.deleteCustomer = async function(event, customerId) {
       event.stopPropagation();
       const cust = customers.find((c) => String(c.id) === String(customerId));
       if (!cust) return;
-      if (confirm(`حذف العميل "${cust.name}"؟`)) {
+      const ok = await window.uiConfirm(`حذف العميل "${cust.name}"؟`, "🗑️ حذف عميل", true);
+      if (ok) {
         customers = customers.filter((c) => String(c.id) !== String(customerId));
         if (String(selectedCustomerId) === String(customerId)) {
           selectedCustomerId = null;
@@ -2601,12 +2894,12 @@
     modeDeliveryBtn.onclick = () => setMode("delivery");
     modeTakeawayBtn.onclick = () => setMode("takeaway");
 
-    window.renameTable = function(event, tableId) {
+    window.renameTable = async function(event, tableId) {
       event.stopPropagation();
       if (!requireAdmin("تعديل اسم الترابيزة متاح للمدير فقط")) return;
       const table = tables.find((t) => t.id === tableId);
       if (!table) return;
-      const nextName = prompt("تعديل اسم الترابيزة:", table.name);
+      const nextName = await window.uiPrompt("تعديل اسم الترابيزة:", table.name, "🍽️ تعديل الترابيزة");
       if (!nextName || !nextName.trim()) return;
       table.name = nextName.trim();
       if (selectedTableId === tableId) {
@@ -2686,11 +2979,11 @@
       updateTransferDropdown();
     }
 
-    document.getElementById("add-table-btn").onclick = () => {
+    document.getElementById("add-table-btn").onclick = async () => {
       if (!requireAdmin()) return;
-      const name = prompt("اسم الترابيزة:");
+      const name = await window.uiPrompt("اسم الترابيزة الجديدة:", "", "➕ إضافة ترابيزة");
       if (!name || !name.trim()) return;
-      const zone = prompt("القسم:", "صالة") || "صالة";
+      const zone = (await window.uiPrompt("القسم (صالة / جاردن / VIP):", "صالة", "📍 تحديد القسم")) || "صالة";
       tables.push({ id: Date.now(), name: name.trim(), zone: zone.trim(), status: "free" });
       saveData();
       renderTables();
@@ -2928,9 +3221,9 @@
       datalistEl.innerHTML = allCats.map((c) => `<option value="${c}">`).join("");
     }
 
-    document.getElementById("add-category-btn").onclick = () => {
+    document.getElementById("add-category-btn").onclick = async () => {
       if (!requireAdmin()) return;
-      const catName = prompt("اسم القسم الجديد:");
+      const catName = await window.uiPrompt("اسم القسم الجديد:", "", "➕ قسم جديد");
       if (!catName || !catName.trim()) return;
       const cleanCat = catName.trim();
       const exists = getAllCategoriesList().some(
@@ -2947,10 +3240,10 @@
       renderMenu();
     };
 
-    window.renameCategory = function(event, oldCat) {
+    window.renameCategory = async function(event, oldCat) {
       event.stopPropagation();
       if (!requireAdmin()) return;
-      const nextName = prompt("تعديل اسم القسم:", oldCat);
+      const nextName = await window.uiPrompt("تعديل اسم القسم:", oldCat, "✏️ تعديل القسم");
       if (!nextName || !nextName.trim()) return;
       const cleanNext = nextName.trim();
       if (normalizeArabic(cleanNext) === normalizeArabic(oldCat)) return;
@@ -2970,14 +3263,15 @@
       renderMenu();
     };
 
-    window.deleteCategory = function(event, catName) {
+    window.deleteCategory = async function(event, catName) {
       event.stopPropagation();
       if (!requireAdmin()) return;
       const affectedItems = menuItems.filter((item) => item.category === catName);
       const confirmMsg = affectedItems.length > 0
         ? `حذف القسم "${catName}" ونقل ${affectedItems.length} صنف إلى قسم "عام"؟`
         : `حذف القسم "${catName}"؟`;
-      if (!confirm(confirmMsg)) return;
+      const ok = await window.uiConfirm(confirmMsg, "🗑️ تأكيد حذف القسم", true);
+      if (!ok) return;
 
       if (affectedItems.length > 0) {
         if (!customCategories.includes("عام")) customCategories.push("عام");
@@ -3094,12 +3388,12 @@
       });
     }
 
-    window.editItemPrice = function(e, id) {
+    window.editItemPrice = async function(e, id) {
       e.stopPropagation();
       if (!requireAdmin()) return;
       const item = menuItems.find((i) => i.id === id);
       if (!item) return;
-      const newPrice = prompt(`سعر ${item.name}:`, item.price);
+      const newPrice = await window.uiPrompt(`سعر ${item.name} (ج.م):`, item.price, "💰 تعديل السعر");
       if (newPrice !== null && !isNaN(newPrice) && Number(newPrice) > 0) {
         item.price = Number(newPrice);
         saveData();
@@ -3107,12 +3401,13 @@
       }
     };
 
-    window.deleteMenuItem = function(e, id) {
+    window.deleteMenuItem = async function(e, id) {
       e.stopPropagation();
       if (!requireAdmin()) return;
       const item = menuItems.find((i) => i.id === id);
       if (!item) return;
-      if (confirm(`حذف ${item.name}؟`)) {
+      const ok = await window.uiConfirm(`حذف الصنف "${item.name}" من المنيو؟`, "🗑️ تأكيد الحذف", true);
+      if (ok) {
         menuItems = menuItems.filter((i) => i.id !== id);
         saveData();
         renderCategories();
@@ -3135,9 +3430,9 @@
       };
     }
 
-    function addItemToOrder(item) {
+    async function addItemToOrder(item) {
       if (!selectedTableId) {
-        alert("اختر ترابيزة أو ديليفري أو تيك أواي");
+        await window.uiAlert("اختر ترابيزة أو ديليفري أو تيك أواي أولاً", "🍽️ اختر طلباً");
         setTopScreen("tables");
         return;
       }
@@ -3350,10 +3645,13 @@
       renderOrderTotalsOnly();
     }
 
-    discountInput.oninput = () => {
+    discountInput.oninput = async () => {
       const val = Math.max(0, Math.min(100, Number(discountInput.value) || 0));
       if (val > 15 && val !== lastConfirmedDiscountPercent) {
-        const ok = confirm(`تنبيه: نسبة الخصم (${formatMoney(val)}%) أعلى من 15%. هل تريد تأكيد هذا الخصم؟`);
+        const ok = await window.uiConfirm(
+          `تنبيه: نسبة الخصم (${formatMoney(val)}%) أعلى من 15%. هل تريد تأكيد هذا الخصم؟`,
+          "⚠️ خصم مرتفع"
+        );
         if (!ok) {
           discountInput.value = lastConfirmedDiscountPercent;
           renderOrderTotalsOnly();
@@ -3364,14 +3662,14 @@
       renderOrderTotalsOnly();
     };
 
-    window.changeQty = function(index, delta) {
+    window.changeQty = async function(index, delta) {
       const items = openOrders[selectedTableId];
       if (!items || !items[index]) return;
 
       const targetItem = items[index];
       const isLockedForCashier = (targetItem.prepared || isOrderCheckRequested(selectedTableId)) && !isAdmin();
       if (delta < 0 && isLockedForCashier) {
-        alert("للمدير فقط بعد طباعة التحضير أو نسخة العميل");
+        await window.uiAlert("تعديل الكمية بعد التحضير أو طلب النسخة متاح للمدير فقط", "🔒 إجراء مقيد");
         return;
       }
 
@@ -3399,14 +3697,14 @@
       refreshPOSViews();
     };
 
-    window.removeOrderItem = function(index) {
+    window.removeOrderItem = async function(index) {
       const items = openOrders[selectedTableId];
       if (!items || !items[index]) return;
 
       const targetItem = items[index];
       const isLockedForCashier = (targetItem.prepared || isOrderCheckRequested(selectedTableId)) && !isAdmin();
       if (isLockedForCashier) {
-        alert("للمدير فقط بعد طباعة التحضير أو نسخة العميل");
+        await window.uiAlert("حذف الصنف بعد التحضير أو طلب النسخة متاح للمدير فقط", "🔒 إجراء مقيد");
         return;
       }
 
@@ -3430,25 +3728,26 @@
       refreshPOSViews();
     };
 
-    partialPayBtn.onclick = () => {
+    partialPayBtn.onclick = async () => {
       const items = openOrders[selectedTableId] || [];
       if (!selectedTableId || items.length === 0) return;
 
       const { finalTotal } = getCurrentOrderTotals();
       if (finalTotal <= 0) {
-        alert("لا يوجد مبلغ متبقي على هذا الطلب");
+        await window.uiAlert("لا يوجد مبلغ متبقي على هذا الطلب", "💳 دفع جزئي");
         return;
       }
 
-      const rawAmount = prompt(
+      const rawAmount = await window.uiPrompt(
         `المتبقي الحالي: ${formatMoney(finalTotal)} ج.م\nأدخل قيمة الدفعة الجزئية الآن:`,
-        String(Math.min(finalTotal, Math.round(finalTotal / 2)))
+        String(Math.min(finalTotal, Math.round(finalTotal / 2))),
+        "💳 تسجيل دفعة جزئية"
       );
       if (rawAmount === null) return;
 
       const partAmount = Number(rawAmount);
       if (!partAmount || partAmount <= 0) {
-        alert("أدخل مبلغاً صحيحاً أكبر من صفر");
+        await window.uiAlert("أدخل مبلغاً صحيحاً أكبر من صفر", "⚠️ قيمة غير صحيحة");
         return;
       }
 
@@ -4278,10 +4577,10 @@
       `;
     }
 
-    printDailyReportBtn.onclick = () => {
+    printDailyReportBtn.onclick = async () => {
       if (!currentUser) return;
       if (!isAdmin() && !["daily", "shifts", "expenses"].includes(activeReportTab)) {
-        alert("هذا التقرير متاح للمدير فقط");
+        await window.uiAlert("هذا التقرير متاح للمدير فقط", "🔒 صلاحيات المدير");
         return;
       }
       const html = buildReportHTML(activeReportTab);
@@ -4294,7 +4593,7 @@
       document.getElementById("receipt-modal").classList.add("hidden");
     };
 
-    clearOrderBtn.onclick = () => {
+    clearOrderBtn.onclick = async () => {
       const items = openOrders[selectedTableId] || [];
       if (items.length === 0) return;
 
@@ -4302,11 +4601,12 @@
       const checkAlreadyPrinted = isOrderCheckRequested(selectedTableId);
 
       if ((hasPreparedItem || checkAlreadyPrinted) && !isAdmin()) {
-        alert("للمدير فقط بعد طباعة التحضير أو نسخة العميل");
+        await window.uiAlert("إلغاء النسخة بعد التحضير أو طلب الشيك متاح للمدير فقط", "🔒 إجراء مقيد");
         return;
       }
 
-      if (confirm("إلغاء النسخة وتسجيلها كنسخة ملغاة؟")) {
+      const ok = await window.uiConfirm("إلغاء النسخة وتسجيلها كنسخة ملغاة؟", "🚫 تأكيد إلغاء النسخة", true);
+      if (ok) {
         const { subtotal, deliveryFee, discountPercent, discount, finalTotal } = getCurrentOrderTotals();
         const cancelRecord = {
           cancelNo: cancelledBills.length + 1,
@@ -4420,28 +4720,32 @@
       renderReportsModal();
     };
 
-    window.deleteExpenseItem = function(expenseId) {
+    window.deleteExpenseItem = async function(expenseId) {
       if (!requireAdmin()) return;
       const target = expensesList.find((x) => String(x.id) === String(expenseId));
       if (!target) return;
-      if (confirm(`حذف المصروف "${target.title}"؟`)) {
+      const ok = await window.uiConfirm(`حذف المصروف "${target.title}"؟`, "🗑️ تأكيد حذف المصروف", true);
+      if (ok) {
         expensesList = expensesList.filter((x) => String(x.id) !== String(expenseId));
         saveData();
         renderReportsModal();
       }
     };
 
-    closeMonthReportBtn.onclick = () => {
+    closeMonthReportBtn.onclick = async () => {
       if (!requireAdmin()) return;
       const monthKey = getCurrentMonthKey();
       const bills = getMonthBills(monthKey);
       if (bills.length === 0) {
-        alert("لا توجد فواتير في الشهر الحالي لتقفيلها");
+        await window.uiAlert("لا توجد فواتير في الشهر الحالي لتقفيلها", "🗓️ تقفيل الشهر");
         return;
       }
-      if (!confirm(`تقفيل تقرير شهر ${formatMonthArabicTitle(monthKey)} وحفظ ملخصه في التقرير السنوي؟`)) {
-        return;
-      }
+      const ok = await window.uiConfirm(
+        `تقفيل تقرير شهر ${formatMonthArabicTitle(monthKey)} وحفظ ملخصه في التقرير السنوي؟`,
+        "🔒 تأكيد تقفيل الشهر",
+        true
+      );
+      if (!ok) return;
 
       const cashTotal = bills.filter((b) => isCashPayment(b.payMethod)).reduce((s, b) => s + b.total, 0);
       const visaTotal = bills.filter((b) => !isCashPayment(b.payMethod)).reduce((s, b) => s + b.total, 0);
@@ -4710,7 +5014,7 @@
       const bills = (isMonthly ? getMonthBills(currentMonthKey) : getScopedDailyBills())
         .filter((b) => matchesPaymentFilter(b.payMethod, payFilter));
       const todayExpenses = !isMonthly ? getTodayScopedExpenses() : [];
-      const expensesTotal = todayExpenses.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+      const expensesTotal = todayExpenses.reduce((s, ex) => s + (Number(ex.amount) || 0), 0);
 
       reportModalTitle.textContent = isMonthly
         ? `🗓️ ${formatMonthArabicTitle(currentMonthKey)}`
@@ -4811,21 +5115,23 @@
 
     document.getElementById("close-history-btn").onclick = () => historyModal.classList.add("hidden");
 
-    document.getElementById("reset-day-btn").onclick = () => {
+    document.getElementById("reset-day-btn").onclick = async () => {
       if (!currentUser) return;
       if (!hasOpenShift()) {
-        alert("لا يوجد شيفت مفتوح حالياً");
+        await window.uiAlert("لا يوجد شيفت مفتوح حالياً", "⏱️ تنبيه الشيفت");
         updateShiftControlsVisibility();
         return;
       }
       if (activeShiftInfo.startedBy && activeShiftInfo.startedBy !== currentUser.name && !isAdmin()) {
-        alert(`هذا الشيفت مفتوح باسم "${activeShiftInfo.startedBy}" منذ ${activeShiftInfo.startedAt || "-"}. لا يمكنك إنهاؤه.`);
+        await window.uiAlert(
+          `هذا الشيفت مفتوح باسم "${activeShiftInfo.startedBy}" منذ ${activeShiftInfo.startedAt || "-"}. لا يمكنك إنهاؤه.`,
+          "🔒 شيفت آخر"
+        );
         return;
       }
 
-      if (!confirm("تأكيد إنهاء الشيفت الحالي؟")) {
-        return;
-      }
+      const ok = await window.uiConfirm("تأكيد إنهاء الشيفت الحالي وحفظ ملخصه؟", "⏱️ إنهاء الشيفت", true);
+      if (!ok) return;
 
       const cashierFilterName = isAdmin() ? null : currentUser.name;
       const relevantBills = isAdmin()
@@ -4910,6 +5216,83 @@
     renderOrder();
     renderCustomers();
   </script>
+
+  <script type="module">
+    import "./branch-sync.js";
+
+    const branchBadgeEl = document.getElementById("active-branch-badge");
+    let currentBranchId = "";
+    let isApplyingRemoteBranchData = false;
+
+    function getCurrentBranchIdSafe() {
+      const ctx = window.EydooBranchSync?.getActiveBranchContext?.();
+      return ctx?.branchId || localStorage.getItem("POS_EYAD_ACTIVE_BRANCH_ID") || "";
+    }
+
+    function getCurrentBranchNameSafe() {
+      const ctx = window.EydooBranchSync?.getActiveBranchContext?.();
+      return ctx?.branchName || localStorage.getItem("POS_EYAD_ACTIVE_BRANCH_NAME") || currentBranchId || "غير محدد";
+    }
+
+    function updateBranchBadgeUI() {
+      currentBranchId = getCurrentBranchIdSafe();
+      const bName = getCurrentBranchNameSafe();
+      if (branchBadgeEl) {
+        branchBadgeEl.textContent = currentBranchId ? `🏢 ${bName}` : "⚠️ اختر فرعاً";
+        branchBadgeEl.title = currentBranchId ? `المسار: branches/${currentBranchId}` : "لم يتم تحديد فرع نشط";
+      }
+    }
+
+    const originalSaveData = typeof saveData === "function" ? saveData : null;
+    if (originalSaveData) {
+      window.saveData = function wrappedSaveData() {
+        originalSaveData();
+        updateBranchBadgeUI();
+        if (!isApplyingRemoteBranchData && currentBranchId && typeof window.getEydooBackupPayload === "function") {
+          window.EydooBranchSync?.scheduleBranchCloudPush?.(
+            currentBranchId,
+            window.getEydooBackupPayload(),
+            1500
+          );
+        }
+      };
+    }
+
+    async function initBranchWorkspace() {
+      updateBranchBadgeUI();
+      if (!currentBranchId) {
+        return;
+      }
+
+      const cachedSnap = window.EydooBranchSync?.readLocalBranchSnapshot?.(currentBranchId);
+      if (cachedSnap && typeof window.applyEydooBackupPayload === "function") {
+        isApplyingRemoteBranchData = true;
+        window.applyEydooBackupPayload(cachedSnap);
+        isApplyingRemoteBranchData = false;
+      }
+
+      if (navigator.onLine && window.EydooBranchSync?.pullBranchSnapshotFromCloud) {
+        const cloudSnap = await window.EydooBranchSync.pullBranchSnapshotFromCloud(currentBranchId);
+        if (cloudSnap && typeof window.applyEydooBackupPayload === "function") {
+          isApplyingRemoteBranchData = true;
+          window.applyEydooBackupPayload(cloudSnap);
+          isApplyingRemoteBranchData = false;
+        }
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initBranchWorkspace();
+    });
+
+    window.addEventListener("beforeunload", () => {
+      if (currentBranchId && typeof window.getEydooBackupPayload === "function") {
+        window.EydooBranchSync?.cacheBranchSnapshotLocally?.(currentBranchId, window.getEydooBackupPayload());
+        window.EydooBranchSync?.flushBranchCloudPush?.(currentBranchId);
+      }
+    });
+  </script>
+
   <script src="drive-sync.js?v=4"></script>
 </body>
 </html>
