@@ -9,12 +9,51 @@ import {
 
 const ACTIVE_BRANCH_ID_KEY = "POS_EYAD_ACTIVE_BRANCH_ID";
 const ACTIVE_BRANCH_NAME_KEY = "POS_EYAD_ACTIVE_BRANCH_NAME";
+const BRANCHES_CACHE_KEY = "POS_EYAD_BRANCHES_LIST_CACHE";
+const LEGACY_MIGRATED_FLAG_KEY = "POS_EYAD_LEGACY_MIGRATED_TO_BRANCH_1";
+
+// المفاتيح القديمة المحتملة في التخزين المحلي قبل نظام الفروع
+const POSSIBLE_LEGACY_KEYS = [
+  "POS_EYAD_TABLES",
+  "POS_EYAD_MENU",
+  "POS_EYAD_ORDERS",
+  "POS_EYAD_SHIFTS",
+  "POS_EYAD_CUSTOMERS",
+  "POS_EYAD_STATE",
+  "tables",
+  "menu",
+  "orders",
+  "shifts",
+  "customers"
+];
+
+function sanitizeBranchId(rawId) {
+  return String(rawId || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
 
 function getBranchIdFromUrl() {
   try {
     const params = new URLSearchParams(window.location.search);
     const b = params.get("branch");
-    return b ? b.trim() : "";
+    return sanitizeBranchId(b);
+  } catch {
+    return "";
+  }
+}
+
+function lookupBranchNameInCache(branchId) {
+  if (!branchId) return "";
+  try {
+    const raw = localStorage.getItem(BRANCHES_CACHE_KEY);
+    if (!raw) return "";
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list)) return "";
+    const found = list.find((item) => sanitizeBranchId(item?.id) === branchId);
+    return found?.name ? String(found.name).trim() : "";
   } catch {
     return "";
   }
@@ -22,29 +61,49 @@ function getBranchIdFromUrl() {
 
 export function getActiveBranchContext() {
   const urlBranch = getBranchIdFromUrl();
-  let branchId = urlBranch || localStorage.getItem(ACTIVE_BRANCH_ID_KEY) || "";
-  if (urlBranch && urlBranch !== localStorage.getItem(ACTIVE_BRANCH_ID_KEY)) {
-    localStorage.setItem(ACTIVE_BRANCH_ID_KEY, urlBranch);
+  const storedId = sanitizeBranchId(localStorage.getItem(ACTIVE_BRANCH_ID_KEY) || "");
+  const branchId = urlBranch || storedId || "";
+
+  if (urlBranch && urlBranch !== storedId) {
+    try {
+      localStorage.setItem(ACTIVE_BRANCH_ID_KEY, urlBranch);
+      const cachedName = lookupBranchNameInCache(urlBranch);
+      if (cachedName) {
+        localStorage.setItem(ACTIVE_BRANCH_NAME_KEY, cachedName);
+      }
+    } catch {}
   }
-  const branchName = localStorage.getItem(ACTIVE_BRANCH_NAME_KEY) || branchId || "";
+
+  let branchName = "";
+  try {
+    branchName = (localStorage.getItem(ACTIVE_BRANCH_NAME_KEY) || "").trim();
+  } catch {}
+
+  if (!branchName && branchId) {
+    branchName = lookupBranchNameInCache(branchId) || branchId;
+  }
+
   return { branchId, branchName };
 }
 
 function getBranchSnapshotDocRef(branchId) {
-  // مسار معزول لكل فرع داخل branches/{branchId}
-  return doc(db, "branches", branchId, "state", "pos_snapshot");
+  const cleanId = sanitizeBranchId(branchId);
+  return doc(db, "branches", cleanId, "state", "pos_snapshot");
 }
 
 function getLocalBranchCacheKey(branchId) {
-  return `POS_EYAD_BRANCH_SNAPSHOT_${branchId}`;
+  const cleanId = sanitizeBranchId(branchId);
+  return `POS_EYAD_BRANCH_SNAPSHOT_${cleanId}`;
 }
 
 export function cacheBranchSnapshotLocally(branchId, payload) {
-  if (!branchId || !payload) return;
+  const cleanId = sanitizeBranchId(branchId);
+  if (!cleanId || !payload) return;
   try {
     localStorage.setItem(
-      getLocalBranchCacheKey(branchId),
+      getLocalBranchCacheKey(cleanId),
       JSON.stringify({
+        branchId: cleanId,
         updatedAtLocal: Date.now(),
         payload
       })
@@ -55,9 +114,10 @@ export function cacheBranchSnapshotLocally(branchId, payload) {
 }
 
 export function readLocalBranchSnapshot(branchId) {
-  if (!branchId) return null;
+  const cleanId = sanitizeBranchId(branchId);
+  if (!cleanId) return null;
   try {
-    const raw = localStorage.getItem(getLocalBranchCacheKey(branchId));
+    const raw = localStorage.getItem(getLocalBranchCacheKey(cleanId));
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return parsed?.payload || null;
@@ -66,43 +126,127 @@ export function readLocalBranchSnapshot(branchId) {
   }
 }
 
-let pushTimer = null;
-let pendingPayload = null;
+// تجميع البيانات القديمة لفرع الحصري (branch-1) فقط عند الحاجة
+function collectLegacyPayloadForBranch1() {
+  try {
+    if (localStorage.getItem(LEGACY_MIGRATED_FLAG_KEY) === "1") {
+      return null;
+    }
 
-// رفع موفر يجمع التغييرات القريبة في طلب واحد لتقليل استهلاك الكتابة
-export function scheduleBranchCloudPush(branchId, payload, delayMs = 1500) {
-  if (!branchId || !payload) return;
-  cacheBranchSnapshotLocally(branchId, payload);
-  pendingPayload = payload;
+    const collected = {};
+    let hasAnyData = false;
 
-  if (pushTimer) {
-    clearTimeout(pushTimer);
+    for (const key of POSSIBLE_LEGACY_KEYS) {
+      const raw = localStorage.getItem(key);
+      if (raw !== null && raw !== "") {
+        try {
+          collected[key] = JSON.parse(raw);
+        } catch {
+          collected[key] = raw;
+        }
+        hasAnyData = true;
+      }
+    }
+
+    if (!hasAnyData) return null;
+
+    return {
+      source: "legacy_branch_1_migration",
+      migratedAt: Date.now(),
+      legacyData: collected
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function migrateLegacyDataToMainBranch(targetBranchId) {
+  const cleanId = sanitizeBranchId(targetBranchId);
+  // الترحيل مسموح فقط لفرع الحصري (branch-1)
+  if (cleanId !== "branch-1") {
+    return null;
   }
 
-  pushTimer = setTimeout(async () => {
-    await flushBranchCloudPush(branchId);
+  const existingLocal = readLocalBranchSnapshot("branch-1");
+  if (existingLocal) {
+    return existingLocal;
+  }
+
+  const legacyPayload = collectLegacyPayloadForBranch1();
+  if (!legacyPayload) {
+    return null;
+  }
+
+  cacheBranchSnapshotLocally("branch-1", legacyPayload);
+  try {
+    localStorage.setItem(LEGACY_MIGRATED_FLAG_KEY, "1");
+  } catch {}
+
+  if (navigator.onLine) {
+    try {
+      await setDoc(
+        getBranchSnapshotDocRef("branch-1"),
+        {
+          branchId: "branch-1",
+          payload: legacyPayload,
+          migratedFromLegacy: true,
+          syncedAt: serverTimestamp()
+        },
+        { merge: true }
+      );
+    } catch (err) {
+      console.warn("تعذر رفع بيانات فرع الحصري المرحلة سحابياً الآن:", err);
+    }
+  }
+
+  return legacyPayload;
+}
+
+const pushTimersByBranch = new Map();
+const pendingPayloadsByBranch = new Map();
+
+export function scheduleBranchCloudPush(branchId, payload, delayMs = 1500) {
+  const cleanId = sanitizeBranchId(branchId || getActiveBranchContext().branchId);
+  if (!cleanId || !payload) return;
+
+  cacheBranchSnapshotLocally(cleanId, payload);
+  pendingPayloadsByBranch.set(cleanId, payload);
+
+  const existingTimer = pushTimersByBranch.get(cleanId);
+  if (existingTimer) {
+    clearTimeout(existingTimer);
+  }
+
+  const timer = setTimeout(async () => {
+    pushTimersByBranch.delete(cleanId);
+    await flushBranchCloudPush(cleanId);
   }, delayMs);
+
+  pushTimersByBranch.set(cleanId, timer);
 }
 
 export async function flushBranchCloudPush(branchId) {
-  if (pushTimer) {
-    clearTimeout(pushTimer);
-    pushTimer = null;
+  const cleanId = sanitizeBranchId(branchId || getActiveBranchContext().branchId);
+  if (!cleanId) return false;
+
+  const existingTimer = pushTimersByBranch.get(cleanId);
+  if (existingTimer) {
+    clearTimeout(existingTimer);
+    pushTimersByBranch.delete(cleanId);
   }
 
-  const targetBranchId = branchId || getActiveBranchContext().branchId;
-  const payloadToSend = pendingPayload;
-  pendingPayload = null;
+  const payloadToSend = pendingPayloadsByBranch.get(cleanId);
+  pendingPayloadsByBranch.delete(cleanId);
 
-  if (!targetBranchId || !payloadToSend || !navigator.onLine) {
+  if (!payloadToSend || !navigator.onLine) {
     return false;
   }
 
   try {
     await setDoc(
-      getBranchSnapshotDocRef(targetBranchId),
+      getBranchSnapshotDocRef(cleanId),
       {
-        branchId: targetBranchId,
+        branchId: cleanId,
         payload: payloadToSend,
         syncedAt: serverTimestamp()
       },
@@ -115,22 +259,27 @@ export async function flushBranchCloudPush(branchId) {
   }
 }
 
-// جلب لمرة واحدة عند فتح الفرع أو عند المزامنة اليدوية (يوفر Reads مقارنة بـ onSnapshot)
 export async function pullBranchSnapshotFromCloud(branchId) {
-  const targetBranchId = branchId || getActiveBranchContext().branchId;
-  if (!targetBranchId) return null;
+  const cleanId = sanitizeBranchId(branchId || getActiveBranchContext().branchId);
+  if (!cleanId) return null;
 
-  const localSnap = readLocalBranchSnapshot(targetBranchId);
+  let localSnap = readLocalBranchSnapshot(cleanId);
+
+  // لو دخلنا على فرع الحصري (branch-1) ومفيش ليه لقطة بعد، نحاول نرحل القديم ليه
+  if (!localSnap && cleanId === "branch-1") {
+    localSnap = await migrateLegacyDataToMainBranch("branch-1");
+  }
+
   if (!navigator.onLine) {
     return localSnap;
   }
 
   try {
-    const snap = await getDoc(getBranchSnapshotDocRef(targetBranchId));
+    const snap = await getDoc(getBranchSnapshotDocRef(cleanId));
     if (snap.exists()) {
       const data = snap.data();
       if (data?.payload) {
-        cacheBranchSnapshotLocally(targetBranchId, data.payload);
+        cacheBranchSnapshotLocally(cleanId, data.payload);
         return data.payload;
       }
     }
@@ -141,11 +290,12 @@ export async function pullBranchSnapshotFromCloud(branchId) {
   }
 }
 
-// إتاحة الدوال لـ index.html بوضوح
 window.EydooBranchSync = {
+  sanitizeBranchId,
   getActiveBranchContext,
   cacheBranchSnapshotLocally,
   readLocalBranchSnapshot,
+  migrateLegacyDataToMainBranch,
   scheduleBranchCloudPush,
   flushBranchCloudPush,
   pullBranchSnapshotFromCloud
