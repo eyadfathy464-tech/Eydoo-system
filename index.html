@@ -5655,7 +5655,7 @@
     let cloudSaveTimer = null;
 
     function resolveActiveBranchInfo() {
-      const raw = typeof getIsolatedBranchId === "function"
+            const raw = typeof getIsolatedBranchId === "function"
         ? getIsolatedBranchId()
         : (localStorage.getItem("POS_EYAD_ACTIVE_BRANCH_ID") || "default-branch");
 
@@ -5667,7 +5667,7 @@
         .replace(/-+/g, "-")
         .replace(/^-|-$/g, "") || "default-branch";
 
-            const branchNamesMap = {
+      const branchNamesMap = {
         "branch-1": "الحصري",
         "branch-2": "زايد",
         "branch-3": "المتميز",
@@ -5691,6 +5691,7 @@
       const cleanName = String(savedName || branchNamesMap[cleanId] || cleanId).trim();
       return { branchId: cleanId, branchName: cleanName };
     }
+
 
     function updateBranchBadgeUI() {
       const { branchId, branchName } = resolveActiveBranchInfo();
