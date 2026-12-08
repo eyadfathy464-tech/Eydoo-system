@@ -180,11 +180,10 @@
       border: 1px dashed #334155;
       margin-top: 10px;
     }
-    /* شاشة قفل البوابة بباسورد مودرن */
     .gate-lock-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.88);
+      background: rgba(2, 6, 23, 0.9);
       backdrop-filter: blur(10px);
       display: flex;
       align-items: center;
@@ -193,7 +192,7 @@
       z-index: 9999;
     }
     .gate-lock-overlay.hidden {
-      display: none;
+      display: none !important;
     }
     .gate-lock-card {
       width: 100%;
@@ -275,7 +274,6 @@
 
   <main class="branches-shell">
 
-    <!-- رأس البوابة -->
     <section class="branch-card">
       <div class="branch-header-row">
         <div>
@@ -297,7 +295,6 @@
       </div>
     </section>
 
-    <!-- إضافة فرع جديد -->
     <section class="branch-card">
       <h2 style="margin:0 0 4px; font-size:1.05rem; font-weight:800;">إضافة فرع جديد</h2>
 
@@ -328,7 +325,6 @@
       <div id="branch-feedback" class="branch-feedback"></div>
     </section>
 
-    <!-- قائمة الفروع -->
     <section class="branch-card">
       <h2 style="margin:0; font-size:1.05rem; font-weight:800;">الفروع المتاحة</h2>
       <div id="branches-list" class="branches-list"></div>
@@ -336,36 +332,132 @@
 
   </main>
 
+  <!-- سكريبت مستقل ومضمون لقفل البوابة والباسورد -->
+  <script>
+    (function initGateControls() {
+      const GATE_PASS_KEY = "POS_EYAD_BRANCH_GATE_PASS";
+      const GATE_UNLOCKED_KEY = "POS_EYAD_BRANCH_GATE_UNLOCKED";
+      const DEFAULT_GATE_PASS = "1234";
+
+      const gateOverlay = document.getElementById("gate-lock-overlay");
+      const gatePasswordInput = document.getElementById("gate-password-input");
+      const gateErrorMsg = document.getElementById("gate-error-msg");
+      const gateUnlockBtn = document.getElementById("gate-unlock-btn");
+      const lockGateBtn = document.getElementById("lock-gate-btn");
+
+      const toggleChangePassBtn = document.getElementById("toggle-change-pass-btn");
+      const changePassPanel = document.getElementById("change-pass-panel");
+      const newGatePassInput = document.getElementById("new-gate-pass-input");
+      const saveNewGatePassBtn = document.getElementById("save-new-gate-pass-btn");
+      const changePassFeedback = document.getElementById("change-pass-feedback");
+
+      function getStoredGatePass() {
+        try {
+          return localStorage.getItem(GATE_PASS_KEY) || DEFAULT_GATE_PASS;
+        } catch {
+          return DEFAULT_GATE_PASS;
+        }
+      }
+
+      function setGateUnlocked(unlocked) {
+        try {
+          if (unlocked) {
+            sessionStorage.setItem(GATE_UNLOCKED_KEY, "1");
+          } else {
+            sessionStorage.removeItem(GATE_UNLOCKED_KEY);
+          }
+        } catch {}
+
+        if (unlocked) {
+          gateOverlay.classList.add("hidden");
+          gateErrorMsg.classList.add("hidden");
+          gatePasswordInput.value = "";
+        } else {
+          changePassPanel.classList.add("hidden");
+          gateOverlay.classList.remove("hidden");
+          gateErrorMsg.classList.add("hidden");
+          gatePasswordInput.value = "";
+          setTimeout(() => gatePasswordInput.focus(), 40);
+        }
+      }
+
+      function handleUnlockClick() {
+        const entered = (gatePasswordInput.value || "").trim();
+        const expected = getStoredGatePass();
+        if (entered === expected) {
+          setGateUnlocked(true);
+        } else {
+          gateErrorMsg.classList.remove("hidden");
+          gatePasswordInput.focus();
+        }
+      }
+
+      if (gateUnlockBtn) {
+        gateUnlockBtn.addEventListener("click", handleUnlockClick);
+      }
+
+      if (gatePasswordInput) {
+        gatePasswordInput.addEventListener("keydown", function(e) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            handleUnlockClick();
+          }
+        });
+      }
+
+      if (lockGateBtn) {
+        lockGateBtn.addEventListener("click", function() {
+          setGateUnlocked(false);
+        });
+      }
+
+      if (toggleChangePassBtn && changePassPanel) {
+        toggleChangePassBtn.addEventListener("click", function() {
+          changePassPanel.classList.toggle("hidden");
+          changePassFeedback.textContent = "";
+          if (!changePassPanel.classList.contains("hidden")) {
+            newGatePassInput.value = "";
+            newGatePassInput.focus();
+          }
+        });
+      }
+
+      if (saveNewGatePassBtn && newGatePassInput) {
+        saveNewGatePassBtn.addEventListener("click", function() {
+          const nextPass = (newGatePassInput.value || "").trim();
+          if (nextPass.length < 3) {
+            changePassFeedback.style.color = "#fca5a5";
+            changePassFeedback.textContent = "اختر كلمة مرور من 3 أحرف أو أرقام على الأقل";
+            return;
+          }
+          try {
+            localStorage.setItem(GATE_PASS_KEY, nextPass);
+          } catch {}
+          newGatePassInput.value = "";
+          changePassFeedback.style.color = "#6ee7b7";
+          changePassFeedback.textContent = "تم تحديث كلمة المرور بنجاح";
+        });
+      }
+
+      let alreadyUnlocked = false;
+      try {
+        alreadyUnlocked = sessionStorage.getItem(GATE_UNLOCKED_KEY) === "1";
+      } catch {}
+
+      if (alreadyUnlocked) {
+        gateOverlay.classList.add("hidden");
+      } else {
+        gateOverlay.classList.remove("hidden");
+        setTimeout(() => gatePasswordInput?.focus(), 40);
+      }
+    })();
+  </script>
+
+  <!-- سكريبت إدارة الفروع والمزامنة -->
   <script type="module">
-    import {
-      db,
-      collection,
-      doc,
-      setDoc,
-      getDocs,
-      deleteDoc,
-      serverTimestamp
-    } from "./firebase-config.js";
-
-    const GATE_PASS_KEY = "POS_EYAD_BRANCH_GATE_PASS";
-    const GATE_UNLOCKED_KEY = "POS_EYAD_BRANCH_GATE_UNLOCKED";
-    const DEFAULT_GATE_PASS = "1234";
-
     const BRANCHES_CACHE_KEY = "POS_EYAD_BRANCHES_LIST_CACHE";
     const ACTIVE_BRANCH_ID_KEY = "POS_EYAD_ACTIVE_BRANCH_ID";
     const ACTIVE_BRANCH_NAME_KEY = "POS_EYAD_ACTIVE_BRANCH_NAME";
-
-    const gateOverlay = document.getElementById("gate-lock-overlay");
-    const gatePasswordInput = document.getElementById("gate-password-input");
-    const gateErrorMsg = document.getElementById("gate-error-msg");
-    const gateUnlockBtn = document.getElementById("gate-unlock-btn");
-    const lockGateBtn = document.getElementById("lock-gate-btn");
-
-    const toggleChangePassBtn = document.getElementById("toggle-change-pass-btn");
-    const changePassPanel = document.getElementById("change-pass-panel");
-    const newGatePassInput = document.getElementById("new-gate-pass-input");
-    const saveNewGatePassBtn = document.getElementById("save-new-gate-pass-btn");
-    const changePassFeedback = document.getElementById("change-pass-feedback");
 
     const statusBadge = document.getElementById("connection-status-badge");
     const addBranchForm = document.getElementById("add-branch-form");
@@ -375,72 +467,27 @@
     const branchFeedback = document.getElementById("branch-feedback");
     const branchesListEl = document.getElementById("branches-list");
 
-    function getStoredGatePass() {
-      return localStorage.getItem(GATE_PASS_KEY) || DEFAULT_GATE_PASS;
-    }
-
-    function setGateUnlockedState(unlocked) {
-      if (unlocked) {
-        sessionStorage.setItem(GATE_UNLOCKED_KEY, "1");
-        gateOverlay.classList.add("hidden");
-        gateErrorMsg.classList.add("hidden");
-        gatePasswordInput.value = "";
-      } else {
-        sessionStorage.removeItem(GATE_UNLOCKED_KEY);
-        changePassPanel.classList.add("hidden");
-        gateOverlay.classList.remove("hidden");
-        gateErrorMsg.classList.add("hidden");
-        gatePasswordInput.value = "";
-        setTimeout(() => gatePasswordInput.focus(), 40);
-      }
-    }
-
-    function attemptUnlockGate() {
-      const entered = (gatePasswordInput.value || "").trim();
-      const expected = getStoredGatePass();
-      if (entered && entered === expected) {
-        setGateUnlockedState(true);
-      } else {
-        gateErrorMsg.classList.remove("hidden");
-        gatePasswordInput.focus();
-      }
-    }
-
-    gateUnlockBtn.addEventListener("click", attemptUnlockGate);
-    gatePasswordInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        attemptUnlockGate();
-      }
-    });
-
-    lockGateBtn.addEventListener("click", () => {
-      setGateUnlockedState(false);
-    });
-
-    toggleChangePassBtn.addEventListener("click", () => {
-      changePassPanel.classList.toggle("hidden");
-      changePassFeedback.textContent = "";
-      if (!changePassPanel.classList.contains("hidden")) {
-        newGatePassInput.value = "";
-        newGatePassInput.focus();
-      }
-    });
-
-    saveNewGatePassBtn.addEventListener("click", () => {
-      const nextPass = (newGatePassInput.value || "").trim();
-      if (nextPass.length < 3) {
-        changePassFeedback.style.color = "#fca5a5";
-        changePassFeedback.textContent = "اختر كلمة مرور من 3 أحرف أو أرقام على الأقل";
-        return;
-      }
-      localStorage.setItem(GATE_PASS_KEY, nextPass);
-      newGatePassInput.value = "";
-      changePassFeedback.style.color = "#6ee7b7";
-      changePassFeedback.textContent = "تم تحديث كلمة المرور بنجاح";
-    });
+    let cloudApi = null;
+    import("./firebase-config.js")
+      .then(async (fbMod) => {
+        const fsMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+        cloudApi = {
+          db: fbMod.db,
+          collection: fsMod.collection,
+          doc: fsMod.doc,
+          setDoc: fsMod.setDoc,
+          getDocs: fsMod.getDocs,
+          deleteDoc: fsMod.deleteDoc,
+          serverTimestamp: fsMod.serverTimestamp
+        };
+        syncBranchesFromCloud(false);
+      })
+      .catch((err) => {
+        console.warn("تعذر تحميل إعدادات السحابة مؤقتاً:", err);
+      });
 
     function updateConnectionBadge() {
+      if (!statusBadge) return;
       if (navigator.onLine) {
         statusBadge.textContent = "متصل بالإنترنت";
         statusBadge.className = "status-pill status-online";
@@ -536,9 +583,9 @@
 
       renderBranchesList();
 
-      if (navigator.onLine) {
+      if (navigator.onLine && cloudApi) {
         try {
-          await deleteDoc(doc(db, "branches", branchId));
+          await cloudApi.deleteDoc(cloudApi.doc(cloudApi.db, "branches", branchId));
           branchFeedback.textContent = `تم حذف الفرع ${branchId}`;
         } catch (err) {
           console.error("خطأ أثناء حذف الفرع من السحابة:", err);
@@ -550,7 +597,7 @@
     };
 
     async function syncBranchesFromCloud(showMessage = true) {
-      if (!navigator.onLine) {
+      if (!navigator.onLine || !cloudApi) {
         if (showMessage) {
           branchFeedback.textContent = `عرض ${branchesList.length} فرع محفوظ على الجهاز`;
         }
@@ -559,7 +606,7 @@
       }
 
       try {
-        const snap = await getDocs(collection(db, "branches"));
+        const snap = await cloudApi.getDocs(cloudApi.collection(cloudApi.db, "branches"));
         const remoteBranches = [];
         snap.forEach((docSnap) => {
           const data = docSnap.data() || {};
@@ -622,14 +669,14 @@
       addBranchForm.reset();
       branchFeedback.textContent = `تم حفظ الفرع "${cleanName}"`;
 
-      if (navigator.onLine) {
+      if (navigator.onLine && cloudApi) {
         try {
-          await setDoc(
-            doc(db, "branches", cleanId),
+          await cloudApi.setDoc(
+            cloudApi.doc(cloudApi.db, "branches", cleanId),
             {
               id: cleanId,
               name: cleanName,
-              updatedAt: serverTimestamp()
+              updatedAt: cloudApi.serverTimestamp()
             },
             { merge: true }
           );
@@ -647,14 +694,6 @@
 
     updateConnectionBadge();
     renderBranchesList();
-
-    if (sessionStorage.getItem(GATE_UNLOCKED_KEY) === "1") {
-      gateOverlay.classList.add("hidden");
-    } else {
-      setTimeout(() => gatePasswordInput.focus(), 40);
-    }
-
-    syncBranchesFromCloud(false);
   </script>
 </body>
 </html>
