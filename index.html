@@ -3,31 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>POS- E Y A D</title><base href="https://eyadfathy464-tech.github.io/Eydoo-system/" />
-<script>
-  (function () {
-    try {
-      const url = new URL(window.location.href);
-      const q = (url.searchParams.get("branch") || url.searchParams.get("b") || "").trim();
-      const parts = decodeURIComponent(url.pathname)
-        .split("/")
-        .map((s) => s.trim())
-        .filter(Boolean);
-      const repoIdx = parts.findIndex((p) => p.toLowerCase() === "eydoo-system");
-      const tail = repoIdx >= 0 ? parts.slice(repoIdx + 1) : parts;
-      const last = (tail[tail.length - 1] || "").trim();
-      const rawBranch =
-        q ||
-        (last && !["index.html", "404.html"].includes(last.toLowerCase()) ? last : "");
+  <title>POS- E Y A D</title>
+  <base href="https://eyadfathy464-tech.github.io/Eydoo-system/" />
+  <script>
+    (function () {
+      try {
+        const url = new URL(window.location.href);
+        const q = (url.searchParams.get("branch") || url.searchParams.get("b") || "").trim();
+        const parts = decodeURIComponent(url.pathname)
+          .split("/")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const repoIdx = parts.findIndex((p) => p.toLowerCase() === "eydoo-system");
+        const tail = repoIdx >= 0 ? parts.slice(repoIdx + 1) : parts;
+        const last = (tail[tail.length - 1] || "").trim();
+        const rawBranch =
+          q ||
+          (last && !["index.html", "404.html"].includes(last.toLowerCase()) ? last : "");
 
-      if (rawBranch) {
-        const cleanBranch = decodeURIComponent(rawBranch).replace(/\s+/g, "-").trim();
-        localStorage.setItem("POS_EYAD_ACTIVE_BRANCH_ID", cleanBranch);
-        localStorage.setItem("POS_EYAD_ACTIVE_BRANCH_NAME", cleanBranch);
-      }
-    } catch (e) {}
-  })();
-</script>
+        if (rawBranch) {
+          const cleanBranch = decodeURIComponent(rawBranch).replace(/\s+/g, "-").trim();
+          localStorage.setItem("POS_EYAD_ACTIVE_BRANCH_ID", cleanBranch);
+          localStorage.setItem("POS_EYAD_ACTIVE_BRANCH_NAME", cleanBranch);
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="style.css" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" />
@@ -135,7 +136,6 @@
       font-size: 0.78rem;
       font-weight: 700;
     }
-    /* نافذة مودرن بديلة لـ alert / confirm / prompt */
     .modern-dialog-backdrop {
       position: fixed;
       inset: 0;
@@ -253,7 +253,6 @@
 
   <div class="page-watermark" aria-hidden="true">By. ENG EYAD FATHY</div>
 
-  <!-- نافذة السيستم المودرن الموحدة (بديل alert / confirm / prompt) -->
   <div id="modern-dialog-backdrop" class="modern-dialog-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modern-dialog-card">
       <div class="modern-dialog-header">
@@ -269,7 +268,6 @@
     </div>
   </div>
 
-  <!-- واجهة تسجيل الدخول -->
   <div id="login-screen" class="login-screen">
     <div class="login-card">
       <img src="icon-192.png" alt="POS- E Y A D Logo" class="brand-logo-img" onerror="this.src='icon-512.png'" />
@@ -290,7 +288,6 @@
     </div>
   </div>
 
-  <!-- واجهة بدء الشيفت عند الطلب -->
   <div id="start-shift-modal" class="modal hidden">
     <div class="modal-content shift-start-box">
       <div style="display:flex; justify-content:flex-end;">
@@ -311,7 +308,6 @@
     </div>
   </div>
 
-  <!-- الشريط العلوي -->
   <header class="topbar">
     <div class="brand">
       <span>☕ POS- E Y A D</span>
@@ -339,7 +335,6 @@
     </div>
   </header>
 
-  <!-- شريط التنقل بين الشاشات -->
   <nav class="screen-nav">
     <div class="screen-tabs">
       <button type="button" id="nav-tables-screen-btn" class="screen-tab-btn active">🍽️ الترابيزات</button>
@@ -354,10 +349,8 @@
     </div>
   </nav>
 
-  <!-- المحتوى الرئيسي -->
   <main class="pos-container">
 
-    <!-- 1. شاشة الترابيزات -->
     <section id="screen-tables" class="panel tables-full-panel">
       <div class="panel-header">
         <h2>الترابيزات</h2>
@@ -410,10 +403,8 @@
       <div id="takeaway-view" class="hidden"></div>
     </section>
 
-    <!-- 2. شاشة المنيو والنسخة -->
     <div id="screen-cashier" class="pos-workspace hidden">
 
-      <!-- قائمة الأسعار والمنيو -->
       <section class="panel menu-panel">
         <div class="panel-header">
           <h2>المنيو</h2>
@@ -446,7 +437,6 @@
         <div id="menu-grid" class="menu-grid"></div>
       </section>
 
-      <!-- النسخة -->
       <section class="panel order-panel">
         <div class="panel-header">
           <h2>🧾 النسخة</h2>
@@ -461,7 +451,6 @@
         <div id="selected-customer-banner" class="hidden"></div>
         <div id="partial-payment-banner" class="partial-payment-banner hidden"></div>
 
-        <!-- بيانات العميل في أي شيك (صالة / تيك أواي / ديليفري) -->
         <div id="order-customer-box" class="delivery-details-box hidden">
           <input
             type="text"
@@ -495,7 +484,6 @@
           />
         </div>
 
-        <!-- اختصارات سريعة للملاحظات المتكررة -->
         <div id="quick-notes-bar" class="quick-notes-bar">
           <button type="button" class="quick-note-chip" onclick="appendQuickNote('بدون سكر')">بدون سكر</button>
           <button type="button" class="quick-note-chip" onclick="appendQuickNote('سكر خفيف')">سكر خفيف</button>
@@ -558,7 +546,6 @@
 
     </div>
 
-    <!-- 3. شاشة إضافة واختيار عميل -->
     <section id="screen-customers" class="panel tables-full-panel hidden">
       <div class="panel-header">
         <h2>👤 إضافة واختيار عميل</h2>
@@ -610,7 +597,6 @@
 
   </main>
 
-  <!-- نافذة النسخ الاحتياطي والتصدير -->
   <div id="backup-hub-modal" class="modal hidden">
     <div class="modal-content" style="max-width:560px;">
       <div class="panel-header">
@@ -640,7 +626,6 @@
     </div>
   </div>
 
-  <!-- نافذة نقل الترابيزة أو دمجها أو نقل صنف واحد -->
   <div id="transfer-options-modal" class="modal hidden">
     <div class="modal-content" style="max-width:440px;">
       <div class="panel-header">
@@ -659,7 +644,6 @@
     </div>
   </div>
 
-  <!-- نافذة اختيار نوع الطلب للعميل (صالة / ديليفري / تيك أواي) -->
   <div id="customer-mode-modal" class="modal hidden">
     <div class="modal-content customer-mode-modal-box">
       <div class="panel-header">
@@ -684,7 +668,6 @@
     </div>
   </div>
 
-  <!-- نافذة البحث عن نسخة مقفولة وإعادة طباعتها أو إدارتها -->
   <div id="closed-bills-search-modal" class="modal hidden">
     <div class="modal-content">
       <div class="panel-header">
@@ -707,7 +690,6 @@
     </div>
   </div>
 
-  <!-- نافذة إدارة المستخدمين -->
   <div id="users-modal" class="modal hidden">
     <div class="modal-content">
       <div class="panel-header">
@@ -730,7 +712,6 @@
     </div>
   </div>
 
-  <!-- نافذة التقارير -->
   <div id="history-modal" class="modal hidden">
     <div class="modal-content">
       <div class="panel-header">
@@ -785,7 +766,6 @@
     </div>
   </div>
 
-  <!-- نافذة الطباعة -->
   <div id="receipt-modal" class="modal hidden">
     <div class="modal-content receipt-box">
       <div id="receipt-print-area"></div>
@@ -797,7 +777,6 @@
   </div>
 
   <script>
-    // نافذة حوار مودرن بديلة لنوافذ المتصفح المربعة (alert / confirm / prompt)
     const modernDialogBackdrop = document.getElementById("modern-dialog-backdrop");
     const modernDialogTitle = document.getElementById("modern-dialog-title");
     const modernDialogMessage = document.getElementById("modern-dialog-message");
@@ -979,16 +958,12 @@
 
     const DEFAULT_USERS = [
       { id: 1, username: "admin general", pass: "12345", name: "المدير العام", role: "admin", isGlobalAdmin: true, allowedBranches: ["ALL"] },
-
       { id: 11, username: "adminh", pass: "1234", name: "مدير الحصري", role: "admin", isGlobalAdmin: false, allowedBranches: ["branch-1"] },
       { id: 12, username: "cashh", pass: "1234", name: "كاشير الحصري", role: "cashier", isGlobalAdmin: false, allowedBranches: ["branch-1"] },
-
       { id: 21, username: "adminz", pass: "1234", name: "مدير زايد", role: "admin", isGlobalAdmin: false, allowedBranches: ["branch-2"] },
       { id: 22, username: "cashz", pass: "1234", name: "كاشير زايد", role: "cashier", isGlobalAdmin: false, allowedBranches: ["branch-2"] },
-
       { id: 31, username: "adminm", pass: "1234", name: "مدير المتميز", role: "admin", isGlobalAdmin: false, allowedBranches: ["branch-3"] },
       { id: 32, username: "cashm", pass: "1234", name: "كاشير المتميز", role: "cashier", isGlobalAdmin: false, allowedBranches: ["branch-3"] },
-
       { id: 41, username: "adming", pass: "1234", name: "مدير الجيزة", role: "admin", isGlobalAdmin: false, allowedBranches: ["branch-4"] },
       { id: 42, username: "cashg", pass: "1234", name: "كاشير الجيزة", role: "cashier", isGlobalAdmin: false, allowedBranches: ["branch-4"] }
     ];
@@ -1125,14 +1100,13 @@
     ];
 
     let users = mergeDefaultUsersIfMissing(safeJsonParse("pos_users", DEFAULT_USERS));
-
     let currentUser = null;
-    let activeShiftInfo = safeJsonParse("pos_active_shift", null);
-    let shiftHistory = safeJsonParse("pos_shift_history", []);
-    let closedMonthlyReports = safeJsonParse("pos_closed_monthly_reports", []);
-    let expensesList = safeJsonParse("pos_expenses", []);
-    let partialPaymentsMap = safeJsonParse("pos_partial_payments", {});
-    let tableTimersMap = safeJsonParse("pos_table_timers", {});
+    let activeShiftInfo = null;
+    let shiftHistory = [];
+    let closedMonthlyReports = [];
+    let expensesList = [];
+    let partialPaymentsMap = {};
+    let tableTimersMap = {};
     let pendingTransferTargetId = null;
     let activeOrderItemIndex = null;
     let lastConfirmedDiscountPercent = 0;
@@ -1399,52 +1373,23 @@
       return false;
     }
 
-    let tables = normalizeTablesToTawla20(safeJsonParse("pos_tables", null));
-    let menuItems = safeJsonParse("pos_menu", initialMenu);
-    let customCategories = safeJsonParse("pos_categories", []);
-    let customers = safeJsonParse("pos_customers", []);
-    let selectedCustomerId = localStorage.getItem("pos_selected_customer_id") || null;
+    let tables = normalizeTablesToTawla20(null);
+    let menuItems = [...initialMenu];
+    let customCategories = [];
+    let customers = [];
+    let selectedCustomerId = null;
     let pendingCustomerIdForMode = null;
-    let openOrders = safeJsonParse("pos_orders", {});
-    let checkRequestedOrders = safeJsonParse("pos_check_requested_orders", {});
-    let multiOrderMetaMap = safeJsonParse("pos_multi_order_meta", {});
-    let deliveryCounter = Number(localStorage.getItem("pos_delivery_counter")) || 1;
-    let takeawayCounter = Number(localStorage.getItem("pos_takeaway_counter")) || 1;
-    let closedBills = safeJsonParse("pos_closed_bills", []);
-    let monthlyBills = safeJsonParse("pos_monthly_bills", []);
-    let cancelledBills = safeJsonParse("pos_cancelled_bills", []);
-    let deletionLogs = safeJsonParse("pos_deletion_logs", []);
-    let branchCheckCounter = Number(localStorage.getItem("pos_branch_check_no")) || 0;
-    let prepBatchCounter = Number(localStorage.getItem("pos_prep_batch_no")) || 0;
-
-    if (Array.isArray(openOrders["order_delivery"]) && openOrders["order_delivery"].length > 0) {
-      const legacyKey = "delivery_1";
-      openOrders[legacyKey] = openOrders["order_delivery"];
-      const legacyMeta = safeJsonParse("pos_delivery_meta", {});
-      multiOrderMetaMap[legacyKey] = {
-        mode: "delivery",
-        label: "ديليفري #1",
-        customerName: legacyMeta.customerName || "",
-        customerPhone: legacyMeta.customerPhone || "",
-        customerAddress: legacyMeta.customerAddress || "",
-        driverName: legacyMeta.driverName || "",
-        deliveryFee: Number(legacyMeta.deliveryFee) || 0
-      };
-      delete openOrders["order_delivery"];
-      deliveryCounter = Math.max(deliveryCounter, 2);
-    }
-    if (Array.isArray(openOrders["order_takeaway"]) && openOrders["order_takeaway"].length > 0) {
-      const legacyKey = "takeaway_1";
-      openOrders[legacyKey] = openOrders["order_takeaway"];
-      multiOrderMetaMap[legacyKey] = {
-        mode: "takeaway",
-        label: "تيك أواي #1",
-        customerName: "",
-        customerPhone: ""
-      };
-      delete openOrders["order_takeaway"];
-      takeawayCounter = Math.max(takeawayCounter, 2);
-    }
+    let openOrders = {};
+    let checkRequestedOrders = {};
+    let multiOrderMetaMap = {};
+    let deliveryCounter = 1;
+    let takeawayCounter = 1;
+    let closedBills = [];
+    let monthlyBills = [];
+    let cancelledBills = [];
+    let deletionLogs = [];
+    let branchCheckCounter = 0;
+    let prepBatchCounter = 0;
 
     let currentMode = "hall";
     let selectedTableId = null;
@@ -1570,6 +1515,9 @@
       } else {
         localStorage.removeItem("pos_active_shift");
       }
+      if (typeof window.__onBranchStateSaved === "function") {
+        window.__onBranchStateSaved();
+      }
     }
 
     window.getEydooBackupPayload = function() {
@@ -1611,8 +1559,8 @@
       return {
         pos_users: mergeDefaultUsersIfMissing(users),
         pos_tables: cleanTables,
-        pos_menu: Array.isArray(menuItems) && menuItems.length > 0 ? menuItems : initialMenu,
-        pos_categories: Array.isArray(customCategories) ? customCategories : [],
+        pos_menu: [...initialMenu],
+        pos_categories: [],
         pos_customers: [],
         pos_selected_customer_id: null,
         pos_orders: {},
@@ -1636,38 +1584,41 @@
     };
 
     window.applyEydooBackupPayload = function(data) {
-      if (!data || typeof data !== "object") return;
-      if (Array.isArray(data.pos_users)) users = mergeDefaultUsersIfMissing(data.pos_users);
-      if (Array.isArray(data.pos_tables)) tables = normalizeTablesToTawla20(data.pos_tables);
-      if (Array.isArray(data.pos_menu)) menuItems = data.pos_menu;
-      if (Array.isArray(data.pos_categories)) customCategories = data.pos_categories;
-      if (Array.isArray(data.pos_customers)) customers = data.pos_customers;
-      if (data.pos_selected_customer_id !== undefined) selectedCustomerId = data.pos_selected_customer_id;
-      if (data.pos_orders && typeof data.pos_orders === "object") openOrders = data.pos_orders;
-      if (data.pos_check_requested_orders && typeof data.pos_check_requested_orders === "object") {
-        checkRequestedOrders = data.pos_check_requested_orders;
-      }
-      if (data.pos_multi_order_meta && typeof data.pos_multi_order_meta === "object") {
-        multiOrderMetaMap = data.pos_multi_order_meta;
-      }
-      if (data.pos_delivery_counter !== undefined) deliveryCounter = Number(data.pos_delivery_counter) || 1;
-      if (data.pos_takeaway_counter !== undefined) takeawayCounter = Number(data.pos_takeaway_counter) || 1;
-      if (Array.isArray(data.pos_closed_bills)) closedBills = data.pos_closed_bills;
-      if (Array.isArray(data.pos_monthly_bills)) monthlyBills = data.pos_monthly_bills;
-      if (Array.isArray(data.pos_cancelled_bills)) cancelledBills = data.pos_cancelled_bills;
-      if (Array.isArray(data.pos_deletion_logs)) deletionLogs = data.pos_deletion_logs;
-      if (Array.isArray(data.pos_shift_history)) shiftHistory = data.pos_shift_history;
-      if (Array.isArray(data.pos_closed_monthly_reports)) closedMonthlyReports = data.pos_closed_monthly_reports;
-      if (Array.isArray(data.pos_expenses)) expensesList = data.pos_expenses;
-      if (data.pos_partial_payments && typeof data.pos_partial_payments === "object") {
-        partialPaymentsMap = data.pos_partial_payments;
-      }
-      if (data.pos_table_timers && typeof data.pos_table_timers === "object") {
-        tableTimersMap = data.pos_table_timers;
-      }
-      if (data.pos_active_shift !== undefined) activeShiftInfo = data.pos_active_shift;
-      if (data.pos_branch_check_no !== undefined) branchCheckCounter = Number(data.pos_branch_check_no) || 0;
-      if (data.pos_prep_batch_no !== undefined) prepBatchCounter = Number(data.pos_prep_batch_no) || 0;
+      const source = data && typeof data === "object" ? data : window.buildFreshBranchState();
+
+      users = mergeDefaultUsersIfMissing(Array.isArray(source.pos_users) ? source.pos_users : DEFAULT_USERS);
+      tables = normalizeTablesToTawla20(Array.isArray(source.pos_tables) ? source.pos_tables : null);
+      menuItems = Array.isArray(source.pos_menu) && source.pos_menu.length > 0 ? source.pos_menu : [...initialMenu];
+      customCategories = Array.isArray(source.pos_categories) ? source.pos_categories : [];
+      customers = Array.isArray(source.pos_customers) ? source.pos_customers : [];
+      selectedCustomerId = source.pos_selected_customer_id || null;
+      openOrders = source.pos_orders && typeof source.pos_orders === "object" ? source.pos_orders : {};
+      checkRequestedOrders = source.pos_check_requested_orders && typeof source.pos_check_requested_orders === "object"
+        ? source.pos_check_requested_orders
+        : {};
+      multiOrderMetaMap = source.pos_multi_order_meta && typeof source.pos_multi_order_meta === "object"
+        ? source.pos_multi_order_meta
+        : {};
+      deliveryCounter = Number(source.pos_delivery_counter) || 1;
+      takeawayCounter = Number(source.pos_takeaway_counter) || 1;
+      closedBills = Array.isArray(source.pos_closed_bills) ? source.pos_closed_bills : [];
+      monthlyBills = Array.isArray(source.pos_monthly_bills) ? source.pos_monthly_bills : [];
+      cancelledBills = Array.isArray(source.pos_cancelled_bills) ? source.pos_cancelled_bills : [];
+      deletionLogs = Array.isArray(source.pos_deletion_logs) ? source.pos_deletion_logs : [];
+      shiftHistory = Array.isArray(source.pos_shift_history) ? source.pos_shift_history : [];
+      closedMonthlyReports = Array.isArray(source.pos_closed_monthly_reports) ? source.pos_closed_monthly_reports : [];
+      expensesList = Array.isArray(source.pos_expenses) ? source.pos_expenses : [];
+      partialPaymentsMap = source.pos_partial_payments && typeof source.pos_partial_payments === "object"
+        ? source.pos_partial_payments
+        : {};
+      tableTimersMap = source.pos_table_timers && typeof source.pos_table_timers === "object"
+        ? source.pos_table_timers
+        : {};
+      activeShiftInfo = source.pos_active_shift && source.pos_active_shift.isOpen === true
+        ? source.pos_active_shift
+        : null;
+      branchCheckCounter = Number(source.pos_branch_check_no) || 0;
+      prepBatchCounter = Number(source.pos_prep_batch_no) || 0;
 
       selectedTableId = null;
       currentMode = "hall";
@@ -5491,7 +5442,6 @@
     window.addEventListener("online", syncOfflineBadge);
     window.addEventListener("offline", syncOfflineBadge);
 
-    window.bootPOSWorkspaceUI();
     updateActiveBranchBadgeUI();
   </script>
 
@@ -5499,6 +5449,7 @@
     import { db, auth } from "./firebase-config.js";
     import {
       getActiveBranchContext,
+      cacheBranchSnapshotLocally,
       readLocalBranchSnapshot,
       migrateLegacyDataToMainBranch,
       resetBranchStateInCloudAndLocal,
@@ -5597,13 +5548,18 @@
     function syncBranchDataNow(forceImmediate = false) {
       if (isHydratingBranchData || !activeBranchId) return;
       const payload = snapshotCurrentBranchData();
+      cacheBranchSnapshotLocally(activeBranchId, payload);
       if (forceImmediate) {
         scheduleBranchCloudPush(activeBranchId, payload, 0);
         flushBranchCloudPush(activeBranchId);
       } else {
-        scheduleBranchCloudPush(activeBranchId, payload, 1200);
+        scheduleBranchCloudPush(activeBranchId, payload, 800);
       }
     }
+
+    window.__onBranchStateSaved = function() {
+      syncBranchDataNow(false);
+    };
 
     const originalSaveData = window.saveData;
     window.__rawSaveData = function() {
@@ -5639,16 +5595,18 @@
       activeBranchId = ctx.branchId || "";
       activeBranchName = ctx.branchName || "";
 
+      updateBranchBadge();
+      clearBranchLocalKeysBeforeHydrate();
+
       if (!activeBranchId) {
-        updateBranchBadge();
+        if (typeof window.applyEydooBackupPayload === "function" && typeof window.buildFreshBranchState === "function") {
+          window.applyEydooBackupPayload(window.buildFreshBranchState());
+        }
         if (typeof window.bootPOSWorkspaceUI === "function") {
           window.bootPOSWorkspaceUI();
         }
         return;
       }
-
-      updateBranchBadge();
-      clearBranchLocalKeysBeforeHydrate();
 
       let localData = readLocalBranchSnapshot(activeBranchId);
       if (!localData && activeBranchId === "branch-1") {
